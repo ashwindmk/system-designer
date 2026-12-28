@@ -115,7 +115,8 @@ interface StoredDiagram extends DiagramSummary { readonly content: DiagramConten
 type StorageError =
   | { readonly kind: 'quotaExceeded' }
   | { readonly kind: 'unavailable' }          // blocked, private mode, or unexpected failure
-  | { readonly kind: 'notFound' };
+  | { readonly kind: 'notFound' }
+  | { readonly kind: 'newerVersion' };        // saved by a newer version of the app
 type SaveError = StorageError | { readonly kind: 'conflict' };
 
 interface DiagramRepository {
