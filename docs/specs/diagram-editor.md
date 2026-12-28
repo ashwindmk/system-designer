@@ -1,5 +1,5 @@
 # System Designer: Diagram Editor
-Status: 4 Code | in progress
+Status: 7 Documenting | done
 
 ## Requirements
 
@@ -71,5 +71,28 @@ See [high-level-design.md](../high-level-design.md).
 See [low-level-design.md](../low-level-design.md).
 
 ## Traceability
+UI tests are in `tests/e2e/`. Other tests sit beside the code.
+
 | Requirement | Code | Test |
 |---|---|---|
+| R1, R3 | `domain/edit/nodes.ts`, `ui/canvas/DiagramCanvas.tsx` | `edit.test.ts`, `editor.spec.ts` |
+| R2 | `domain/model/nodeTypes.ts`, `ui/editor/ShapePalette.tsx`, `ui/shapes/` | `edit.test.ts`, `shapes.test.tsx`, `editor.spec.ts` |
+| R4 | `ui/canvas/LabelEditor.tsx` | `EditorViewModel.test.ts`, `editor.spec.ts` |
+| R5 | `ui/editor/EditorViewModel.ts`, `domain/edit/clipboard.ts` | `edit.test.ts`, `editor.spec.ts` |
+| R6 | `ui/canvas/DiagramCanvas.tsx` | `editor.spec.ts` |
+| R7 | `domain/edit/arrows.ts`, `ui/canvas/DiagramCanvas.tsx` | `edit.test.ts`, `editor.spec.ts` |
+| R8 | `ui/shapes/routeArrow.ts`, `ui/canvas/ArrowEdge.tsx` | `shapes.test.tsx`, `editor.spec.ts` |
+| R9 | `domain/edit/arrows.ts`, `ui/editor/Toolbar.tsx` | `edit.test.ts`, `shapes.test.tsx`, `editor.spec.ts` |
+| R10 | `domain/edit/nodes.ts` | `edit.test.ts`, `EditorViewModel.test.ts`, `editor.spec.ts` |
+| R11, R12 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |
+| R13 | `domain/history/history.ts` | `history.test.ts`, `editor.spec.ts` |
+| R14 | `ui/editor/shortcuts.ts` | `editor.spec.ts` |
+| R15 | `ui/library/`, `data/repository/` | `DiagramRepositoryIndexedDb.test.ts`, `savingAndSwitching.test.ts`, `storage.spec.ts` |
+| R16-R18 | `ui/editor/DocumentSession.ts`, `ui/editor/SaveNotice.tsx`, `data/repository/` | `DiagramRepositoryIndexedDb.test.ts`, `savingAndSwitching.test.ts`, `storage.spec.ts` |
+| R19, R20 | `ui/shapes/renderSvg.tsx`, `data/image/`, `ui/export/` | `renderSvg.test.ts`, `export.spec.ts` |
+| R21, R22 | `data/backup/BackupCodecJson.ts`, `ui/library/` | `BackupCodecJson.test.ts`, `savingAndSwitching.test.ts`, `storage.spec.ts` |
+| R23 | `ui/theme/ThemeViewModel.ts`, `data/settings/` | `SettingsStoreLocal.test.ts`, `quality.spec.ts` |
+| N1 | `ui/canvas/` | `speed.spec.ts` |
+| N2 | | `playwright.config.ts` runs the suite in three engines, and at 1024 px in Chromium |
+| N3 | `vite.config.ts` | `quality.spec.ts` |
+| N4 | `ui/` | `quality.spec.ts` |

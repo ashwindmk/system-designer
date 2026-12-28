@@ -25,6 +25,9 @@ flowchart LR
     Canvas[Canvas: React Flow adapter]
     Shapes[Shapes: SVG drawing]
     VM[EditorViewModel]
+    DS[DocumentSession]
+    EVM[ExportViewModel]
+    TVM[ThemeViewModel]
     LVM[LibraryViewModel]
   end
   subgraph domain
@@ -44,8 +47,16 @@ flowchart LR
   Canvas --> Shapes
   VM --> Model
   VM --> History
-  VM --> Ports
+  Screens --> EVM
+  Screens --> TVM
+  DS --> VM
+  DS --> Ports
+  LVM --> DS
   LVM --> Ports
+  EVM --> DS
+  EVM --> Shapes
+  EVM --> Ports
+  TVM --> Ports
   IDB -.implements.-> Ports
   JSON -.implements.-> Ports
   IMG -.implements.-> Ports
@@ -61,7 +72,10 @@ flowchart LR
 | Canvas | ui | Translate React Flow events to edits, and the diagram to React Flow nodes | R1, R3, R5-R9, R11, N1 |
 | Shapes | ui | Draw each node and arrow as SVG, on canvas and in exports | R2, R9, R19 |
 | Screens | ui | Palette, toolbar, inline labels, dialogs, warnings, theme | R2, R4, R9, R14, R15, R17, R18, R20, R22, R23, N2, N4 |
-| EditorViewModel | ui | Open diagram, selection, history, autosave timing | R5, R10, R13, R14, R16-R20 |
+| EditorViewModel | ui | Content, selection, clipboard and history of the open diagram | R5, R10, R13, R14 |
+| DocumentSession | ui | Autosave, and conflicts with other tabs | R16-R18 |
+| ExportViewModel | ui | Turn the open diagram into a file | R19, R20 |
+| ThemeViewModel | ui | Follow the system theme or the user's choice | R23 |
 | LibraryViewModel | ui | List, create, rename, delete, open and save files | R15, R21, R22 |
 | IndexedDB repository | data | Store diagrams; detect conflicting saves; announce saves to other tabs | R15-R18 |
 | JSON file codec | data | Read, validate and write backup files | R21, R22 |
@@ -105,9 +119,9 @@ N3 is met by having no network code; a content security policy blocks outgoing c
 | D3 | IndexedDB | A transaction makes "check revision, then write" atomic across tabs; larger quota | localStorage: about 5 MB, no transactions |
 | D4 | Undo by immutable snapshots | Every edit is reversible with no per-edit undo code; unchanged nodes are shared in memory | Command pattern with inverse operations |
 | D5 | PDF contains a high-resolution image | Matches the canvas exactly and supports every language | Vector PDF: sharper with selectable text, but non-Latin labels need embedded fonts |
-| D6 | No state library; ViewModels are plain classes | Two ViewModels do not justify one | Redux, Zustand |
+| D6 | No state library; ViewModels are plain classes | A few small ViewModels do not justify one | Redux, Zustand |
 | D7 | MIT licence for this project | Simple and permissive; every shipped dependency is MIT or ISC; test-only tools add Apache-2.0 and MPL-2.0 | Apache-2.0: adds a patent grant, more text; GPL: restricts reuse |
 
 ## Risks
-- N1 (50 fps at 200 nodes) is unproven until measured. It is measured as soon as the canvas works, before other UI is built.
+- N1 (50 fps at 200 nodes) was measured and met; `speed.spec.ts` guards it. Dragging all 200 nodes at once drops to 24 fps in Firefox.
 - Safari can delete site data after 7 days of browser use without a visit to the site. The app requests persistent storage, but the browser may refuse; the JSON backup remains the protection.

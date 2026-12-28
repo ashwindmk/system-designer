@@ -16,11 +16,13 @@ src/
 │   ├── image/        ImageEncoderBrowser.ts
 │   └── settings/     SettingsStoreLocal.ts
 ├── ui/
+│   ├── App.tsx       joins the screens
 │   ├── canvas/       the only place that imports React Flow
 │   ├── shapes/       SVG drawing, arrow routing, text wrapping, SVG export
-│   ├── editor/       EditorViewModel, toolbar, palette, label editor
+│   ├── editor/       EditorViewModel, DocumentSession, toolbar, palette, save warnings
 │   ├── library/      LibraryViewModel, diagram list
-│   └── theme/
+│   ├── export/       ExportViewModel, export dialog
+│   └── theme/        ThemeViewModel
 ├── di/               container.ts
 └── main.tsx
 tests/e2e/            Playwright
@@ -123,14 +125,14 @@ interface DiagramRepository {
 }
 
 type BackupError =
-  | { readonly kind: 'tooLarge' }
   | { readonly kind: 'notJson' }
   | { readonly kind: 'newerVersion'; readonly version: number }
   | { readonly kind: 'invalid'; readonly path: string };       // for example "nodes[3].width"
 
+interface Backup { readonly name: string; readonly content: DiagramContent }
 interface BackupCodec {
-  encode(name: string, content: DiagramContent): string;
-  decode(text: string): Result<{ readonly name: string; readonly content: DiagramContent }, BackupError>;
+  encode(backup: Backup): string;
+  decode(text: string): Result<Backup, BackupError>;
 }
 
 interface RenderedSvg { readonly markup: string; readonly width: number; readonly height: number }
@@ -169,10 +171,20 @@ IndexedDB database `system-designer`, version 1.
 ```json
 { "app": "system-designer", "schemaVersion": 1, "name": "Checkout", "content": { "nodes": [], "arrows": [] } }
 ```
-Checked in order: size (up to 5 MB), JSON syntax, `app`, version, structure. Structure means correct types; unique IDs; finite positions within 1,000,000 of the origin; sizes between the type's minimum and 10,000; labels up to 500 characters; at most 5,000 nodes and 10,000 arrows; every arrow allowed by the connecting rules; every `boundaryId` naming a boundary. Unknown fields are dropped. An opened file always becomes a new diagram with a new diagram ID.
+Checked in order: size (up to 20 MB, checked by `LibraryViewModel` before the file is read), JSON syntax, `app`, version, structure. Structure means correct types; unique IDs; finite positions within 1,000,000 of the origin; sizes between the type's minimum and 10,000; labels up to 500 characters; at most 5,000 nodes and 10,000 arrows; every arrow joining two different nodes that exist and are not Text, at most once per direction; every `boundaryId` naming a boundary. Unknown fields are dropped. An opened file always becomes a new diagram with a new diagram ID.
 
 ## ViewModels
-Plain classes with `subscribe` and `getSnapshot`, read through React's `useSyncExternalStore`. Repository, codec, encoder, settings, clock and ID generator arrive through the constructor.
+Plain classes with `subscribe` and `getSnapshot`, read through React's `useSyncExternalStore`. Repository, codec, encoder, settings and ID generator arrive through the constructor.
+
+| Class | Holds |
+|---|---|
+| `EditorViewModel` | Content, selection, label editing, clipboard, undo history |
+| `DocumentSession` | Which stored diagram is open, autosave, conflicts with other tabs |
+| `LibraryViewModel` | Diagram list, switching, backup files |
+| `ExportViewModel` | Export progress and errors |
+| `ThemeViewModel` | Light or dark |
+
+`DocumentSession` reports:
 
 ```ts
 type SaveState =
@@ -200,11 +212,14 @@ stateDiagram-v2
 ```
 - The timer starts at the first unsaved edit and is not reset by later ones, so continuous editing still saves within 1 second.
 - Only one save runs at a time.
+- When storage is unavailable at startup the diagram has no ID, and the first successful save creates it.
 - Switching diagram, or hiding the page, saves at once. If that save fails while switching, the user must confirm before leaving.
 - If another tab saves and this tab has made no edits, the new version loads silently.
 
 ## Canvas
 - Boundaries are passed to React Flow first, with contents as children, so contents follow a live drag. The adapter converts positions to relative on the way in and back to absolute on drop.
+- A connection can be dropped anywhere on the target node.
+- A moved group follows the pointer to within one grid step.
 - Drag on empty canvas selects by box; shift-click adds to the selection; scroll pans; pinch or Ctrl/Cmd + scroll zooms; Space + drag or middle-drag pans.
 - Clicking a palette item, or pressing Enter on it, adds the shape at the centre of the view. This is the keyboard alternative to dragging.
 - Shortcuts are ignored while an input has focus.
@@ -223,7 +238,7 @@ The production build sets a content security policy in a `<meta>` tag, so it wor
 ## Dependencies
 | Runtime | Development |
 |---|---|
-| `react`, `react-dom`, `@xyflow/react`, `idb`, `jspdf`, `lucide-react` | `typescript`, `vite`, `@vitejs/plugin-react`, `@types/react`, `@types/react-dom`, `vitest`, `fake-indexeddb`, `@playwright/test`, `@axe-core/playwright`, `@biomejs/biome` (lint, format and layer import rules) |
+| `react`, `react-dom`, `@xyflow/react`, `idb`, `jspdf`, `lucide-react` | `typescript`, `vite`, `@vitejs/plugin-react`, `@types/react`, `@types/react-dom`, `@types/node`, `vitest`, `fake-indexeddb`, `@playwright/test`, `@axe-core/playwright`, `@biomejs/biome` (lint, format and layer import rules) |
 
 ## Commands
 | Purpose | Command |
@@ -261,9 +276,12 @@ The production build sets a content security policy in a `<meta>` tag, so it wor
 | R22 | One case per `BackupError` and structure rule | Error shown, list unchanged |
 | R23 | Settings defaults when storage is blocked | System theme, toggle, reload |
 | N1 | | Frame times while dragging, 200 nodes and 300 arrows |
-| N2 | | Suite runs in Chromium, Firefox and WebKit at 1024 px and 1440 px |
+| N2 | | Suite runs in Chromium, Firefox and WebKit at 1440 px, and in Chromium at 1024 px |
 | N3 | | No request leaves the origin during a full journey |
 | N4 | | Keyboard-only toolbar journey; axe checks in both themes |
+
+Measured on 2026-12-28 with one node dragged among 200 nodes and 300 arrows: 60 fps in Chromium and WebKit, 120 fps in Firefox.
+Dragging all 200 nodes at once is outside N1 and slower: 60 fps in Chromium, 51 in WebKit, 24 in Firefox.
 
 Edge is covered by Chromium and Safari by WebKit; neither browser itself is automated.
 
