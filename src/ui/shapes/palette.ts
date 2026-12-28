@@ -1,0 +1,56 @@
+import type { NodeType } from '../../domain/model/nodeTypes';
+
+export interface Palette {
+  readonly canvas: string;
+  readonly surface: string;
+  readonly outline: string;
+  readonly text: string;
+  readonly arrow: string;
+  readonly boundaryFill: string;
+  readonly boundaryOutline: string;
+  readonly icons: Readonly<Record<NodeType, string>>;
+}
+
+export const LIGHT_PALETTE: Palette = {
+  canvas: '#ffffff',
+  surface: '#ffffff',
+  outline: '#94a3b8',
+  text: '#0f172a',
+  arrow: '#475569',
+  boundaryFill: '#f8fafc',
+  boundaryOutline: '#94a3b8',
+  icons: {
+    client: '#0369a1',
+    service: '#4338ca',
+    database: '#047857',
+    cache: '#b91c1c',
+    queue: '#b45309',
+    loadBalancer: '#7e22ce',
+    objectStorage: '#0f766e',
+    externalSystem: '#475569',
+    text: '#475569',
+    boundary: '#475569',
+  },
+};
+
+export const DARK_PALETTE: Palette = {
+  canvas: '#0f172a',
+  surface: '#1e293b',
+  outline: '#64748b',
+  text: '#f1f5f9',
+  arrow: '#cbd5e1',
+  boundaryFill: '#131d33',
+  boundaryOutline: '#64748b',
+  icons: {
+    client: '#7dd3fc',
+    service: '#a5b4fc',
+    database: '#6ee7b7',
+    cache: '#fca5a5',
+    queue: '#fcd34d',
+    loadBalancer: '#d8b4fe',
+    objectStorage: '#5eead4',
+    externalSystem: '#cbd5e1',
+    text: '#cbd5e1',
+    boundary: '#cbd5e1',
+  },
+};
