@@ -1,10 +1,10 @@
 import type { Edge, Node } from '@xyflow/react';
-import type { Arrow, DiagramContent, DiagramNode, Point } from '../../domain/model/diagram';
+import type { Arrow, DiagramContent, DiagramNode, Point, Rect } from '../../domain/model/diagram';
 import { NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
-import { pairOffset } from '../shapes/routeArrow';
+import { type Route, routeArrows } from '../shapes/routeArrows';
 
 export type FlowNode = Node<{ readonly node: DiagramNode }, 'shape'>;
-export type FlowEdge = Edge<{ readonly arrow: Arrow; readonly offset: number }, 'arrow'>;
+export type FlowEdge = Edge<{ readonly arrow: Arrow; readonly route: Route }, 'arrow'>;
 
 type Selection = ReadonlySet<string>;
 
@@ -57,18 +57,70 @@ export const withSelection = (nodes: readonly FlowNode[], selection: Selection):
     return node.selected === selected ? node : { ...node, selected };
   });
 
-export function toFlowEdges({ nodes, arrows }: DiagramContent, selection: Selection): FlowEdge[] {
+/** Absolute positions and live sizes, which run ahead of the diagram during a drag or resize. */
+function liveRects(nodes: readonly FlowNode[]): ReadonlyMap<string, Rect> {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  return new Map(
+    nodes.map((node) => {
+      const origin = (node.parentId && byId.get(node.parentId)?.position) || ORIGIN;
+      const { width, height } = node.data.node;
+      return [
+        node.id,
+        {
+          x: origin.x + node.position.x,
+          y: origin.y + node.position.y,
+          width: node.width ?? width,
+          height: node.height ?? height,
+        },
+      ];
+    }),
+  );
+}
+
+const isSameRoute = (a: Route, b: Route): boolean =>
+  a.points.length === b.points.length &&
+  a.points.every((point, index) => {
+    const other = b.points[index];
+    return point.x === other?.x && point.y === other.y;
+  });
+
+/** Reuses the previous edge when nothing about it changed, so only affected arrows are redrawn. */
+export function toFlowEdges(
+  { nodes, arrows }: DiagramContent,
+  selection: Selection,
+  flowNodes: readonly FlowNode[],
+  previous: readonly FlowEdge[],
+): FlowEdge[] {
   const labels = new Map(nodes.map((node) => [node.id, node.label]));
-  return arrows.map((arrow) => ({
-    id: arrow.id,
-    type: 'arrow',
-    source: arrow.source,
-    target: arrow.target,
-    selected: selection.has(arrow.id),
-    zIndex: LAYER.arrow,
-    ariaLabel: `Arrow from ${labels.get(arrow.source)} to ${labels.get(arrow.target)}`,
-    data: { arrow, offset: pairOffset(arrow, arrows) },
-  }));
+  const routes = routeArrows(liveRects(flowNodes), arrows);
+  const previousById = new Map(previous.map((edge) => [edge.id, edge]));
+  return arrows.flatMap((arrow) => {
+    const route = routes.get(arrow.id);
+    if (!route) return [];
+    const selected = selection.has(arrow.id);
+    const ariaLabel = `Arrow from ${labels.get(arrow.source)} to ${labels.get(arrow.target)}`;
+    const old = previousById.get(arrow.id);
+    if (
+      old?.data?.arrow === arrow &&
+      old.selected === selected &&
+      old.ariaLabel === ariaLabel &&
+      isSameRoute(old.data.route, route)
+    ) {
+      return [old];
+    }
+    return [
+      {
+        id: arrow.id,
+        type: 'arrow',
+        source: arrow.source,
+        target: arrow.target,
+        selected,
+        zIndex: LAYER.arrow,
+        ariaLabel,
+        data: { arrow, route },
+      },
+    ];
+  });
 }
 
 export interface PositionChange {

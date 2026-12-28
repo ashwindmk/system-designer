@@ -123,5 +123,5 @@ N3 is met by having no network code; a content security policy blocks outgoing c
 | D7 | MIT licence for this project | Simple and permissive; every shipped dependency is MIT or ISC; test-only tools add Apache-2.0 and MPL-2.0 | Apache-2.0: adds a patent grant, more text; GPL: restricts reuse |
 
 ## Risks
-- N1 (50 fps at 200 nodes) was measured and met; `speed.spec.ts` guards it. Dragging all 200 nodes at once drops to 24 fps in Firefox.
+- N1 (50 fps at 200 nodes) was measured and met; `speed.spec.ts` guards it. Dragging all 200 nodes at once drops to about 23 fps in Firefox.
 - Safari can delete site data after 7 days of browser use without a visit to the site. The app requests persistent storage, but the browser may refuse; the JSON backup remains the protection.

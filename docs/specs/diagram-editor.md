@@ -81,7 +81,7 @@ UI tests are in `tests/e2e/`. Other tests sit beside the code.
 | R5 | `ui/editor/EditorViewModel.ts`, `domain/edit/clipboard.ts` | `edit.test.ts`, `editor.spec.ts` |
 | R6 | `ui/canvas/DiagramCanvas.tsx` | `editor.spec.ts` |
 | R7 | `domain/edit/arrows.ts`, `ui/canvas/DiagramCanvas.tsx` | `edit.test.ts`, `editor.spec.ts` |
-| R8 | `ui/shapes/routeArrow.ts`, `ui/canvas/ArrowEdge.tsx` | `shapes.test.tsx`, `editor.spec.ts` |
+| R8 | `ui/shapes/routeArrows.ts`, `ui/canvas/projection.ts` | `routeArrows.test.ts`, `projection.test.ts`, `editor.spec.ts` |
 | R9 | `domain/edit/arrows.ts`, `ui/editor/Toolbar.tsx` | `edit.test.ts`, `shapes.test.tsx`, `editor.spec.ts` |
 | R10 | `domain/edit/nodes.ts` | `edit.test.ts`, `EditorViewModel.test.ts`, `editor.spec.ts` |
 | R11, R12 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |

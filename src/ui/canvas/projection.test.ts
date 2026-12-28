@@ -34,7 +34,28 @@ describe('projection to React Flow', () => {
 
   test('names arrows after the nodes they join', () => {
     const joined = connect(content, { id: 'ab', source: 'a', target: 'b' });
-    expect(toFlowEdges(joined, NONE)[0]?.ariaLabel).toBe('Arrow from Service to Cache');
+    const edges = toFlowEdges(joined, NONE, toFlowNodes(joined, NONE, []), []);
+    expect(edges[0]?.ariaLabel).toBe('Arrow from Service to Cache');
+  });
+
+  test('moves only the arrows affected by a drag in progress', () => {
+    const more = [
+      { id: 'c', type: 'queue', at: { x: 0, y: 900 } } as const,
+      { id: 'd', type: 'queue', at: { x: 600, y: 900 } } as const,
+    ].reduce<DiagramContent>(addNode, content);
+    const joined = [
+      { id: 'ab', source: 'a', target: 'b' },
+      { id: 'cd', source: 'c', target: 'd' },
+    ].reduce(connect, more);
+    const nodes = toFlowNodes(joined, NONE, []);
+    const before = toFlowEdges(joined, NONE, nodes, []);
+    // The boundary moves, and carries 'a' with it.
+    const dragged = nodes.map((node) =>
+      node.id === 'vpc' ? { ...node, position: { x: -200, y: -650 } } : node,
+    );
+    const after = toFlowEdges(joined, NONE, dragged, before);
+    expect(after[0]?.data?.route.points[0]).toEqual({ x: 80, y: -500 });
+    expect(after[1]).toBe(before[1]);
   });
 });
 

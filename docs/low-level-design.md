@@ -226,7 +226,11 @@ stateDiagram-v2
 - Copy and paste use an in-app clipboard, so they work across diagrams in one tab but not between tabs.
 
 ## Shapes and export
-- `routeArrow(source: Rect, target: Rect, offset: number): { points: readonly Point[]; labelAt: Point }` returns a right-angled route between the facing sides. Canvas and export both use it.
+- `routeArrows(nodes: ReadonlyMap<NodeId, Rect>, arrows: readonly Arrow[]): ReadonlyMap<ArrowId, Route>` returns right-angled routes between facing sides, where `Route` is `{ points: readonly Point[]; labelAt: Point }`. Canvas and export both use it. All arrows are routed together:
+  - Arrows sharing a side are spread up to 20 px apart, in the order of the nodes they lead to.
+  - A side that leads to only one node shifts by up to 30 px to keep its arrows straight.
+  - Arrows that turn do so at different distances, outermost first, so arrows of one side do not cross.
+  - Routes do not avoid other nodes, or arrows that belong to other sides.
 - SVG has no text wrapping, so `wrapText(text, maxWidth, measure)` breaks labels into lines. Text that does not fit ends with an ellipsis; the full label shows in a tooltip.
 - Fonts come from the system stack (Helvetica, Arial, sans-serif), because an SVG drawn as an image cannot load web fonts.
 - `renderSvg(content): RenderedSvg` draws the same components in the light theme with a 20 px margin around all nodes, arrows and arrow labels.
@@ -281,7 +285,7 @@ The production build sets a content security policy in a `<meta>` tag, so it wor
 | N4 | | Keyboard-only toolbar journey; axe checks in both themes |
 
 Measured on 2026-12-28 with one node dragged among 200 nodes and 300 arrows: 60 fps in Chromium and WebKit, 120 fps in Firefox.
-Dragging all 200 nodes at once is outside N1 and slower: 60 fps in Chromium, 51 in WebKit, 24 in Firefox.
+Dragging all 200 nodes at once is outside N1 and slower: 60 fps in Chromium, about 47 in WebKit and 23 in Firefox.
 
 Edge is covered by Chromium and Safari by WebKit; neither browser itself is automated.
 

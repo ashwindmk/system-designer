@@ -4,7 +4,7 @@ import type { RenderedSvg } from '../../domain/ports/ImageEncoder';
 import { ArrowShape, arrowLabelRect } from './ArrowShape';
 import { NodeShape } from './NodeShape';
 import { LIGHT_PALETTE } from './palette';
-import { pairOffset, routeArrow } from './routeArrow';
+import { routeArrows } from './routeArrows';
 import type { MeasureText } from './text';
 
 const MARGIN = 20;
@@ -25,12 +25,10 @@ function boundsOf(rects: readonly Rect[]): Rect {
 
 /** Draws the whole diagram, which must have at least one node, in the light theme. */
 export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureText): RenderedSvg {
-  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const byArrow = routeArrows(new Map(nodes.map((node) => [node.id, node])), arrows);
   const routes = arrows.flatMap((arrow) => {
-    const source = byId.get(arrow.source);
-    const target = byId.get(arrow.target);
-    if (!source || !target) return [];
-    return [{ arrow, route: routeArrow(source, target, pairOffset(arrow, arrows)) }];
+    const route = byArrow.get(arrow.id);
+    return route ? [{ arrow, route }] : [];
   });
 
   const content = boundsOf([

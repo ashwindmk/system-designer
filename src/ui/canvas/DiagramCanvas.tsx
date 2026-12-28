@@ -80,22 +80,21 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
   const container = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<FlowNode, FlowEdge> | null>(null);
 
-  // React Flow's own copy of the nodes: it runs ahead of `content` during a drag or resize.
-  const [projection, setProjection] = useState(() => ({
-    content,
-    selection,
-    nodes: toFlowNodes(content, selection, []),
-  }));
+  // React Flow's own copy of the diagram: it runs ahead of `content` during a drag or resize.
+  const [projection, setProjection] = useState(() => {
+    const nodes = toFlowNodes(content, selection, []);
+    return { content, selection, nodes, edges: toFlowEdges(content, selection, nodes, []) };
+  });
   if (projection.content !== content || projection.selection !== selection) {
     const nodes =
       projection.content === content
         ? withSelection(projection.nodes, selection)
         : toFlowNodes(content, selection, projection.nodes);
-    setProjection({ content, selection, nodes });
+    const edges = toFlowEdges(content, selection, nodes, projection.edges);
+    setProjection({ content, selection, nodes, edges });
   }
   // Otherwise React Flow waits for the first shape and then jumps to it.
   const [startsWithNodes] = useState(content.nodes.length > 0);
-  const edges = useMemo(() => toFlowEdges(content, selection), [content, selection]);
 
   useImperativeHandle(ref, () => ({
     viewCentre: () => {
@@ -109,7 +108,11 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
   }));
 
   const handleNodesChange: OnNodesChange<FlowNode> = (changes) => {
-    setProjection((current) => ({ ...current, nodes: changes.applyTo(current.nodes) }));
+    setProjection((current) => {
+      const nodes = changes.applyTo(current.nodes);
+      const edges = toFlowEdges(current.content, current.selection, nodes, current.edges);
+      return { ...current, nodes, edges };
+    });
     actions.onSelect(changes.getByType('select'));
     // `dragging` is false once, when a drag ends or an arrow key moves the selection.
     const settled = changes
@@ -171,7 +174,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
       <CanvasContext value={context}>
         <ReactFlow<FlowNode, FlowEdge>
           nodes={projection.nodes}
-          edges={edges}
+          edges={projection.edges}
           nodeTypes={NODE_TYPES}
           edgeTypes={EDGE_TYPES}
           onInit={(instance) => {

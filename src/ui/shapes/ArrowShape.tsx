@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { Arrow, Point, Rect } from '../../domain/model/diagram';
 import type { Palette } from './palette';
-import type { Route } from './routeArrow';
+import type { Route } from './routeArrows';
 import { TextLines } from './TextLines';
 import { LINE_HEIGHT, type MeasureText, type WrappedText, wrapText } from './text';
 
