@@ -640,7 +640,11 @@ test('Space + drag pans, and Ctrl/Cmd + scroll zooms', async ({ page }) => {
   expect((await box(service)).width).toBeCloseTo(before.width, 0);
 
   await page.keyboard.down(MOD);
-  await page.mouse.wheel(0, -100);
+  // The page may handle a scroll later than the key events around it, so the key stays down.
+  await expect(async () => {
+    await page.mouse.wheel(0, -100);
+    const zoomed = async (): Promise<number> => (await box(service)).width;
+    await expect.poll(zoomed, { timeout: 1000 }).toBeGreaterThan(before.width + 5);
+  }).toPass({ timeout: 5000 });
   await page.keyboard.up(MOD);
-  await expect.poll(async () => (await box(service)).width).toBeGreaterThan(before.width + 5);
 });
