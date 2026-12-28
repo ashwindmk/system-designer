@@ -291,3 +291,22 @@ test('renaming one shape leaves others unchanged', async ({ page }) => {
   await expect(node(page, 'Service: API')).toHaveCount(1);
   await expect(node(page, 'Service: Service')).toHaveCount(1);
 });
+
+test('Space + drag pans, and Ctrl/Cmd + scroll zooms', async ({ page }) => {
+  await dropShape(page, 'Service', { x: 0, y: 0 });
+  await deselect(page);
+  const service = node(page, 'Service: Service');
+  const before = await box(service);
+  const empty = { x: before.x - 100, y: before.y - 100 };
+  await page.mouse.move(empty.x, empty.y);
+  await page.keyboard.down('Space');
+  await dragMouse(page, empty, { x: empty.x + 60, y: empty.y + 40 });
+  await page.keyboard.up('Space');
+  await expect.poll(async () => (await box(service)).x - before.x).toBeGreaterThan(50);
+  expect((await box(service)).width).toBeCloseTo(before.width, 0);
+
+  await page.keyboard.down(MOD);
+  await page.mouse.wheel(0, -100);
+  await page.keyboard.up(MOD);
+  await expect.poll(async () => (await box(service)).width).toBeGreaterThan(before.width + 5);
+});
