@@ -28,7 +28,7 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
     arrows.every(matches);
 
   return (
-    <header className="toolbar" role="toolbar" aria-label="Diagram tools">
+    <header className="toolbar">
       {start}
       <div className="toolbar-group">
         <ToolButton

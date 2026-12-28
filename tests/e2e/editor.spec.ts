@@ -153,8 +153,10 @@ test.describe('arrows', () => {
   });
 
   test('can be dashed, two-way and labelled', async ({ page }) => {
+    const canvas = await box(page.locator('.canvas'));
     await connect(page, node(page, 'Service: Service'), node(page, 'Database: Database'));
     await tool(page, 'Dashed line (asynchronous)').click();
+    expect(await box(page.locator('.canvas'))).toEqual(canvas);
     await tool(page, 'Two-way').click();
     await expect(tool(page, 'Two-way')).toHaveAttribute('aria-pressed', 'true');
     await expect(arrows(page).locator('path[stroke-dasharray]')).toHaveCount(1);

@@ -1,10 +1,36 @@
+import { BackupCodecJson } from '../data/backup/BackupCodecJson';
+import { ImageEncoderBrowser } from '../data/image/ImageEncoderBrowser';
+import { DiagramRepositoryIndexedDb } from '../data/repository/DiagramRepositoryIndexedDb';
+import { SettingsStoreLocal } from '../data/settings/SettingsStoreLocal';
+import { DocumentSession } from '../ui/editor/DocumentSession';
 import { EditorViewModel } from '../ui/editor/EditorViewModel';
+import { ExportViewModel } from '../ui/export/ExportViewModel';
+import { LibraryViewModel } from '../ui/library/LibraryViewModel';
+import { createBrowserMeasure, type MeasureText } from '../ui/shapes/text';
+import { ThemeViewModel } from '../ui/theme/ThemeViewModel';
 
 export interface Container {
   readonly editor: EditorViewModel;
+  readonly session: DocumentSession;
+  readonly library: LibraryViewModel;
+  readonly exporter: ExportViewModel;
+  readonly theme: ThemeViewModel;
+  readonly measure: MeasureText;
 }
 
 export function createContainer(): Container {
   const newId = (): string => crypto.randomUUID();
-  return { editor: new EditorViewModel(newId) };
+  const settings = new SettingsStoreLocal(() => window.localStorage);
+  const repository = new DiagramRepositoryIndexedDb(
+    new BroadcastChannel('system-designer'),
+    newId,
+    Date.now,
+  );
+  const editor = new EditorViewModel(newId);
+  const session = new DocumentSession(editor, repository, settings);
+  const library = new LibraryViewModel(session, repository, settings, new BackupCodecJson());
+  const measure = createBrowserMeasure();
+  const exporter = new ExportViewModel(session, new ImageEncoderBrowser(), measure);
+  const theme = new ThemeViewModel(settings, matchMedia('(prefers-color-scheme: dark)'));
+  return { editor, session, library, exporter, theme, measure };
 }

@@ -1,23 +1,25 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createContainer } from './di/container';
+import { App } from './ui/App';
 import './ui/app.css';
-import { EditorScreen } from './ui/editor/EditorScreen';
-import { LIGHT_PALETTE } from './ui/shapes/palette';
-import { createBrowserMeasure } from './ui/shapes/text';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
-const { editor } = createContainer();
+const container = createContainer();
+const { editor, library } = container;
+
+// Asked after the first edit, when there is something worth keeping: Firefox shows a prompt.
+const stopWaiting = editor.onContentChange(() => {
+  stopWaiting();
+  void navigator.storage?.persist();
+});
+
+await library.start();
 
 createRoot(root).render(
   <StrictMode>
-    <EditorScreen
-      editor={editor}
-      diagramKey="only"
-      palette={LIGHT_PALETTE}
-      measure={createBrowserMeasure()}
-    />
+    <App {...container} />
   </StrictMode>,
 );

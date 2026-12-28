@@ -203,7 +203,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
           fitView={startsWithNodes}
           fitViewOptions={FIT_OPTIONS}
         >
-          <Background gap={GRID * 2} />
+          <Background gap={GRID * 2} size={2} />
           <Controls showInteractive={false} fitViewOptions={FIT_OPTIONS} />
         </ReactFlow>
       </CanvasContext>

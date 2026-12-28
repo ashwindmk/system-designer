@@ -58,6 +58,7 @@ body {
 }
 
 .canvas .react-flow {
+  --xy-background-color: var(--bg);
   --xy-background-pattern-color: var(--grid);
   --xy-attribution-background-color: transparent;
 }
@@ -221,8 +222,9 @@ body {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding-right: 8px;
-  margin-right: 4px;
+  margin: 0 4px 0 0;
+  padding: 0 8px 0 0;
+  border: 0;
   border-right: 1px solid var(--border);
 }
 
@@ -303,4 +305,186 @@ select:focus-visible {
   place-items: center;
   color: var(--muted);
   pointer-events: none;
+}
+
+.toolbar h1 {
+  margin: 0;
+  font: inherit;
+}
+
+.diagram-title {
+  max-width: 200px;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.save-state {
+  min-width: 64px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.notice {
+  position: absolute;
+  z-index: 10;
+  top: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  transform: translateX(-50%);
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice .button {
+  border-color: currentColor;
+}
+
+.notice .button:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+/* Dialogs */
+
+.modal {
+  width: 520px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 64px);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.modal::backdrop {
+  background: rgb(15 23 42 / 45%);
+}
+
+.modal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.modal-actions .button {
+  border-color: var(--border);
+}
+
+.modal .button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.modal .button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.diagram-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diagram-list li,
+.diagram-list form {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+}
+
+.diagram-list li {
+  border-top: 1px solid var(--border);
+}
+
+.diagram-list p {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.diagram-list input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.diagram-open {
+  flex: 1;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.diagram-open[aria-current="true"] {
+  font-weight: 600;
+}
+
+.diagram-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diagram-date {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.export-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.export-list .button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  padding: 8px 12px;
+  border-color: var(--border);
+}
+
+.export-list span {
+  font-size: 12px;
+  color: var(--muted);
 }
