@@ -27,6 +27,28 @@ describe('EditorViewModel', () => {
     expect(nodeIds()).toEqual(['id0']);
   });
 
+  test('adds an icon only once it is chosen, in one undoable step', () => {
+    editor.add('icon', AT);
+    expect(state()).toMatchObject({ content: EMPTY_CONTENT, iconSpot: AT, canUndo: false });
+    editor.cancelAddingIcon();
+    editor.addIcon('redis');
+    expect(state()).toMatchObject({ content: EMPTY_CONTENT, iconSpot: null });
+
+    editor.add('icon', AT);
+    editor.addIcon('redis');
+    expect(state().content.nodes).toMatchObject([{ type: 'icon', icon: 'redis', label: '' }]);
+    expect(state().iconSpot).toBeNull();
+    expect(state().selection.size).toBe(1);
+    editor.undo();
+    expect(state()).toMatchObject({ content: EMPTY_CONTENT, canUndo: false });
+  });
+
+  test('opening another diagram forgets an icon being chosen', () => {
+    editor.add('icon', AT);
+    editor.open(EMPTY_CONTENT);
+    expect(state().iconSpot).toBeNull();
+  });
+
   test('adding repeatedly in one place never stacks nodes exactly', () => {
     for (let i = 0; i < 3; i++) editor.addNear('service', AT);
     expect(new Set(state().content.nodes.map(({ x, y }) => `${x},${y}`)).size).toBe(3);

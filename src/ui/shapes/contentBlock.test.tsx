@@ -8,7 +8,8 @@ import { LIGHT_PALETTE } from './palette';
 import type { MeasureText } from './text';
 
 const measure: MeasureText = (text) => [...text].length * 7;
-const fittingSize = createFittingSize(measure);
+const sizeFor = createFittingSize(measure);
+const fittingSize = (node: DiagramNode) => sizeFor(node, node);
 
 const table = (columns: readonly Column[], size = { width: 240, height: 60 }): TableNode => ({
   id: 't',

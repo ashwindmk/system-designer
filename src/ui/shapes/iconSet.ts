@@ -1,6 +1,7 @@
 import {
   Activity,
   AlarmClock,
+  AppWindow,
   Archive,
   Banknote,
   Bell,
@@ -108,15 +109,21 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
-import { ICON_NAMES, type IconName } from '../../domain/model/iconNames';
+import {
+  ICON_NAMES,
+  type IconName,
+  type LogoName,
+  type SymbolName,
+} from '../../domain/model/iconNames';
+import { LOGO_SET } from './logoSet';
 
-interface IconEntry {
+interface SymbolEntry {
   readonly icon: LucideIcon;
   /** Other words to find it by. */
   readonly words: string;
 }
 
-export const ICON_SET: Readonly<Record<IconName, IconEntry>> = {
+export const SYMBOL_SET: Readonly<Record<SymbolName, SymbolEntry>> = {
   user: { icon: User, words: 'person account customer' },
   users: { icon: Users, words: 'people team group' },
   userCog: { icon: UserCog, words: 'admin operator' },
@@ -138,6 +145,7 @@ export const ICON_SET: Readonly<Record<IconName, IconEntry>> = {
   tv: { icon: Tv, words: 'television streaming' },
   watch: { icon: Watch, words: 'wearable' },
   globe: { icon: Globe, words: 'web internet dns' },
+  appWindow: { icon: AppWindow, words: 'web site browser application' },
   cloud: { icon: Cloud, words: 'provider hosting' },
   cloudUpload: { icon: CloudUpload, words: 'deploy backup' },
   cloudDownload: { icon: CloudDownload, words: 'fetch restore' },
@@ -226,8 +234,11 @@ export const ICON_SET: Readonly<Record<IconName, IconEntry>> = {
   printer: { icon: Printer, words: 'print paper' },
 };
 
+export const isLogo = (name: IconName): name is LogoName => name in LOGO_SET;
+
 /** 'creditCard' becomes 'Credit card'. */
 export function iconLabel(name: IconName): string {
+  if (isLogo(name)) return LOGO_SET[name].label;
   const words = name.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -236,7 +247,8 @@ export function iconLabel(name: IconName): string {
 export function searchIcons(query: string): readonly IconName[] {
   const wanted = query.toLowerCase().split(/\s+/).filter(Boolean);
   return ICON_NAMES.filter((name) => {
-    const text = `${iconLabel(name)} ${ICON_SET[name].words}`.toLowerCase();
+    const { words } = isLogo(name) ? LOGO_SET[name] : SYMBOL_SET[name];
+    const text = `${iconLabel(name)} ${words}`.toLowerCase();
     return wanted.every((word) => text.includes(word));
   });
 }

@@ -9,7 +9,7 @@ Everything stays in your browser. There is no account, server or tracking.
 ## Features
 
 - Shapes for clients, services, databases, caches, queues, load balancers, object storage and external systems, plus text
-- More than 100 icons to place on their own, from users and payments to alerts and clouds
+- Almost 200 icons to place on their own, with or without text: users, devices and clouds, and logos such as AWS, Azure, Redis and Kafka
 - Arrows that stay attached: solid for synchronous, dashed for asynchronous, one-way or two-way
 - Boundaries, such as a subnet in a VPC in a region, that move alone or carry their contents
 - Database tables with columns, types and keys
@@ -30,6 +30,7 @@ Diagrams are stored in this browser, on this device. The online version and a lo
 | Add a shape | Drag it from the list, or click it |
 | Connect | Drag from a dot on a shape's edge to another shape |
 | Edit a label | Double-click; Enter saves, Escape cancels |
+| Add or remove an icon's text | Double-click the icon |
 | Edit a table or JSON | Double-click, or the pencil button; Ctrl/Cmd + Enter saves, Escape cancels |
 | Select several | Drag a box on empty canvas, or Shift-click |
 | Place freely, without guides or grid | Hold Alt/Option while dragging |
@@ -58,3 +59,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## License
 
 [MIT](LICENSE)
+
+Symbols come from [Lucide](https://lucide.dev) (ISC). Logos come from [gilbarbara/logos](https://github.com/gilbarbara/logos) (CC0) and remain trademarks of their owners; showing them implies no endorsement.

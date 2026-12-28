@@ -9,6 +9,8 @@ export interface Palette {
   readonly arrow: string;
   readonly boundaryFill: string;
   readonly boundaryOutline: string;
+  /** Behind logos with dark parts. */
+  readonly logoTile: string;
   readonly icons: Readonly<Record<NodeType, string>>;
 }
 
@@ -21,6 +23,7 @@ export const LIGHT_PALETTE: Palette = {
   arrow: '#475569',
   boundaryFill: '#f8fafc',
   boundaryOutline: '#94a3b8',
+  logoTile: 'none',
   icons: {
     client: '#0369a1',
     service: '#4338ca',
@@ -47,6 +50,7 @@ export const DARK_PALETTE: Palette = {
   arrow: '#cbd5e1',
   boundaryFill: '#131d33',
   boundaryOutline: '#64748b',
+  logoTile: '#f1f5f9',
   icons: {
     client: '#7dd3fc',
     service: '#a5b4fc',

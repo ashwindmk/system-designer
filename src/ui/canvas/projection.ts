@@ -2,6 +2,7 @@ import type { Edge, Node } from '@xyflow/react';
 import { outerFirst } from '../../domain/edit/boundaries';
 import type { Arrow, DiagramContent, DiagramNode, Point, Rect } from '../../domain/model/diagram';
 import { NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
+import { iconLabel } from '../shapes/iconSet';
 import { type Route, routeArrows } from '../shapes/routeArrows';
 
 export type FlowNode = Node<{ readonly node: DiagramNode }, 'shape'>;
@@ -14,9 +15,13 @@ const LAYER = { boundary: 0, arrow: 1, node: 2 } as const;
 
 const ORIGIN: Point = { x: 0, y: 0 };
 
+/** An icon without text is known by what it shows. */
+const nameOf = (node: DiagramNode): string =>
+  node.label || (node.type === 'icon' ? iconLabel(node.icon) : '');
+
 /** React Flow wants positions relative to the parent; the domain keeps them absolute. */
 function toFlowNode(node: DiagramNode, parent: Point, selection: Selection): FlowNode {
-  const { id, type, x, y, width, height, label, boundaryId } = node;
+  const { id, type, x, y, width, height, boundaryId } = node;
   return {
     id,
     type: 'shape',
@@ -25,7 +30,7 @@ function toFlowNode(node: DiagramNode, parent: Point, selection: Selection): Flo
     height,
     selected: selection.has(id),
     zIndex: type === 'boundary' ? LAYER.boundary : LAYER.node,
-    ariaLabel: `${NODE_TYPE_SPECS[type].label}: ${label}`,
+    ariaLabel: `${NODE_TYPE_SPECS[type].label}: ${nameOf(node)}`,
     data: { node },
     ...(boundaryId !== null && { parentId: boundaryId }),
   };
@@ -98,7 +103,7 @@ export function toFlowEdges(
   flowNodes: readonly FlowNode[],
   previous: readonly FlowEdge[],
 ): FlowEdge[] {
-  const labels = new Map(nodes.map((node) => [node.id, node.label]));
+  const labels = new Map(nodes.map((node) => [node.id, nameOf(node)]));
   const routes = routeArrows(liveRects(flowNodes), arrows);
   const previousById = new Map(previous.map((edge) => [edge.id, edge]));
   return arrows.flatMap((arrow) => {

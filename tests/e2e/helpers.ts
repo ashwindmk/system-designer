@@ -48,6 +48,15 @@ export async function dropShape(page: Page, name: string, offset: Point): Promis
   });
 }
 
+/** Drops the Icon shape and chooses an icon by its full name. */
+export async function dropIcon(page: Page, name: string, offset: Point): Promise<void> {
+  await dropShape(page, 'Icon', offset);
+  const dialog = page.getByRole('dialog', { name: 'Choose an icon' });
+  await dialog.getByRole('searchbox').fill(name);
+  await dialog.getByRole('button', { name, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
 /** Clears the selection by clicking a corner of the canvas. */
 export async function deselect(page: Page): Promise<void> {
   const { x, y } = await box(page.locator('.canvas'));

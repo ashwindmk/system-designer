@@ -6,6 +6,7 @@ import {
   connect,
   deselect,
   dragMouse,
+  dropIcon,
   dropShape,
   MOD,
   node,
@@ -31,11 +32,11 @@ test.describe('shapes', () => {
       'Load Balancer',
       'Object Storage',
       'External System',
-      'Icon',
       'Table',
       'JSON',
       'Text',
       'Boundary',
+      'Icon',
     ]);
   });
 
@@ -304,36 +305,63 @@ test('a boundary inside another moves with it, or alone', async ({ page }) => {
 });
 
 test.describe('icons', () => {
-  test('are found by searching and replaced in one undoable step', async ({ page }) => {
-    await dropShape(page, 'Icon', { x: 0, y: 0 });
-    const picture = node(page, 'Icon: User').locator('svg svg');
-    await expect(picture).toHaveClass(/lucide-user/);
-    await tool(page, 'Change icon').click();
-    const dialog = page.getByRole('dialog', { name: 'Change icon' });
-    await expect(dialog.getByRole('searchbox')).toBeFocused();
+  const choose = (page: Page): Locator => page.getByRole('dialog', { name: 'Choose an icon' });
+
+  test('are chosen when added, or not added at all', async ({ page }) => {
+    await dropShape(page, 'Icon', { x: 100, y: -50 });
+    await expect(choose(page).getByRole('searchbox')).toBeFocused();
     await page.keyboard.type('nothing like this');
-    await expect(dialog.getByText('No icons found')).toBeVisible();
-    await dialog.getByRole('searchbox').fill('billing');
-    await dialog.getByRole('button', { name: 'Credit card' }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(picture).toHaveClass(/lucide-credit-card/);
+    await expect(choose(page).getByText('No icons found')).toBeVisible();
+    // In most browsers, Escape first clears a search field that has text.
+    await choose(page).getByRole('searchbox').clear();
+    await page.keyboard.press('Escape');
+    await expect(choose(page)).toHaveCount(0);
+    await expect(page.locator('.react-flow__node')).toHaveCount(0);
+
+    await dropIcon(page, 'Redis', { x: 100, y: -50 });
+    const icon = node(page, 'Icon: Redis');
+    const [canvas, dropped] = [await centre(page.locator('.canvas')), await centre(icon)];
+    expect(Math.abs(dropped.x - canvas.x - 100)).toBeLessThanOrEqual(6);
+    expect(Math.abs(dropped.y - canvas.y + 50)).toBeLessThanOrEqual(6);
     await tool(page, 'Undo').click();
-    await expect(picture).toHaveClass(/lucide-user/);
+    await expect(icon).toHaveCount(0);
   });
 
-  test('can be picked with the keyboard, and connected', async ({ page }) => {
-    await dropShape(page, 'Icon', { x: -200, y: 0 });
-    await tool(page, 'Change icon').focus();
+  test('are replaced in one undoable step', async ({ page }) => {
+    await dropIcon(page, 'User', { x: 0, y: 0 });
+    await tool(page, 'Change icon').click();
+    const dialog = page.getByRole('dialog', { name: 'Change icon' });
+    await dialog.getByRole('searchbox').fill('billing');
+    await dialog.getByRole('button', { name: 'Credit card' }).click();
+    await expect(node(page, 'Icon: Credit card')).toBeVisible();
+    await tool(page, 'Undo').click();
+    await expect(node(page, 'Icon: User')).toBeVisible();
+  });
+
+  test('have optional text, which leaves the picture in place', async ({ page }) => {
+    await dropIcon(page, 'Kafka', { x: 0, y: 0 });
+    const picture = page.locator('.react-flow__node .shape > svg svg').first();
+    const before = await box(picture);
+    await rename(page, node(page, 'Icon: Kafka'), 'Order events');
+    const labelled = node(page, 'Icon: Order events');
+    await expect(labelled.locator('text')).toHaveText('Order events');
+    const after = await box(picture);
+    for (const side of ['x', 'y', 'width', 'height'] as const) {
+      expect(after[side]).toBeCloseTo(before[side], 0);
+    }
+    await rename(page, labelled, '');
+    await expect(node(page, 'Icon: Kafka').locator('text')).toHaveCount(0);
+  });
+
+  test('can be added with the keyboard, and connected', async ({ page }) => {
+    await shapeButton(page, 'Icon').focus();
     await page.keyboard.press('Enter');
     await page.keyboard.type('fingerprint');
-    const choice = page.getByRole('button', { name: 'Fingerprint' });
-    await choice.focus();
+    await choose(page).getByRole('button', { name: 'Fingerprint' }).focus();
     await page.keyboard.press('Enter');
-    const icon = node(page, 'Icon: User');
-    await expect(icon.locator('svg svg')).toHaveClass(/lucide-fingerprint/);
     await dropShape(page, 'Service', { x: 200, y: 0 });
     await deselect(page);
-    await connect(page, icon, node(page, 'Service: Service'));
+    await connect(page, node(page, 'Icon: Fingerprint'), node(page, 'Service: Service'));
     await expect(arrows(page)).toHaveCount(1);
   });
 });

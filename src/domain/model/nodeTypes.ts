@@ -7,11 +7,11 @@ export const NODE_TYPES = [
   'loadBalancer',
   'objectStorage',
   'externalSystem',
-  'icon',
   'table',
   'json',
   'text',
   'boundary',
+  'icon',
 ] as const;
 
 export type NodeType = (typeof NODE_TYPES)[number];
@@ -50,8 +50,8 @@ export const NODE_TYPE_SPECS: Readonly<Record<NodeType, NodeTypeSpec>> = {
   externalSystem: box('External System'),
   icon: {
     label: 'Icon',
-    initialLabel: 'User',
-    size: { width: 80, height: 80 },
+    initialLabel: '',
+    size: { width: 40, height: 40 },
     minSize: { width: 40, height: 40 },
   },
   table: {

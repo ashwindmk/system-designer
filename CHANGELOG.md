@@ -9,7 +9,7 @@
 - Boundaries are renamed at their title
 - Arrows without text show an "Add text" spot when hovered or selected
 - Guides snap a dragged shape to the edges and centres of others; Alt/Option places it freely
-- Icon shape, with a searchable set of more than 100 icons
+- Icon shape, chosen from a searchable set of almost 200 icons, including AWS, Azure, Redis and Kafka logos, with optional text
 - Table shape for database tables, with column types and keys
 - JSON shape for payloads: valid JSON is tidied, anything else is kept as typed
 - Online version on GitHub Pages, published after every change that passes all checks

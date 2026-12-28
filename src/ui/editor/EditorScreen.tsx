@@ -3,6 +3,7 @@ import { type CanvasActions, type CanvasHandle, DiagramCanvas } from '../canvas/
 import type { Palette } from '../shapes/palette';
 import type { MeasureText } from '../shapes/text';
 import type { EditorViewModel } from './EditorViewModel';
+import { IconPicker } from './IconPicker';
 import { JsonDialog } from './JsonDialog';
 import { ShapePalette } from './ShapePalette';
 import { useShortcuts } from './shortcuts';
@@ -66,6 +67,13 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
           <p className="empty-hint">Drag a shape here, or click one to add it</p>
         )}
       </main>
+      {state.iconSpot && (
+        <IconPicker
+          title="Choose an icon"
+          onPick={(icon) => editor.addIcon(icon)}
+          onClose={() => editor.cancelAddingIcon()}
+        />
+      )}
       {edited?.type === 'json' && (
         <JsonDialog
           json={edited}

@@ -5,6 +5,7 @@ import {
   type FittingSize,
   type JsonContents,
   setIcon,
+  setIconLabel,
   setJson,
   setTable,
   type TableContents,
@@ -30,6 +31,8 @@ export interface EditorState {
   readonly selection: ReadonlySet<NodeId | ArrowId>;
   /** Node or arrow whose label or contents are being edited. */
   readonly editing: NodeId | ArrowId | null;
+  /** Where an icon goes once the user has chosen one. */
+  readonly iconSpot: Point | null;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
 }
@@ -56,6 +59,7 @@ export class EditorViewModel extends Observable<EditorState> {
       content: EMPTY_CONTENT,
       selection: NOTHING,
       editing: null,
+      iconSpot: null,
       canUndo: false,
       canRedo: false,
     });
@@ -68,6 +72,7 @@ export class EditorViewModel extends Observable<EditorState> {
       content,
       selection: NOTHING,
       editing: null,
+      iconSpot: null,
       canUndo: false,
       canRedo: false,
     });
@@ -81,9 +86,26 @@ export class EditorViewModel extends Observable<EditorState> {
     };
   }
 
+  /** Icons are added by `addIcon`, after the user has chosen one. */
   add(type: NodeType, at: Point): void {
+    if (type === 'icon') {
+      this.setState({ iconSpot: at });
+      return;
+    }
     const id = this.newId();
     this.apply(addNode(this.content, { id, type, at }), new Set([id]));
+  }
+
+  addIcon(icon: IconName): void {
+    const { iconSpot: at } = this.getSnapshot();
+    if (at === null) return;
+    const id = this.newId();
+    this.setState({ iconSpot: null });
+    this.apply(setIcon(addNode(this.content, { id, type: 'icon', at }), id, icon), new Set([id]));
+  }
+
+  cancelAddingIcon(): void {
+    this.setState({ iconSpot: null });
   }
 
   /** Adds near `at`, stepping aside so that repeated adds do not hide each other. */
@@ -139,7 +161,11 @@ export class EditorViewModel extends Observable<EditorState> {
   }
 
   finishEditing(label: string): void {
-    this.finish((content, id) => setLabel(content, id, label));
+    this.finish((content, id) =>
+      content.nodes.some((node) => node.id === id && node.type === 'icon')
+        ? setIconLabel(content, id, label, this.fittingSize)
+        : setLabel(content, id, label),
+    );
   }
 
   finishEditingTable(table: TableContents): void {

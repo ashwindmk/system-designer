@@ -10,7 +10,7 @@ import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
 import { canConnect, connect, styleArrow } from './arrows';
 import { setAttached } from './boundaries';
 import { copy, paste } from './clipboard';
-import { setIcon, setJson, setTable } from './details';
+import { setIcon, setIconLabel, setJson, setTable } from './details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
 type Spec = readonly [id: string, type: NodeType, x: number, y: number];
@@ -164,7 +164,21 @@ describe('icons', () => {
 
   test('can be replaced', () => {
     expect(get(content, 'a')).toMatchObject({ icon: 'user' });
-    expect(get(setIcon(content, 'a', 'lock'), 'a')).toMatchObject({ icon: 'lock', label: 'User' });
+    expect(get(setIcon(content, 'a', 'lock'), 'a')).toMatchObject({ icon: 'lock', label: '' });
+  });
+
+  test('start without text, four grid steps wide and high', () => {
+    expect(get(content, 'a')).toMatchObject({ label: '', width: 40, height: 40 });
+  });
+
+  test('take the size that fits their text, staying centred', () => {
+    const sizeFor = () => ({ width: 80, height: 58 });
+    const before = get(content, 'a');
+    const after = get(setIconLabel(content, 'a', ' Orders ', sizeFor), 'a');
+    expect(after).toMatchObject({ label: 'Orders', width: 80, height: 58, y: before.y });
+    expect(after.x).toBe(before.x - 20);
+    expect(setIconLabel(content, 'a', ' ', sizeFor)).toBe(content);
+    expect(setIconLabel(content, 'b', 'Orders', sizeFor)).toBe(content);
   });
 
   test('return the same object when unchanged, unknown or not an icon', () => {

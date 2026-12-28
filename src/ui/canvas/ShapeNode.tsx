@@ -41,7 +41,7 @@ function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
         />
       )}
       {editing === id && !hasContents(node.type) && (
-        <div className="shape-label-editor">
+        <div className="shape-label-editor" data-empty={node.label === ''}>
           <LabelEditor label={node.label} onFinish={onFinishEditing} onCancel={onCancelEditing} />
         </div>
       )}

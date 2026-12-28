@@ -36,7 +36,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(tool(page, 'Two-way')).toBeVisible();
     await expectAccessible(page);
     await dropShape(page, 'Icon', { x: 0, y: 200 });
-    await tool(page, 'Change icon').click();
     await expectAccessible(page);
     await page.keyboard.press('Escape');
     await dropShape(page, 'Table', { x: 150, y: 200 });

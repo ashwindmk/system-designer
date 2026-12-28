@@ -17,8 +17,8 @@ import { formatJson } from './formatJson';
 
 // Like every edit, these return the same object when they change nothing.
 
-/** The size that shows all of a node's content. */
-export type FittingSize = (node: DiagramNode) => Size;
+/** The size that shows all of a node's content; an icon also keeps the picture size of `before`. */
+export type FittingSize = (node: DiagramNode, before: DiagramNode) => Size;
 
 export function setIcon(content: DiagramContent, id: NodeId, icon: IconName): DiagramContent {
   const current = content.nodes.find((node) => node.id === id);
@@ -27,13 +27,31 @@ export function setIcon(content: DiagramContent, id: NodeId, icon: IconName): Di
   return { ...content, nodes: content.nodes.map((node) => (node === current ? next : node)) };
 }
 
+/** Makes room for the text, or removes that room, around a picture that stays as it is. */
+export function setIconLabel(
+  content: DiagramContent,
+  id: NodeId,
+  label: string,
+  fittingSize: FittingSize,
+): DiagramContent {
+  const current = content.nodes.find((node) => node.id === id);
+  if (current?.type !== 'icon') return content;
+  const labelled = { ...current, label: label.trim().slice(0, MAX_LABEL_LENGTH) };
+  if (labelled.label === current.label) return content;
+  const { width, height } = fittingSize(labelled, current);
+  const next = { ...labelled, x: current.x + (current.width - width) / 2, width, height };
+  const nodes = content.nodes.map((node) => (node === current ? next : node));
+  return { ...content, nodes: assignBoundaries(nodes, (node) => node.id === id) };
+}
+
 /** Replaces a node, growing it when its new content needs more room. */
 function replaceAndGrow(
   content: DiagramContent,
+  current: DiagramNode,
   next: DiagramNode,
   fittingSize: FittingSize,
 ): DiagramContent {
-  const fit = fittingSize(next);
+  const fit = fittingSize(next, current);
   const grown = {
     ...next,
     width: Math.max(next.width, fit.width),
@@ -73,7 +91,7 @@ export function setTable(
     next.label === current.label &&
     next.columns.length === current.columns.length &&
     next.columns.every((column, index) => isSameColumn(column, current.columns[index]));
-  return isUnchanged ? content : replaceAndGrow(content, next, fittingSize);
+  return isUnchanged ? content : replaceAndGrow(content, current, next, fittingSize);
 }
 
 export type JsonContents = Pick<JsonNode, 'label' | 'text'>;
@@ -93,5 +111,5 @@ export function setJson(
     text: formatJson(text.slice(0, MAX_JSON_LENGTH)).text,
   };
   const isUnchanged = next.label === current.label && next.text === current.text;
-  return isUnchanged ? content : replaceAndGrow(content, next, fittingSize);
+  return isUnchanged ? content : replaceAndGrow(content, current, next, fittingSize);
 }

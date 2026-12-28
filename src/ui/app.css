@@ -7,6 +7,7 @@
   --muted: #475569;
   --accent: #4338ca;
   --guide: #db2777;
+  --logo-tile: transparent;
   --accent-text: #ffffff;
   --danger: #b91c1c;
   --warning-bg: #fef3c7;
@@ -24,6 +25,7 @@
   --muted: #cbd5e1;
   --accent: #a5b4fc;
   --guide: #f472b6;
+  --logo-tile: #f1f5f9;
   --accent-text: #0f172a;
   --danger: #fca5a5;
   --warning-bg: #451a03;
@@ -190,9 +192,13 @@ body {
   white-space: nowrap;
 }
 
-/* An icon's label is below it. */
+/* An icon's label is below it, and may need more room than the icon has. */
 .shape[data-type="icon"] .shape-label-editor {
-  inset: auto -20px -6px;
+  inset: auto calc(50% - 70px) -6px;
+}
+
+.shape[data-type="icon"] .shape-label-editor[data-empty="true"] {
+  bottom: -32px;
 }
 
 .shape[data-type="icon"] .label-editor {
@@ -262,19 +268,29 @@ body {
   font: inherit;
 }
 
-.icon-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 44px);
-  align-content: start;
-  gap: 4px;
-  height: 260px;
+.icon-list {
+  height: min(55vh, 480px);
   margin: 12px 0 8px;
   padding: 3px;
   overflow-y: auto;
 }
 
+.icon-list h3 {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 44px);
+  gap: 4px;
+}
+
 .icon-grid .button {
   justify-content: center;
+  padding: 0;
   height: 44px;
 }
 

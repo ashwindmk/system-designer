@@ -118,6 +118,7 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
       </header>
       {isPickingIcon && (
         <IconPicker
+          title="Change icon"
           onPick={(icon) => {
             editor.setSelectedIcons(icon);
             setIsPickingIcon(false);

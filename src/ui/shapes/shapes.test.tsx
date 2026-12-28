@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { addNode } from '../../domain/edit/nodes';
-import { type Arrow, EMPTY_CONTENT } from '../../domain/model/diagram';
+import { type Arrow, EMPTY_CONTENT, type IconNode } from '../../domain/model/diagram';
+import { LOGO_NAMES } from '../../domain/model/iconNames';
 import { NODE_TYPES } from '../../domain/model/nodeTypes';
 import { ArrowShape } from './ArrowShape';
+import { createFittingSize } from './fittingSize';
 import { iconLabel, searchIcons } from './iconSet';
 import { NodeShape } from './NodeShape';
 import { DARK_PALETTE, LIGHT_PALETTE } from './palette';
@@ -56,7 +58,23 @@ describe('icon search', () => {
     expect(searchIcons('qwerty')).toEqual([]);
   });
 
+  test.each([
+    'user',
+    'mobile',
+    'app',
+    'web',
+    'aws',
+    'azure',
+    'cloudfront',
+    'redis',
+    'kafka',
+    'sqlite',
+  ])('finds something for %s', (query) => {
+    expect(searchIcons(query)).not.toEqual([]);
+  });
+
   test('names icons in plain words', () => {
+    expect(iconLabel('awsS3')).toBe('Amazon S3');
     expect(iconLabel('creditCard')).toBe('Credit card');
     expect(iconLabel('user')).toBe('User');
   });
@@ -74,6 +92,58 @@ describe('shapes', () => {
       expect(markup).toContain(palette.text);
       expect(markup.includes('<svg')).toBe(!['text', 'table', 'json'].includes(type));
     }
+  });
+
+  describe('icons', () => {
+    const icon: IconNode = {
+      id: 'a',
+      type: 'icon',
+      icon: 'user',
+      label: '',
+      ...{ x: 0, y: 0, width: 40, height: 40 },
+      attached: false,
+      boundaryId: null,
+    };
+    const draw = (node: IconNode, palette = LIGHT_PALETTE): string =>
+      renderToStaticMarkup(<NodeShape node={node} palette={palette} measure={measure} />);
+    const sizeFor = createFittingSize(measure);
+    const relabel = (node: IconNode, label: string): IconNode => {
+      const next = { ...node, label };
+      return { ...next, ...sizeFor(next, node) };
+    };
+
+    test('fill their box when they have no text', () => {
+      expect(draw(icon)).toContain('width="40" height="40"');
+      expect(draw(icon)).not.toContain('<text');
+    });
+
+    test.each(['db', 'orders service', 'a longer text on three lines'])(
+      'keep the picture size when given the text "%s", and when it is removed',
+      (label) => {
+        const labelled = relabel(icon, label);
+        expect(draw(labelled)).toContain('width="40" height="40"');
+        expect(draw(labelled)).not.toContain('…');
+        expect((labelled.width - icon.width) % 20).toBe(0);
+        expect(relabel(labelled, '')).toEqual(icon);
+      },
+    );
+
+    test('every logo is drawn, and its references stay within it', () => {
+      for (const name of LOGO_NAMES) {
+        const markup = draw({ ...icon, icon: name });
+        const ids = [...markup.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+        const used = [...markup.matchAll(/(?:url\(#|href="#)([^)"]+)/g)].map(([, id]) => id);
+        expect(markup.length, name).toBeGreaterThan(200);
+        expect(ids.every((id) => id?.startsWith(`${name}-`))).toBe(true);
+        expect(ids, name).toEqual(expect.arrayContaining(used));
+      }
+    });
+
+    test('dark logos get a light tile on the dark canvas', () => {
+      const { logoTile } = DARK_PALETTE;
+      expect(draw({ ...icon, icon: 'kafka' }, DARK_PALETTE)).toContain(logoTile);
+      expect(draw({ ...icon, icon: 'redis' }, DARK_PALETTE)).not.toContain(logoTile);
+    });
   });
 
   const drawArrow = (line: Arrow['line'], direction: Arrow['direction'], label = ''): string =>
