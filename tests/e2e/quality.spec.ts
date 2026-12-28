@@ -119,3 +119,12 @@ test('nothing leaves the browser and nothing is logged as an error', async ({ pa
   );
   expect(blocked).toBe(true);
 });
+
+test('the licences of bundled libraries are published with the app', async ({ request }) => {
+  const response = await request.get('/licenses.txt');
+  const text = await response.text();
+  for (const library of ['react', '@xyflow/react', 'lucide-react', 'jspdf', 'idb']) {
+    expect(text).toContain(`## ${library} - `);
+  }
+  expect(text).toContain('Permission is hereby granted');
+});

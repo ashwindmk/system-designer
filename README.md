@@ -61,3 +61,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 [MIT](LICENSE)
 
 Symbols come from [Lucide](https://lucide.dev) (ISC). Logos come from [gilbarbara/logos](https://github.com/gilbarbara/logos) (CC0) and remain trademarks of their owners; showing them implies no endorsement.
+
+The build lists the licences of all bundled libraries in `dist/licenses.txt`, which is published with the app.

@@ -27,5 +27,7 @@ const contentSecurityPolicy: Plugin = {
 export default defineConfig({
   base: './',
   plugins: [react(), contentSecurityPolicy],
+  // Not the default name: its folder is hidden, and the GitHub Pages upload skips hidden files.
+  build: { license: { fileName: 'licenses.txt' } },
   test: { include: ['src/**/*.test.{ts,tsx}'] },
 });
