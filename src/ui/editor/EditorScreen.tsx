@@ -1,0 +1,66 @@
+import { type ReactElement, type ReactNode, useMemo, useRef, useSyncExternalStore } from 'react';
+import { type CanvasActions, type CanvasHandle, DiagramCanvas } from '../canvas/DiagramCanvas';
+import type { Palette } from '../shapes/palette';
+import type { MeasureText } from '../shapes/text';
+import type { EditorViewModel } from './EditorViewModel';
+import { ShapePalette } from './ShapePalette';
+import { useShortcuts } from './shortcuts';
+import { Toolbar } from './Toolbar';
+
+interface EditorScreenProps {
+  readonly editor: EditorViewModel;
+  /** Identifies the open diagram; the canvas starts fresh, fitted to view, when it changes. */
+  readonly diagramKey: string;
+  readonly palette: Palette;
+  readonly measure: MeasureText;
+  readonly toolbarStart?: ReactNode;
+  readonly toolbarEnd?: ReactNode;
+  readonly notice?: ReactNode;
+}
+
+export function EditorScreen(props: EditorScreenProps): ReactElement {
+  const { editor, diagramKey, palette, measure, toolbarStart, toolbarEnd, notice } = props;
+  const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
+  const canvas = useRef<CanvasHandle>(null);
+  useShortcuts(editor);
+
+  const actions = useMemo<CanvasActions>(
+    () => ({
+      onAdd: (type, at) => editor.add(type, at),
+      onMove: (ids, delta) => editor.move(ids, delta),
+      onResize: (id, rect) => editor.resize(id, rect),
+      onConnect: (source, target) => editor.connect(source, target),
+      onSelect: (changes) => editor.changeSelection(changes),
+      onStartEditing: (id) => editor.startEditing(id),
+      onFinishEditing: (label) => editor.finishEditing(label),
+      onCancelEditing: () => editor.cancelEditing(),
+    }),
+    [editor],
+  );
+
+  return (
+    <div className="editor">
+      <Toolbar editor={editor} state={state} start={toolbarStart} end={toolbarEnd} />
+      <ShapePalette
+        palette={palette}
+        onAdd={(type) => editor.addNear(type, canvas.current?.viewCentre() ?? { x: 0, y: 0 })}
+      />
+      <main className="editor-main">
+        {notice}
+        <DiagramCanvas
+          key={diagramKey}
+          ref={canvas}
+          content={state.content}
+          selection={state.selection}
+          editing={state.editing}
+          palette={palette}
+          measure={measure}
+          actions={actions}
+        />
+        {state.content.nodes.length === 0 && (
+          <p className="empty-hint">Drag a shape here, or click one to add it</p>
+        )}
+      </main>
+    </div>
+  );
+}

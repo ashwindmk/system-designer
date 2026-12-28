@@ -1,0 +1,97 @@
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Copy,
+  Ellipsis,
+  Minus,
+  Redo2,
+  Trash2,
+  Undo2,
+} from 'lucide-react';
+import type { ReactElement, ReactNode } from 'react';
+import type { EditorState, EditorViewModel } from './EditorViewModel';
+import { SHORTCUTS } from './shortcuts';
+import { ToolButton } from './ToolButton';
+
+interface ToolbarProps {
+  readonly editor: EditorViewModel;
+  readonly state: EditorState;
+  /** Shown before and after the editing tools. */
+  readonly start?: ReactNode;
+  readonly end?: ReactNode;
+}
+
+export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactElement {
+  const { content, selection, canUndo, canRedo } = state;
+  const arrows = content.arrows.filter(({ id }) => selection.has(id));
+  const all = (matches: (arrow: (typeof arrows)[number]) => boolean): boolean =>
+    arrows.every(matches);
+
+  return (
+    <header className="toolbar" role="toolbar" aria-label="Diagram tools">
+      {start}
+      <div className="toolbar-group">
+        <ToolButton
+          icon={Undo2}
+          label="Undo"
+          shortcut={SHORTCUTS.undo}
+          disabled={!canUndo}
+          onClick={() => editor.undo()}
+        />
+        <ToolButton
+          icon={Redo2}
+          label="Redo"
+          shortcut={SHORTCUTS.redo}
+          disabled={!canRedo}
+          onClick={() => editor.redo()}
+        />
+      </div>
+      <div className="toolbar-group">
+        <ToolButton
+          icon={Copy}
+          label="Duplicate"
+          shortcut={SHORTCUTS.duplicate}
+          disabled={!content.nodes.some(({ id }) => selection.has(id))}
+          onClick={() => editor.duplicateSelection()}
+        />
+        <ToolButton
+          icon={Trash2}
+          label="Delete"
+          shortcut={SHORTCUTS.delete}
+          disabled={selection.size === 0}
+          onClick={() => editor.deleteSelection()}
+        />
+      </div>
+      {arrows.length > 0 && (
+        <fieldset className="toolbar-group" aria-label="Arrow style">
+          <ToolButton
+            icon={Minus}
+            label="Solid line (synchronous)"
+            pressed={all(({ line }) => line === 'solid')}
+            onClick={() => editor.styleSelectedArrows({ line: 'solid' })}
+          />
+          <ToolButton
+            icon={Ellipsis}
+            label="Dashed line (asynchronous)"
+            pressed={all(({ line }) => line === 'dashed')}
+            onClick={() => editor.styleSelectedArrows({ line: 'dashed' })}
+          />
+          <ToolButton
+            icon={ArrowRight}
+            label="One-way"
+            pressed={all(({ direction }) => direction === 'oneWay')}
+            onClick={() => editor.styleSelectedArrows({ direction: 'oneWay' })}
+          />
+          <ToolButton
+            icon={ArrowLeftRight}
+            label="Two-way"
+            pressed={all(({ direction }) => direction === 'twoWay')}
+            onClick={() => editor.styleSelectedArrows({ direction: 'twoWay' })}
+          />
+        </fieldset>
+      )}
+      <div className="toolbar-spacer" />
+      {end}
+    </header>
+  );
+}

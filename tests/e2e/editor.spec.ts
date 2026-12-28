@@ -1,0 +1,291 @@
+import { expect, test } from '@playwright/test';
+import {
+  arrows,
+  box,
+  centre,
+  connect,
+  deselect,
+  dragMouse,
+  dropShape,
+  MOD,
+  node,
+  rename,
+  shapeButton,
+  tool,
+} from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await expect(shapeButton(page, 'Service')).toBeVisible();
+});
+
+test.describe('shapes', () => {
+  test('palette offers all ten types', async ({ page }) => {
+    await expect(page.getByRole('navigation', { name: 'Shapes' }).getByRole('button')).toHaveText([
+      'Client',
+      'Service',
+      'Database',
+      'Cache',
+      'Queue',
+      'Load Balancer',
+      'Object Storage',
+      'External System',
+      'Text',
+      'Boundary',
+    ]);
+  });
+
+  test('dragging from the palette adds the shape where it is dropped', async ({ page }) => {
+    await dropShape(page, 'Database', { x: 100, y: -50 });
+    const canvas = await centre(page.locator('.canvas'));
+    const dropped = await centre(node(page, 'Database: Database'));
+    expect(Math.abs(dropped.x - canvas.x - 100)).toBeLessThanOrEqual(6);
+    expect(Math.abs(dropped.y - canvas.y + 50)).toBeLessThanOrEqual(6);
+  });
+
+  test('can be added with the keyboard', async ({ page }) => {
+    await shapeButton(page, 'Queue').focus();
+    await page.keyboard.press('Enter');
+    await expect(node(page, 'Queue: Queue')).toBeVisible();
+  });
+
+  test('dragging moves on the grid and one undo reverses the whole drag', async ({ page }) => {
+    await dropShape(page, 'Service', { x: 0, y: 0 });
+    const service = node(page, 'Service: Service');
+    const before = await box(service);
+    const start = await centre(service);
+    await dragMouse(page, start, { x: start.x + 103, y: start.y + 58 });
+    const after = await box(service);
+    expect(after.x - before.x).toBeCloseTo(100, 0);
+    expect(after.y - before.y).toBeCloseTo(60, 0);
+    await tool(page, 'Undo').click();
+    await expect.poll(async () => (await box(service)).x).toBeCloseTo(before.x, 0);
+    await expect(service).toBeVisible();
+  });
+
+  test('resizing keeps the minimum size and is undone in one step', async ({ page }) => {
+    await dropShape(page, 'Service', { x: 0, y: 0 });
+    const service = node(page, 'Service: Service');
+    const { x, y, width, height } = await box(service);
+    await dragMouse(
+      page,
+      { x: x + width, y: y + height },
+      { x: x + width + 60, y: y + height + 40 },
+    );
+    await expect.poll(async () => (await box(service)).width).toBeCloseTo(width + 60, 0);
+    const grown = await box(service);
+    await dragMouse(page, { x: x + grown.width, y: y + grown.height }, { x: x + 5, y: y + 5 });
+    await expect.poll(async () => (await box(service)).width).toBeCloseTo(80, 0);
+    expect((await box(service)).height).toBeCloseTo(60, 0);
+    await tool(page, 'Undo').click();
+    await expect.poll(async () => (await box(service)).width).toBeCloseTo(grown.width, 0);
+  });
+});
+
+test.describe('labels', () => {
+  test.beforeEach(async ({ page }) => {
+    await dropShape(page, 'Service', { x: 0, y: 0 });
+    await node(page, 'Service: Service').dblclick();
+  });
+
+  test('Enter saves', async ({ page }) => {
+    await page.keyboard.type('Orders');
+    await page.keyboard.press('Enter');
+    await expect(node(page, 'Service: Orders')).toBeVisible();
+  });
+
+  test('Escape cancels', async ({ page }) => {
+    await page.keyboard.type('Orders');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    await expect(node(page, 'Service: Service')).toBeVisible();
+  });
+
+  test('clicking away saves', async ({ page }) => {
+    await page.keyboard.type('Orders');
+    await deselect(page);
+    await expect(node(page, 'Service: Orders')).toBeVisible();
+  });
+
+  test('shortcuts do not fire while typing', async ({ page }) => {
+    await page.keyboard.type('Orders');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press(`${MOD}+a`);
+    await page.keyboard.press(`${MOD}+d`);
+    await page.keyboard.press('Enter');
+    await expect(node(page, 'Service: Order')).toHaveCount(1);
+    await expect(page.locator('.react-flow__node')).toHaveCount(1);
+  });
+});
+
+test.describe('arrows', () => {
+  test.beforeEach(async ({ page }) => {
+    await dropShape(page, 'Service', { x: -200, y: 0 });
+    await dropShape(page, 'Database', { x: 200, y: 0 });
+    await deselect(page);
+  });
+
+  test('connect two shapes, follow a moved one, and vanish with it', async ({ page }) => {
+    const database = node(page, 'Database: Database');
+    await connect(page, node(page, 'Service: Service'), database);
+    await expect(arrows(page)).toHaveCount(1);
+
+    const line = arrows(page).locator('.arrow-hit-area');
+    const before = await line.getAttribute('d');
+    const start = await centre(database);
+    await dragMouse(page, start, { x: start.x + 50, y: start.y + 150 });
+    await expect(line).not.toHaveAttribute('d', before ?? '');
+
+    await page.keyboard.press('Delete');
+    await expect(database).toHaveCount(0);
+    await expect(arrows(page)).toHaveCount(0);
+    await page.keyboard.press(`${MOD}+z`);
+    await expect(database).toBeVisible();
+    await expect(arrows(page)).toHaveCount(1);
+  });
+
+  test('dropping a connection on empty canvas creates nothing', async ({ page }) => {
+    const service = node(page, 'Service: Service');
+    const { x, y, width, height } = await box(service);
+    await service.hover();
+    await dragMouse(page, { x: x + width, y: y + height / 2 }, { x: x + width, y: y + 300 });
+    await expect(arrows(page)).toHaveCount(0);
+  });
+
+  test('can be dashed, two-way and labelled', async ({ page }) => {
+    await connect(page, node(page, 'Service: Service'), node(page, 'Database: Database'));
+    await tool(page, 'Dashed line (asynchronous)').click();
+    await tool(page, 'Two-way').click();
+    await expect(tool(page, 'Two-way')).toHaveAttribute('aria-pressed', 'true');
+    await expect(arrows(page).locator('path[stroke-dasharray]')).toHaveCount(1);
+    await expect(arrows(page).locator('path[fill^="#"]')).toHaveCount(2);
+
+    const a = await centre(node(page, 'Service: Service'));
+    const b = await centre(node(page, 'Database: Database'));
+    await page.mouse.dblclick((a.x + b.x) / 2, a.y);
+    await page.keyboard.type('SQL');
+    await page.keyboard.press('Enter');
+    await expect(arrows(page)).toContainText('SQL');
+  });
+});
+
+test.describe('selection', () => {
+  test.beforeEach(async ({ page }) => {
+    await dropShape(page, 'Service', { x: -200, y: 0 });
+    await dropShape(page, 'Database', { x: 200, y: 0 });
+    await deselect(page);
+  });
+
+  test('shift-click selects several shapes, which move together', async ({ page }) => {
+    const service = node(page, 'Service: Service');
+    const database = node(page, 'Database: Database');
+    await service.click();
+    await database.click({ modifiers: ['Shift'] });
+    const [serviceBefore, databaseBefore] = [await box(service), await box(database)];
+    const start = await centre(database);
+    await dragMouse(page, start, { x: start.x, y: start.y + 100 });
+    // A group follows the pointer to within one grid step.
+    const moved = (await box(service)).y - serviceBefore.y;
+    expect(Math.abs(moved - 100)).toBeLessThanOrEqual(10.5);
+    expect(moved % 10).toBeCloseTo(0, 0);
+    expect((await box(database)).y - databaseBefore.y).toBeCloseTo(moved, 0);
+  });
+
+  test('dragging a box selects shapes, which delete together', async ({ page }) => {
+    const service = await box(node(page, 'Service: Service'));
+    const database = await box(node(page, 'Database: Database'));
+    await dragMouse(
+      page,
+      { x: service.x - 20, y: service.y - 40 },
+      { x: database.x + database.width + 20, y: database.y + database.height + 40 },
+    );
+    await page.keyboard.press('Backspace');
+    await expect(page.locator('.react-flow__node')).toHaveCount(0);
+  });
+
+  test('keyboard shortcuts select, copy, paste, duplicate, undo and redo', async ({ page }) => {
+    const all = page.locator('.react-flow__node');
+    await page.keyboard.press(`${MOD}+a`);
+    await page.keyboard.press(`${MOD}+c`);
+    await page.keyboard.press(`${MOD}+v`);
+    await expect(all).toHaveCount(4);
+    await page.keyboard.press(`${MOD}+d`);
+    await expect(all).toHaveCount(6);
+    await page.keyboard.press(`${MOD}+z`);
+    await expect(all).toHaveCount(4);
+    await page.keyboard.press(`${MOD}+Shift+z`);
+    await expect(all).toHaveCount(6);
+  });
+
+  test('arrow keys move the selection', async ({ page }) => {
+    const service = node(page, 'Service: Service');
+    await service.click();
+    const before = await box(service);
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await box(service)).x - before.x).toBeCloseTo(10, 0);
+    await tool(page, 'Undo').click();
+    await expect.poll(async () => (await box(service)).x - before.x).toBeCloseTo(0, 0);
+  });
+});
+
+test('boundary carries its contents and releases a shape dragged out', async ({ page }) => {
+  await dropShape(page, 'Boundary', { x: -100, y: 0 });
+  await dropShape(page, 'Service', { x: -100, y: 0 });
+  await deselect(page);
+  const boundary = node(page, 'Boundary: Boundary');
+  const service = node(page, 'Service: Service');
+
+  const corner = await box(boundary);
+  const before = await box(service);
+  const grip = { x: corner.x + 60, y: corner.y + corner.height - 30 };
+  await dragMouse(page, grip, { x: grip.x + 50, y: grip.y + 40 });
+  await expect.poll(async () => (await box(service)).x - before.x).toBeCloseTo(50, 0);
+
+  const start = await centre(service);
+  await dragMouse(page, start, { x: start.x + 320, y: start.y });
+  const outside = await box(service);
+  await dragMouse(page, { x: grip.x + 50, y: grip.y + 40 }, grip);
+  await expect.poll(async () => (await box(boundary)).x).toBeCloseTo(corner.x, 0);
+  expect((await box(service)).x).toBeCloseTo(outside.x, 0);
+
+  await page.keyboard.press('Delete');
+  await expect(boundary).toHaveCount(0);
+  await expect(service).toBeVisible();
+});
+
+test('zoom stays within its limits, scrolling pans and Fit shows everything', async ({ page }) => {
+  await dropShape(page, 'Service', { x: 0, y: 0 });
+  const service = node(page, 'Service: Service');
+  const zoom = async (): Promise<number> => (await box(service)).width / 160;
+
+  const zoomIn = page.getByRole('button', { name: 'Zoom In' });
+  const zoomOut = page.getByRole('button', { name: 'Zoom Out' });
+  while (await zoomIn.isEnabled()) {
+    await zoomIn.click();
+    await page.waitForTimeout(30);
+  }
+  expect(await zoom()).toBeCloseTo(4, 1);
+  while (await zoomOut.isEnabled()) {
+    await zoomOut.click();
+    await page.waitForTimeout(30);
+  }
+  expect(await zoom()).toBeCloseTo(0.1, 1);
+
+  const before = await box(service);
+  const canvas = await centre(page.locator('.canvas'));
+  await page.mouse.move(canvas.x, canvas.y);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(async () => (await box(service)).y).toBeLessThan(before.y - 50);
+
+  await page.getByRole('button', { name: 'Fit View' }).click();
+  await expect.poll(zoom).toBeCloseTo(1, 1);
+  await expect(service).toBeInViewport({ ratio: 1 });
+});
+
+test('renaming one shape leaves others unchanged', async ({ page }) => {
+  await dropShape(page, 'Service', { x: -200, y: 0 });
+  await dropShape(page, 'Service', { x: 200, y: 0 });
+  await rename(page, node(page, 'Service: Service').first(), 'API');
+  await expect(node(page, 'Service: API')).toHaveCount(1);
+  await expect(node(page, 'Service: Service')).toHaveCount(1);
+});

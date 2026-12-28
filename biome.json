@@ -1,13 +1,32 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!package-lock.json", "!**/*.md"] },
-  "formatter": { "indentStyle": "space", "lineWidth": 100 },
-  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": ["**", "!package-lock.json", "!**/*.md"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
   "linter": {
     "rules": {
       "preset": "recommended",
-      "suspicious": { "noExplicitAny": "error", "noConsole": "error" }
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noConsole": "error"
+      },
+      "style": {
+        "noDescendingSpecificity": "off"
+      }
     }
   },
   "overrides": [
@@ -24,7 +43,10 @@
                     "group": ["**/data/**", "**/ui/**", "**/di/**"],
                     "message": "domain imports only domain."
                   },
-                  { "group": ["**", "!./**", "!../**"], "message": "domain uses no libraries." }
+                  {
+                    "group": ["**", "!./**", "!../**"],
+                    "message": "domain uses no libraries."
+                  }
                 ]
               }
             }

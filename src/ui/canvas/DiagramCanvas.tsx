@@ -93,6 +93,8 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
         : toFlowNodes(content, selection, projection.nodes);
     setProjection({ content, selection, nodes });
   }
+  // Otherwise React Flow waits for the first shape and then jumps to it.
+  const [startsWithNodes] = useState(content.nodes.length > 0);
   const edges = useMemo(() => toFlowEdges(content, selection), [content, selection]);
 
   useImperativeHandle(ref, () => ({
@@ -198,7 +200,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
           zoomActivationKeyCode={ZOOM_KEYS}
           zoomOnDoubleClick={false}
           deleteKeyCode={null}
-          fitView
+          fitView={startsWithNodes}
           fitViewOptions={FIT_OPTIONS}
         >
           <Background gap={GRID * 2} />
