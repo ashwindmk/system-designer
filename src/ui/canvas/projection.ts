@@ -1,4 +1,5 @@
 import type { Edge, Node } from '@xyflow/react';
+import { outerFirst } from '../../domain/edit/boundaries';
 import type { Arrow, DiagramContent, DiagramNode, Point, Rect } from '../../domain/model/diagram';
 import { NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
 import { type Route, routeArrows } from '../shapes/routeArrows';
@@ -35,7 +36,7 @@ export function toFlowNodes(
   selection: Selection,
   previous: readonly FlowNode[],
 ): FlowNode[] {
-  const boundaries = nodes.filter((node) => node.type === 'boundary');
+  const boundaries = outerFirst(nodes);
   const others = nodes.filter((node) => node.type !== 'boundary');
   const origins = new Map<string, Point>(boundaries.map((node) => [node.id, node]));
   const measured = new Map(previous.map((node) => [node.id, node.measured]));
@@ -60,9 +61,15 @@ export const withSelection = (nodes: readonly FlowNode[], selection: Selection):
 /** Absolute positions and live sizes, which run ahead of the diagram during a drag or resize. */
 function liveRects(nodes: readonly FlowNode[]): ReadonlyMap<string, Rect> {
   const byId = new Map(nodes.map((node) => [node.id, node]));
+  const originOf = ({ parentId }: FlowNode): Point => {
+    const parent = parentId === undefined ? undefined : byId.get(parentId);
+    if (!parent) return ORIGIN;
+    const { x, y } = originOf(parent);
+    return { x: x + parent.position.x, y: y + parent.position.y };
+  };
   return new Map(
     nodes.map((node) => {
-      const origin = (node.parentId && byId.get(node.parentId)?.position) || ORIGIN;
+      const origin = originOf(node);
       const { width, height } = node.data.node;
       return [
         node.id,
@@ -135,10 +142,15 @@ export function toMove(
 ): { readonly ids: ReadonlySet<string>; readonly delta: Point } | null {
   const ids = new Set(changes.map(({ id }) => id));
   const nodes = new Map(content.nodes.map((node) => [node.id, node]));
+  const isCarried = ({ boundaryId }: DiagramNode): boolean => {
+    if (boundaryId === null) return false;
+    const boundary = nodes.get(boundaryId);
+    return ids.has(boundaryId) || (boundary !== undefined && isCarried(boundary));
+  };
   for (const { id, position } of changes) {
     const node = nodes.get(id);
-    // A child of a moving boundary keeps its relative position, so it says nothing about the move.
-    if (!node || (node.boundaryId !== null && ids.has(node.boundaryId))) continue;
+    // Contents of a moving boundary keep their relative position, so they say nothing about the move.
+    if (!node || isCarried(node)) continue;
     const origin = node.boundaryId === null ? ORIGIN : (nodes.get(node.boundaryId) ?? ORIGIN);
     const delta = {
       x: origin.x + position.x - node.x,

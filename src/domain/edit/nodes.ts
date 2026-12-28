@@ -103,14 +103,13 @@ export function remove(
   content: DiagramContent,
   ids: ReadonlySet<NodeId | ArrowId>,
 ): DiagramContent {
-  const nodes = content.nodes
-    .filter((node) => !ids.has(node.id))
-    .map((node) =>
-      node.boundaryId !== null && ids.has(node.boundaryId) ? { ...node, boundaryId: null } : node,
-    );
+  const nodes = content.nodes.filter((node) => !ids.has(node.id));
   const arrows = content.arrows.filter(
     (arrow) => !ids.has(arrow.id) && !ids.has(arrow.source) && !ids.has(arrow.target),
   );
   const changed = nodes.length !== content.nodes.length || arrows.length !== content.arrows.length;
-  return changed ? { nodes, arrows } : content;
+  if (!changed) return content;
+  const isReleased = ({ boundaryId }: DiagramNode): boolean =>
+    boundaryId !== null && ids.has(boundaryId);
+  return { nodes: assignBoundaries(nodes, isReleased), arrows };
 }

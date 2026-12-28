@@ -68,3 +68,26 @@ export async function rename(page: Page, target: Locator, label: string): Promis
   await input.press('Enter');
   await expect(input).toHaveCount(0);
 }
+
+/** Opens a backup file with the given nodes, which start detached, and arrows. */
+export async function openDiagram(
+  page: Page,
+  {
+    nodes,
+    arrows = [],
+  }: { readonly nodes: readonly object[]; readonly arrows?: readonly object[] },
+): Promise<void> {
+  const content = {
+    nodes: nodes.map((item) => ({ attached: false, boundaryId: null, ...item })),
+    arrows,
+  };
+  const file = { app: 'system-designer', schemaVersion: 3, name: 'Sample', content };
+  await page.getByTitle('All diagrams').click();
+  await page.getByLabel('Backup file').setInputFiles({
+    name: 'sample.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(file)),
+  });
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(page.locator('.react-flow__node')).toHaveCount(nodes.length);
+}

@@ -1,5 +1,5 @@
 # Icons, JSON, Tables, Alignment Guides, Nested Boundaries, GitHub Pages
-Status: 3 Low-Level Design | awaiting approval
+Status: 4 Code | in progress
 
 Extends [diagram-editor.md](diagram-editor.md). Requirement IDs continue from there.
 
@@ -203,4 +203,7 @@ Each is one commit that leaves every check green, and can be tried before the ne
 - T6: Reload message, Pages job, README → verify: tests, build served from `/system-designer/`, CI green with deploy skipped while private
 
 ## Traceability
-Filled in as each task lands.
+| Requirement | Code | Test |
+|---|---|---|
+| R38-R41 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts`, `ui/canvas/projection.ts` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |
+| R42 | `data/schema.ts`, `data/backup/`, `data/repository/` | `BackupCodecJson.test.ts`, `DiagramRepositoryIndexedDb.test.ts` |

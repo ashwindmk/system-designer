@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { DiagramContent, Rect } from '../../domain/model/diagram';
+import { outerFirst } from '../../domain/edit/boundaries';
+import type { DiagramContent, DiagramNode, Rect } from '../../domain/model/diagram';
 import type { RenderedSvg } from '../../domain/ports/ImageEncoder';
 import { ArrowShape, arrowLabelRect } from './ArrowShape';
 import { NodeShape } from './NodeShape';
@@ -45,14 +46,12 @@ export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureTex
   const height = Math.ceil(content.height + 2 * MARGIN);
 
   // Same layers as the canvas: boundaries, then arrows, then everything else.
-  const drawNodes = (boundaries: boolean) =>
-    nodes
-      .filter((node) => (node.type === 'boundary') === boundaries)
-      .map((node) => (
-        <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
-          <NodeShape {...node} palette={LIGHT_PALETTE} measure={measure} />
-        </g>
-      ));
+  const drawNodes = (layer: readonly DiagramNode[]) =>
+    layer.map((node) => (
+      <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
+        <NodeShape {...node} palette={LIGHT_PALETTE} measure={measure} />
+      </g>
+    ));
 
   const markup = renderToStaticMarkup(
     <svg
@@ -64,7 +63,7 @@ export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureTex
       viewBox={`${x} ${y} ${width} ${height}`}
     >
       <rect x={x} y={y} width={width} height={height} fill={LIGHT_PALETTE.canvas} />
-      {drawNodes(true)}
+      {drawNodes(outerFirst(nodes))}
       {routes.map(({ arrow, route }) => (
         <ArrowShape
           key={arrow.id}
@@ -74,7 +73,7 @@ export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureTex
           measure={measure}
         />
       ))}
-      {drawNodes(false)}
+      {drawNodes(nodes.filter((node) => node.type !== 'boundary'))}
     </svg>,
   );
   return { markup: markup.replace(INVALID_XML, ''), width, height };

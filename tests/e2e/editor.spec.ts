@@ -9,6 +9,7 @@ import {
   dropShape,
   MOD,
   node,
+  openDiagram,
   rename,
   shapeButton,
   tool,
@@ -258,6 +259,45 @@ test('a new boundary moves alone, even when placed over a shape', async ({ page 
   await dragMouse(page, grip, { x: grip.x + 50, y: grip.y + 40 });
   await expect.poll(async () => (await box(boundary)).x - outer.x).toBeCloseTo(50, 0);
   expect(await box(service)).toEqual(inner);
+});
+
+test('a boundary inside another moves with it, or alone', async ({ page }) => {
+  await openDiagram(page, {
+    nodes: [
+      { id: 'in', type: 'boundary', label: 'Subnet', x: 60, y: 60, width: 200, height: 160 },
+      { id: 'out', type: 'boundary', label: 'VPC', x: 0, y: 0, width: 400, height: 300 },
+      { id: 'a', type: 'service', label: 'API', x: 80, y: 110, width: 160, height: 80 },
+    ],
+  });
+  const [outer, inner, api] = [
+    node(page, 'Boundary: VPC'),
+    node(page, 'Boundary: Subnet'),
+    node(page, 'Service: API'),
+  ];
+  for (const boundary of [outer, inner]) {
+    await boundary.getByRole('button', { name: 'Move with shapes inside' }).click();
+  }
+  const start = await Promise.all([outer, inner, api].map(box));
+  const shifts = async () =>
+    (await Promise.all([outer, inner, api].map(box))).map(({ x, y }, index) => [
+      Math.round(x - (start[index]?.x ?? 0)),
+      Math.round(y - (start[index]?.y ?? 0)),
+    ]);
+  const { x, y } = await box(outer);
+  await dragMouse(page, { x: x + 330, y: y + 250 }, { x: x + 380, y: y + 290 });
+  await expect.poll(shifts).toEqual([
+    [50, 40],
+    [50, 40],
+    [50, 40],
+  ]);
+  const grip = await box(inner);
+  const from = { x: grip.x + 100, y: grip.y + 35 };
+  await dragMouse(page, from, { x: from.x + 30, y: from.y + 20 });
+  await expect.poll(shifts).toEqual([
+    [50, 40],
+    [80, 60],
+    [80, 60],
+  ]);
 });
 
 test('a boundary is renamed at its title', async ({ page }) => {

@@ -218,19 +218,112 @@ describe('boundaries', () => {
     expect(get(small, 'a').boundaryId).toBeNull();
   });
 
-  test('the smallest wins when they overlap, and they never nest', () => {
-    const both = build(['big', 'boundary', 0, 0], ['small', 'boundary', 0, 0]);
-    const shrunk = resizeNode(both, 'small', { x: -100, y: -100, width: 200, height: 200 });
+  test('the smallest wins when they overlap', () => {
+    const shrunk = resizeNode(
+      build(['big', 'boundary', 0, 0], ['small', 'boundary', 0, 0]),
+      'small',
+      { x: -100, y: -100, width: 200, height: 200 },
+    );
     const attached = setAttached(setAttached(shrunk, 'big', true), 'small', true);
     const content = addNode(attached, { id: 'a', type: 'service', at: { x: 0, y: 0 } });
     expect(get(content, 'a').boundaryId).toBe('small');
-    expect(get(content, 'small').boundaryId).toBeNull();
   });
 
   test('leave their contents in place when removed', () => {
     const after = remove(inside, ids('vpc'));
     expect(position(after, 'a')).toEqual(position(inside, 'a'));
     expect(get(after, 'a').boundaryId).toBeNull();
+  });
+});
+
+describe('nested boundaries', () => {
+  const size = (content: DiagramContent, id: string, half: number): DiagramContent =>
+    resizeNode(content, id, { x: -half, y: -half, width: 2 * half, height: 2 * half });
+  const attach = (content: DiagramContent, ...names: string[]): DiagramContent =>
+    names.reduce((current, id) => setAttached(current, id, true), content);
+  const owners = (content: DiagramContent): Record<string, string | null> =>
+    Object.fromEntries(content.nodes.map((node) => [node.id, node.boundaryId]));
+
+  const loose = (['region', 'vpc', 'subnet'] as const).reduce(
+    (content, id, index) => size(content, id, 400 - index * 100),
+    build(
+      ['subnet', 'boundary', 0, 0],
+      ['a', 'service', 0, 0],
+      ['region', 'boundary', 0, 0],
+      ['vpc', 'boundary', 0, 0],
+    ),
+  );
+  const nested = attach(loose, 'region', 'vpc', 'subnet');
+
+  test('each belongs to the next attached one around it', () => {
+    expect(owners(nested)).toEqual({ subnet: 'vpc', a: 'subnet', region: null, vpc: 'region' });
+    expect(owners(attach(loose, 'region', 'subnet'))).toEqual({
+      subnet: 'region',
+      a: 'subnet',
+      region: null,
+      vpc: 'region',
+    });
+  });
+
+  test('moving the outer one moves everything inside once, at any depth', () => {
+    const after = moveNodes(nested, ids('region', 'a'), { x: 50, y: 20 });
+    for (const { id, x, y } of nested.nodes) {
+      expect(position(after, id)).toEqual({ x: x + 50, y: y + 20 });
+    }
+    expect(owners(after)).toEqual(owners(nested));
+  });
+
+  test('moving an inner one leaves the outer one, and leaving it is released', () => {
+    const after = moveNodes(nested, ids('vpc'), { x: 1000, y: 0 });
+    expect(position(after, 'region')).toEqual(position(nested, 'region'));
+    expect(position(after, 'a').x).toBe(get(nested, 'a').x + 1000);
+    expect(owners(after)).toEqual({ subnet: 'vpc', a: 'subnet', region: null, vpc: null });
+  });
+
+  test('must fit entirely to be inside', () => {
+    expect(get(moveNodes(nested, ids('vpc'), { x: 100, y: 0 }), 'vpc').boundaryId).toBe('region');
+    expect(get(moveNodes(nested, ids('vpc'), { x: 110, y: 0 }), 'vpc').boundaryId).toBeNull();
+  });
+
+  test('of equal size never contain each other', () => {
+    const twins = attach(build(['one', 'boundary', 0, 0], ['two', 'boundary', 0, 0]), 'one', 'two');
+    expect(owners(twins)).toEqual({ one: null, two: null });
+  });
+
+  test('swap roles when the inner one is made larger', () => {
+    expect(owners(size(nested, 'vpc', 500))).toEqual({
+      subnet: 'region',
+      a: 'subnet',
+      region: 'vpc',
+      vpc: null,
+    });
+  });
+
+  test('hand their contents to the next one when removed or detached', () => {
+    const expected = { subnet: 'region', a: 'subnet', region: null };
+    expect(owners(remove(nested, ids('vpc')))).toEqual(expected);
+    expect(owners(setAttached(nested, 'vpc', false))).toEqual({ ...expected, vpc: 'region' });
+  });
+
+  test('are copied with everything inside', () => {
+    const { content, pasted } = paste(
+      EMPTY_CONTENT,
+      copy(nested, ids('region')),
+      { x: 0, y: 0 },
+      counter(),
+    );
+    expect(pasted.size).toBe(4);
+    expect(content.nodes.map(({ boundaryId }) => boundaryId !== null)).toEqual([
+      true,
+      true,
+      false,
+      true,
+    ]);
+  });
+
+  test('cannot be connected to what is inside them', () => {
+    expect(canConnect(nested, 'region', 'subnet')).toBe(false);
+    expect(canConnect(nested, 'a', 'vpc')).toBe(false);
   });
 });
 

@@ -8,7 +8,7 @@ import {
 import { NODE_TYPE_SPECS, NODE_TYPES } from '../../domain/model/nodeTypes';
 import { err, ok, type Result } from '../../domain/model/result';
 import type { Backup, BackupCodec, BackupError } from '../../domain/ports/BackupCodec';
-import { SCHEMA_VERSION, upgradeNodeFromV1 } from '../schema';
+import { nestBoundaries, SCHEMA_VERSION, upgradeNodeFromV1 } from '../schema';
 
 const APP = 'system-designer';
 const MAX_NAME_LENGTH = 200;
@@ -106,7 +106,7 @@ function parseContent(value: unknown, version: number): DiagramContent {
     parseArrow(arrow, `arrows[${index}]`),
   );
   checkReferences(nodes, arrows);
-  return { nodes, arrows };
+  return nestBoundaries({ nodes, arrows }, version);
 }
 
 function checkReferences(nodes: readonly DiagramNode[], arrows: readonly Arrow[]): void {
@@ -119,9 +119,13 @@ function checkReferences(nodes: readonly DiagramNode[], arrows: readonly Arrow[]
 
   nodes.forEach((node, index) => {
     checkUnique(node.id, `nodes[${index}].id`);
-    if (node.boundaryId === null) return;
-    const valid = node.type !== 'boundary' && byId.get(node.boundaryId)?.attached === true;
-    check(valid, `nodes[${index}].boundaryId`);
+    const visited = new Set<string>();
+    for (let current = node; current.boundaryId !== null; ) {
+      const boundary = byId.get(current.boundaryId);
+      check(boundary?.attached === true && !visited.has(boundary.id), `nodes[${index}].boundaryId`);
+      visited.add(boundary.id);
+      current = boundary;
+    }
   });
 
   const pairs = new Set<string>();

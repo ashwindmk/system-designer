@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { connect } from '../../domain/edit/arrows';
 import { setAttached } from '../../domain/edit/boundaries';
-import { addNode, moveNodes } from '../../domain/edit/nodes';
+import { addNode, moveNodes, resizeNode } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
 import { NODE_TYPES } from '../../domain/model/nodeTypes';
 import { BackupCodecJson } from './BackupCodecJson';
@@ -58,6 +58,32 @@ describe('BackupCodecJson', () => {
     expect(result).toEqual({ ok: true, value: { name: 'Checkout', content: detached } });
   });
 
+  const nested = [
+    { id: 'inner', type: 'boundary', at: { x: 0, y: 0 } } as const,
+    { id: 'outer', type: 'boundary', at: { x: 0, y: 0 } } as const,
+  ].reduce<DiagramContent>(addNode, EMPTY_CONTENT);
+  const larger = { x: -500, y: -500, width: 1000, height: 1000 };
+  const outerAttached = setAttached(resizeNode(nested, 'outer', larger), 'outer', true);
+
+  test('nests the boundaries of a version 2 file', () => {
+    expect(outerAttached.nodes[0]?.boundaryId).toBe('outer');
+    const file = JSON.parse(codec.encode({ name: 'Old', content: outerAttached }));
+    file.schemaVersion = 2;
+    file.content.nodes[0].boundaryId = null;
+    const result = codec.decode(JSON.stringify(file));
+    expect(result).toEqual({ ok: true, value: { name: 'Old', content: outerAttached } });
+  });
+
+  test('rejects boundaries that contain each other', () => {
+    const file = JSON.parse(codec.encode({ name: 'Loop', content: outerAttached }));
+    file.content.nodes[0].attached = true;
+    file.content.nodes[1].boundaryId = 'inner';
+    expect(codec.decode(JSON.stringify(file))).toEqual({
+      ok: false,
+      error: { kind: 'invalid', path: 'nodes[0].boundaryId' },
+    });
+  });
+
   test('drops unknown fields', () => {
     const result = decodeWith((_file, nodes) => Object.assign(nodes[0] ?? {}, { extra: 1 }));
     expect(result).toEqual({ ok: true, value: { name: 'Checkout', content } });
@@ -68,8 +94,8 @@ describe('BackupCodecJson', () => {
   });
 
   test('rejects a file from a newer version', () => {
-    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 3 }));
-    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 3 } });
+    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 4 }));
+    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 4 } });
   });
 
   test.each(['null', '[]', '"text"', '3'])('rejects %s as a file', (source) => {

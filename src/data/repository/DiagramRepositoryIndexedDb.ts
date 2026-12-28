@@ -8,7 +8,7 @@ import type {
   StorageError,
   StoredDiagram,
 } from '../../domain/ports/DiagramRepository';
-import { SCHEMA_VERSION, upgradeNodeFromV1 } from '../schema';
+import { nestBoundaries, SCHEMA_VERSION, upgradeNodeFromV1 } from '../schema';
 
 const DATABASE = 'system-designer';
 const DATABASE_VERSION = 1;
@@ -57,13 +57,8 @@ export class DiagramRepositoryIndexedDb implements DiagramRepository {
       ]);
       if (!summary || !stored) return err({ kind: 'notFound' });
       const { schemaVersion, content } = stored;
-      return ok({
-        ...summary,
-        content:
-          schemaVersion === 1
-            ? { ...content, nodes: content.nodes.map(upgradeNodeFromV1) }
-            : content,
-      });
+      const nodes = schemaVersion === 1 ? content.nodes.map(upgradeNodeFromV1) : content.nodes;
+      return ok({ ...summary, content: nestBoundaries({ ...content, nodes }, schemaVersion) });
     });
   }
 

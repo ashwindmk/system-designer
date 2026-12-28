@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { connect } from '../../domain/edit/arrows';
 import { setAttached } from '../../domain/edit/boundaries';
-import { addNode, moveNodes } from '../../domain/edit/nodes';
+import { addNode, moveNodes, resizeNode } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
 import { toFlowEdges, toFlowNodes, toMove, withSelection } from './projection';
 
@@ -64,6 +64,40 @@ describe('projection to React Flow', () => {
     const after = toFlowEdges(joined, NONE, dragged, before);
     expect(after[0]?.data?.route.points[0]).toEqual({ x: 80, y: -500 });
     expect(after[1]).toBe(before[1]);
+  });
+});
+
+describe('nested boundaries', () => {
+  // 'vpc' and its content 'a' inside 'region', whose top-left corner is at -400, -400.
+  const outer = addNode(content, { id: 'region', type: 'boundary', at: { x: 0, y: 0 } });
+  const region = { x: -400, y: -400, width: 800, height: 800 };
+  const nested = connect(setAttached(resizeNode(outer, 'region', region), 'region', true), {
+    id: 'ab',
+    source: 'a',
+    target: 'b',
+  });
+
+  test('come outer first, each relative to the one around it', () => {
+    const nodes = toFlowNodes(nested, NONE, []);
+    expect(nodes.map(({ id }) => id)).toEqual(['region', 'vpc', 'a', 'b']);
+    expect(nodes[1]).toMatchObject({ parentId: 'region', position: { x: 200, y: 250 } });
+    expect(nodes[2]).toMatchObject({ parentId: 'vpc', position: { x: 120, y: 110 } });
+  });
+
+  test('keep arrows attached while the outer one is dragged', () => {
+    const nodes = toFlowNodes(nested, NONE, []).map((node) =>
+      node.id === 'region' ? { ...node, position: { x: -400, y: -1000 } } : node,
+    );
+    const [edge] = toFlowEdges(nested, NONE, nodes, []);
+    expect(edge?.data?.route.points[0]).toEqual({ x: 0, y: -560 });
+  });
+
+  test('move once, however deep the reported nodes are', () => {
+    const move = toMove(nested, [
+      { id: 'a', position: { x: 120, y: 110 } },
+      { id: 'region', position: { x: -380, y: -400 } },
+    ]);
+    expect(move).toEqual({ ids: new Set(['a', 'region']), delta: { x: 20, y: 0 } });
   });
 });
 
