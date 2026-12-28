@@ -30,10 +30,11 @@ export function addNode(
     x: snap(at.x - size.width / 2),
     y: snap(at.y - size.height / 2),
     ...size,
+    attached: false,
     boundaryId: null,
   };
-  const affected = (nodeId: NodeId): boolean => type === 'boundary' || nodeId === id;
-  return { ...content, nodes: assignBoundaries([...content.nodes, node], affected) };
+  const nodes = assignBoundaries([...content.nodes, node], (added) => added.id === id);
+  return { ...content, nodes };
 }
 
 export function moveNodes(
@@ -53,7 +54,10 @@ export function moveNodes(
       .filter((node) => node.boundaryId !== null && moving.has(node.boundaryId))
       .map((node) => node.id),
   );
-  return { ...content, nodes: assignBoundaries(nodes, (id) => moving.has(id) && !carried.has(id)) };
+  return {
+    ...content,
+    nodes: assignBoundaries(nodes, ({ id }) => moving.has(id) && !carried.has(id)),
+  };
 }
 
 export function resizeNode(content: DiagramContent, id: NodeId, rect: Rect): DiagramContent {
@@ -74,8 +78,10 @@ export function resizeNode(content: DiagramContent, id: NodeId, rect: Rect): Dia
   const nodes = content.nodes.map((node) =>
     node.id === id ? { ...node, x: rect.x, y: rect.y, width, height } : node,
   );
-  const isBoundary = current.type === 'boundary';
-  return { ...content, nodes: assignBoundaries(nodes, (nodeId) => isBoundary || nodeId === id) };
+  return {
+    ...content,
+    nodes: assignBoundaries(nodes, (node) => current.attached || node.id === id),
+  };
 }
 
 export function setLabel(

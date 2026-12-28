@@ -46,7 +46,8 @@ interface DiagramNode extends Rect {        // absolute canvas position (D2)
   readonly id: NodeId;
   readonly type: NodeType;
   readonly label: string;
-  readonly boundaryId: NodeId | null;       // always null when type is 'boundary'
+  readonly attached: boolean;               // boundary carries the nodes inside; false for other types
+  readonly boundaryId: NodeId | null;       // the attached boundary carrying this node; null for boundaries
 }
 
 interface Arrow {
@@ -78,6 +79,7 @@ moveNodes(c: DiagramContent, ids: ReadonlySet<NodeId>, delta: Point): DiagramCon
 resizeNode(c: DiagramContent, id: NodeId, rect: Rect): DiagramContent
 setLabel(c: DiagramContent, id: NodeId | ArrowId, label: string): DiagramContent
 canConnect(c: DiagramContent, source: NodeId, target: NodeId): boolean
+setAttached(c: DiagramContent, id: NodeId, attached: boolean): DiagramContent
 connect(c: DiagramContent, arrow: { id: ArrowId; source: NodeId; target: NodeId }): DiagramContent
 styleArrow(c: DiagramContent, id: ArrowId, style: Partial<Pick<Arrow, 'line' | 'direction'>>): DiagramContent
 remove(c: DiagramContent, ids: ReadonlySet<NodeId | ArrowId>): DiagramContent
@@ -85,15 +87,16 @@ copy(c: DiagramContent, ids: ReadonlySet<NodeId>): DiagramContent
 paste(c: DiagramContent, clip: DiagramContent, offset: Point, newId: () => string): { content: DiagramContent; pasted: ReadonlySet<NodeId> }
 ```
 
-**Connecting.** Not allowed: a node to itself, to or from Text, a node to the boundary that contains it, or a second arrow with the same source and target. A to B plus B to A is allowed and drawn side by side.
+**Connecting.** Not allowed: a node to itself, to or from Text, a node to a boundary drawn around it, or a second arrow with the same source and target. A to B plus B to A is allowed and drawn side by side.
 
 **Boundary membership**
-- A node belongs to a boundary when its centre is inside. If boundaries overlap, the smallest wins.
+- A boundary is detached at first: it owns nothing and moves alone. `setAttached` switches it, taking in the nodes inside or releasing them.
+- A node belongs to an attached boundary when its centre is inside. If attached boundaries overlap, the smallest wins.
 - Membership is recalculated for nodes that were just added, moved or pasted.
-- Adding or resizing a boundary recalculates membership for all nodes, so drawing one around existing nodes captures them.
-- Moving a boundary moves its contents, each exactly once even if also selected. It does not capture nodes it passes over.
+- Resizing an attached boundary recalculates membership for all nodes.
+- Moving an attached boundary moves its contents, each exactly once even if also selected. It does not capture nodes it passes over.
 - Removing a boundary releases its contents unless they are selected too.
-- Copying a boundary copies its contents. Copying nodes keeps the arrows between them.
+- Copying an attached boundary copies its contents. Copying nodes keeps the arrows between them.
 
 ## History
 ```ts
@@ -159,17 +162,17 @@ IndexedDB database `system-designer`, version 1.
 | Object store | Key | Value |
 |---|---|---|
 | `summaries` | `id` | `DiagramSummary` |
-| `contents` | `id` | `{ id, schemaVersion: 1, content }` |
+| `contents` | `id` | `{ id, schemaVersion: 2, content }` |
 
 - Two stores let the list load without reading every diagram.
 - `save` uses one read-write transaction over both: read the revision, stop with `conflict` if it differs, otherwise write with revision + 1. IndexedDB runs such transactions one at a time across tabs, so the check is atomic.
 - After a commit, the ID is sent on the `system-designer` BroadcastChannel.
 
-**Migration and rollback.** Version 1 creates both stores; there is no earlier data. Later versions only add to the database, and upgrade content when it is loaded, using `schemaVersion`. Older code cannot open a newer database, so a release that raises the version is rolled back by shipping a fix forward, and the JSON backup stays readable throughout.
+**Migration and rollback.** Database version 1 creates both stores; there is no earlier data. Content version 2 added `attached`; version 1 content loads with every boundary detached. Later versions only add to the database, and upgrade content when it is loaded, using `schemaVersion`. Older code cannot open a newer database, so a release that raises the version is rolled back by shipping a fix forward, and the JSON backup stays readable throughout.
 
 ## Backup file
 ```json
-{ "app": "system-designer", "schemaVersion": 1, "name": "Checkout", "content": { "nodes": [], "arrows": [] } }
+{ "app": "system-designer", "schemaVersion": 2, "name": "Checkout", "content": { "nodes": [], "arrows": [] } }
 ```
 Checked in order: size (up to 20 MB, checked by `LibraryViewModel` before the file is read), JSON syntax, `app`, version, structure. Structure means correct types; unique IDs; finite positions within 1,000,000 of the origin; sizes between the type's minimum and 10,000; labels up to 500 characters; at most 5,000 nodes and 10,000 arrows; every arrow joining two different nodes that exist and are not Text, at most once per direction; every `boundaryId` naming a boundary. Unknown fields are dropped. An opened file always becomes a new diagram with a new diagram ID.
 

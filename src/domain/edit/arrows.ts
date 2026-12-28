@@ -1,11 +1,15 @@
-import type { Arrow, ArrowId, DiagramContent, NodeId } from '../model/diagram';
+import type { Arrow, ArrowId, DiagramContent, DiagramNode, NodeId } from '../model/diagram';
+import { contains } from './boundaries';
+
+const surrounds = (outer: DiagramNode, inner: DiagramNode): boolean =>
+  outer.type === 'boundary' && inner.type !== 'boundary' && contains(outer, inner);
 
 export function canConnect(content: DiagramContent, source: NodeId, target: NodeId): boolean {
   if (source === target) return false;
   const from = content.nodes.find((node) => node.id === source);
   const to = content.nodes.find((node) => node.id === target);
   if (!from || !to || from.type === 'text' || to.type === 'text') return false;
-  if (from.boundaryId === to.id || to.boundaryId === from.id) return false;
+  if (surrounds(from, to) || surrounds(to, from)) return false;
   return !content.arrows.some((arrow) => arrow.source === source && arrow.target === target);
 }
 

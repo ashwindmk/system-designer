@@ -8,9 +8,9 @@ import {
 import { NODE_TYPE_SPECS, NODE_TYPES } from '../../domain/model/nodeTypes';
 import { err, ok, type Result } from '../../domain/model/result';
 import type { Backup, BackupCodec, BackupError } from '../../domain/ports/BackupCodec';
+import { SCHEMA_VERSION, upgradeNodeFromV1 } from '../schema';
 
 const APP = 'system-designer';
-const SCHEMA_VERSION = 1;
 const MAX_NAME_LENGTH = 200;
 const MAX_ID_LENGTH = 100;
 const MAX_POSITION = 1_000_000;
@@ -65,10 +65,13 @@ function oneOf<T extends string>(value: unknown, options: readonly T[], path: st
   return match;
 }
 
-function parseNode(value: unknown, path: string): DiagramNode {
-  const node = fields(value, path);
+function parseNode(value: unknown, version: number, path: string): DiagramNode {
+  const original = fields(value, path);
+  const node = version === 1 ? upgradeNodeFromV1(original) : original;
   const type = oneOf(node.type, NODE_TYPES, `${path}.type`);
   const { minSize } = NODE_TYPE_SPECS[type];
+  const { attached } = node;
+  check(typeof attached === 'boolean' && (type === 'boundary' || !attached), `${path}.attached`);
   return {
     id: id(node.id, `${path}.id`),
     type,
@@ -77,6 +80,7 @@ function parseNode(value: unknown, path: string): DiagramNode {
     y: number(node.y, -MAX_POSITION, MAX_POSITION, `${path}.y`),
     width: number(node.width, minSize.width, MAX_NODE_SIZE, `${path}.width`),
     height: number(node.height, minSize.height, MAX_NODE_SIZE, `${path}.height`),
+    attached,
     boundaryId: node.boundaryId === null ? null : id(node.boundaryId, `${path}.boundaryId`),
   };
 }
@@ -93,10 +97,10 @@ function parseArrow(value: unknown, path: string): Arrow {
   };
 }
 
-function parseContent(value: unknown): DiagramContent {
+function parseContent(value: unknown, version: number): DiagramContent {
   const content = fields(value, 'content');
   const nodes = list(content.nodes, MAX_NODES, 'nodes').map((node, index) =>
-    parseNode(node, `nodes[${index}]`),
+    parseNode(node, version, `nodes[${index}]`),
   );
   const arrows = list(content.arrows, MAX_ARROWS, 'arrows').map((arrow, index) =>
     parseArrow(arrow, `arrows[${index}]`),
@@ -116,7 +120,7 @@ function checkReferences(nodes: readonly DiagramNode[], arrows: readonly Arrow[]
   nodes.forEach((node, index) => {
     checkUnique(node.id, `nodes[${index}].id`);
     if (node.boundaryId === null) return;
-    const valid = node.type !== 'boundary' && byId.get(node.boundaryId)?.type === 'boundary';
+    const valid = node.type !== 'boundary' && byId.get(node.boundaryId)?.attached === true;
     check(valid, `nodes[${index}].boundaryId`);
   });
 
@@ -142,7 +146,7 @@ function parseBackup(value: unknown): Result<Backup, BackupError> {
   if (version > SCHEMA_VERSION) return err({ kind: 'newerVersion', version });
   return ok({
     name: text(file.name, Number.MAX_SAFE_INTEGER, 'name').slice(0, MAX_NAME_LENGTH),
-    content: parseContent(file.content),
+    content: parseContent(file.content, version),
   });
 }
 

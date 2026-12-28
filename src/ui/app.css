@@ -177,6 +177,53 @@ body {
   place-items: center;
 }
 
+/* A boundary's title is at its top left, so its editor is too. */
+.shape[data-type="boundary"] .shape-label-editor {
+  inset: 3px 40px auto 26px;
+}
+
+.shape[data-type="boundary"] .label-editor {
+  height: 30px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.attach-button {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.attach-button:hover {
+  background: var(--panel-hover);
+}
+
+.attach-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.add-text-spot {
+  opacity: 0;
+}
+
+.react-flow__edge:hover .add-text-spot,
+.react-flow__edge.selected .add-text-spot,
+.react-flow__edge:focus-visible .add-text-spot {
+  opacity: 1;
+}
+
 .arrow-label-editor {
   position: absolute;
   z-index: 10;

@@ -28,6 +28,7 @@ import type { NodeType } from '../../domain/model/nodeTypes';
 import { readDraggedType } from '../editor/dragType';
 import type { Palette } from '../shapes/palette';
 import type { MeasureText } from '../shapes/text';
+import { isAddTextSpot } from './AddTextSpot';
 import { ArrowEdge } from './ArrowEdge';
 import { CanvasContext, type CanvasContextValue } from './CanvasContext';
 import {
@@ -57,6 +58,7 @@ export interface CanvasActions {
   readonly onAdd: (type: NodeType, at: Point) => void;
   readonly onMove: (ids: ReadonlySet<NodeId>, delta: Point) => void;
   readonly onResize: (id: NodeId, rect: Rect) => void;
+  readonly onSetAttached: (id: NodeId, attached: boolean) => void;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
   readonly onSelect: (changes: readonly { id: string; selected: boolean }[]) => void;
   readonly onStartEditing: (id: string) => void;
@@ -163,6 +165,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
       measure,
       editing,
       onResize: actions.onResize,
+      onSetAttached: actions.onSetAttached,
       onFinishEditing: actions.onFinishEditing,
       onCancelEditing: actions.onCancelEditing,
     }),
@@ -184,6 +187,9 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
           onEdgesChange={handleEdgesChange}
           onConnectEnd={handleConnectEnd}
           onNodeDoubleClick={(_event, node) => actions.onStartEditing(node.id)}
+          onEdgeClick={(event, edge) => {
+            if (isAddTextSpot(event.target)) actions.onStartEditing(edge.id);
+          }}
           onEdgeDoubleClick={(_event, edge) => actions.onStartEditing(edge.id)}
           onDragOver={handleDragOver}
           onDrop={handleDrop}

@@ -1,6 +1,6 @@
-import type { DiagramNode, NodeId } from '../model/diagram';
+import type { DiagramContent, DiagramNode, NodeId } from '../model/diagram';
 
-const contains = (boundary: DiagramNode, node: DiagramNode): boolean => {
+export const contains = (boundary: DiagramNode, node: DiagramNode): boolean => {
   const x = node.x + node.width / 2;
   const y = node.y + node.height / 2;
   return (
@@ -13,16 +13,14 @@ const contains = (boundary: DiagramNode, node: DiagramNode): boolean => {
 
 const area = (node: DiagramNode): number => node.width * node.height;
 
-/** Sets `boundaryId` of the nodes chosen by `shouldAssign` to the smallest boundary around their centre. */
+/** Gives the nodes chosen by `shouldAssign` to the smallest attached boundary around their centre. */
 export function assignBoundaries(
   nodes: readonly DiagramNode[],
-  shouldAssign: (id: NodeId) => boolean,
+  shouldAssign: (node: DiagramNode) => boolean,
 ): readonly DiagramNode[] {
-  const boundaries = nodes
-    .filter((node) => node.type === 'boundary')
-    .sort((a, b) => area(a) - area(b));
+  const boundaries = nodes.filter((node) => node.attached).sort((a, b) => area(a) - area(b));
   return nodes.map((node) => {
-    if (node.type === 'boundary' || !shouldAssign(node.id)) return node;
+    if (node.type === 'boundary' || !shouldAssign(node)) return node;
     const boundaryId = boundaries.find((boundary) => contains(boundary, node))?.id ?? null;
     return boundaryId === node.boundaryId ? node : { ...node, boundaryId };
   });
@@ -38,4 +36,19 @@ export function withContents(
       .filter((node) => ids.has(node.id) || (node.boundaryId !== null && ids.has(node.boundaryId)))
       .map((node) => node.id),
   );
+}
+
+/** Makes a boundary carry the nodes inside it, or lets go of them. */
+export function setAttached(
+  content: DiagramContent,
+  id: NodeId,
+  attached: boolean,
+): DiagramContent {
+  const boundary = content.nodes.find((node) => node.id === id);
+  if (boundary?.type !== 'boundary' || boundary.attached === attached) return content;
+  const nodes = content.nodes.map((node) => (node.id === id ? { ...node, attached } : node));
+  return {
+    ...content,
+    nodes: assignBoundaries(nodes, (node) => node.boundaryId === id || contains(boundary, node)),
+  };
 }

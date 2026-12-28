@@ -13,7 +13,7 @@ They need a small tool that makes a clean, labelled architecture diagram in minu
 - R1: Given an open diagram, when a shape is dragged from the palette onto the canvas, then a node of that type, with its icon and a default label, appears at the drop point.
 - R2: The palette offers exactly: Client, Service, Database, Cache, Queue, Load Balancer, Object Storage, External System, Text, Boundary.
 - R3: Given a node, when it is dragged or resized, then it follows the pointer, snaps to the grid and cannot shrink below its minimum size.
-- R4: Given a node or arrow, when it is double-clicked, then its label is editable in place; Enter or clicking away saves, Escape cancels.
+- R4: Given a node or arrow, when it is double-clicked, then its label is editable where it is drawn (for a boundary, at its title); Enter or clicking away saves, Escape cancels.
 - R5: Given several nodes, when they are shift-clicked or box-selected, then they move, duplicate and delete together.
 - R6: Given an open diagram, when the user scrolls, pinches or uses the zoom controls, then the canvas pans or zooms between 10% and 400%; "Fit" shows the whole diagram.
 
@@ -21,10 +21,11 @@ They need a small tool that makes a clean, labelled architecture diagram in minu
 - R7: Given two nodes, when the user drags from the edge handle of one to the other, then an arrow connects them. Dropping on empty canvas creates nothing.
 - R8: Given a connected node, when it moves or resizes, then its arrows stay attached.
 - R9: Given a selected arrow, when its style is changed, then it shows as solid (synchronous) or dashed (asynchronous), and one-way or two-way.
+- R24: Every arrow has a label, empty at first. Given an arrow without text, when it is hovered or selected, then an "Add text" spot appears on it, and clicking the spot edits the label. The spot never appears in exports.
 - R10: Given a connected node, when it is deleted, then its arrows are deleted too, and one undo restores all of them.
 
 **Boundaries**
-- R11: Given a boundary, when a node is dropped inside it, then the node belongs to it and moves with it; dragging the node out releases it.
+- R11: Given a boundary, which is detached at first, when it is moved, then it moves alone. Given it is attached with the button at its top right, then the nodes inside move with it, nodes dropped inside join, and nodes dragged out leave.
 - R12: Given a boundary with contents, when it is deleted, then its contents stay in place on the canvas.
 
 **Editing**
@@ -83,8 +84,9 @@ UI tests are in `tests/e2e/`. Other tests sit beside the code.
 | R7 | `domain/edit/arrows.ts`, `ui/canvas/DiagramCanvas.tsx` | `edit.test.ts`, `editor.spec.ts` |
 | R8 | `ui/shapes/routeArrows.ts`, `ui/canvas/projection.ts` | `routeArrows.test.ts`, `projection.test.ts`, `editor.spec.ts` |
 | R9 | `domain/edit/arrows.ts`, `ui/editor/Toolbar.tsx` | `edit.test.ts`, `shapes.test.tsx`, `editor.spec.ts` |
+| R24 | `ui/canvas/AddTextSpot.tsx`, `ui/canvas/ArrowEdge.tsx` | `editor.spec.ts`, `export.spec.ts` |
 | R10 | `domain/edit/nodes.ts` | `edit.test.ts`, `EditorViewModel.test.ts`, `editor.spec.ts` |
-| R11, R12 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |
+| R11, R12 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts`, `ui/canvas/AttachButton.tsx` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |
 | R13 | `domain/history/history.ts` | `history.test.ts`, `editor.spec.ts` |
 | R14 | `ui/editor/shortcuts.ts` | `editor.spec.ts` |
 | R15 | `ui/library/`, `data/repository/` | `DiagramRepositoryIndexedDb.test.ts`, `savingAndSwitching.test.ts`, `storage.spec.ts` |

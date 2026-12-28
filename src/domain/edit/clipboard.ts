@@ -36,7 +36,7 @@ export function paste(
   const loose = new Set(nodes.filter((node) => node.boundaryId === null).map((node) => node.id));
   return {
     content: {
-      nodes: assignBoundaries([...content.nodes, ...nodes], (id) => loose.has(id)),
+      nodes: assignBoundaries([...content.nodes, ...nodes], ({ id }) => loose.has(id)),
       arrows: [...content.arrows, ...arrows],
     },
     pasted: new Set(nodes.map((node) => node.id)),

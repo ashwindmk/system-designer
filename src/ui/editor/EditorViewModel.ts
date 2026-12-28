@@ -1,4 +1,5 @@
 import { connect, styleArrow } from '../../domain/edit/arrows';
+import { setAttached } from '../../domain/edit/boundaries';
 import { copy, paste } from '../../domain/edit/clipboard';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from '../../domain/edit/nodes';
 import { type History, record, redo, startHistory, undo } from '../../domain/history/history';
@@ -93,6 +94,10 @@ export class EditorViewModel extends Observable<EditorState> {
 
   resize(id: NodeId, rect: Rect): void {
     this.apply(resizeNode(this.content, id, rect));
+  }
+
+  setAttached(id: NodeId, attached: boolean): void {
+    this.apply(setAttached(this.content, id, attached));
   }
 
   connect(source: NodeId, target: NodeId): void {

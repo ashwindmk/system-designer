@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { connect } from '../../domain/edit/arrows';
+import { setAttached } from '../../domain/edit/boundaries';
 import { addNode, moveNodes } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
 import { toFlowEdges, toFlowNodes, toMove, withSelection } from './projection';
@@ -7,7 +8,7 @@ import { toFlowEdges, toFlowNodes, toMove, withSelection } from './projection';
 const NONE: ReadonlySet<string> = new Set();
 
 // 'a' sits inside 'vpc', whose top-left corner is at -200, -150.
-const content: DiagramContent = [
+const detached = [
   { id: 'a', type: 'service', at: { x: 0, y: 0 } },
   { id: 'vpc', type: 'boundary', at: { x: 0, y: 0 } },
   { id: 'b', type: 'cache', at: { x: 600, y: 0 } },
@@ -15,6 +16,7 @@ const content: DiagramContent = [
   (current, node) => addNode(current, node as Parameters<typeof addNode>[1]),
   EMPTY_CONTENT,
 );
+const content = setAttached(detached, 'vpc', true);
 
 describe('projection to React Flow', () => {
   test('puts boundaries first and positions their contents relative to them', () => {
@@ -23,6 +25,12 @@ describe('projection to React Flow', () => {
     expect(nodes[1]).toMatchObject({ parentId: 'vpc', position: { x: 120, y: 110 } });
     expect(nodes[2]?.parentId).toBeUndefined();
     expect(nodes.map(({ selected }) => selected)).toEqual([false, false, true]);
+  });
+
+  test('leaves the contents of a detached boundary independent', () => {
+    const nodes = toFlowNodes(detached, NONE, []);
+    expect(nodes[1]).toMatchObject({ id: 'a', position: { x: -80, y: -40 } });
+    expect(nodes[1]?.parentId).toBeUndefined();
   });
 
   test('changing the selection keeps unaffected nodes and live positions', () => {

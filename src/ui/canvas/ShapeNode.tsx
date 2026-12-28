@@ -3,6 +3,7 @@ import { memo, type ReactElement } from 'react';
 import { MAX_NODE_SIZE } from '../../domain/model/diagram';
 import { NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
 import { NodeShape } from '../shapes/NodeShape';
+import { AttachButton } from './AttachButton';
 import { useCanvasContext } from './CanvasContext';
 import { LabelEditor } from './LabelEditor';
 import type { FlowNode } from './projection';
@@ -12,7 +13,7 @@ const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left] as 
 function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
   const { id, data, selected } = props;
   const { node } = data;
-  const { palette, measure, editing, onResize, onFinishEditing, onCancelEditing } =
+  const { palette, measure, editing, onResize, onSetAttached, onFinishEditing, onCancelEditing } =
     useCanvasContext();
   const width = props.width ?? node.width;
   const height = props.height ?? node.height;
@@ -40,6 +41,12 @@ function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
       </svg>
       {node.type !== 'text' &&
         SIDES.map((side) => <Handle key={side} id={side} type="source" position={side} />)}
+      {node.type === 'boundary' && (
+        <AttachButton
+          attached={node.attached}
+          onChange={(attached) => onSetAttached(id, attached)}
+        />
+      )}
       {editing === id && (
         <div className="shape-label-editor">
           <LabelEditor label={node.label} onFinish={onFinishEditing} onCancel={onCancelEditing} />

@@ -1,6 +1,7 @@
 import { EdgeLabelRenderer, type EdgeProps } from '@xyflow/react';
 import { memo, type ReactElement } from 'react';
 import { ArrowShape, linePath } from '../shapes/ArrowShape';
+import { AddTextSpot } from './AddTextSpot';
 import { useCanvasContext } from './CanvasContext';
 import { LabelEditor } from './LabelEditor';
 import type { FlowEdge } from './projection';
@@ -24,6 +25,9 @@ function ArrowEdgeView(props: EdgeProps<FlowEdge>): ReactElement | null {
         measure={measure}
         {...(selected && { color: palette.icons.service })}
       />
+      {arrow.label === '' && editing !== id && (
+        <AddTextSpot at={route.labelAt} palette={palette} measure={measure} />
+      )}
       {editing === id && (
         <EdgeLabelRenderer>
           <div

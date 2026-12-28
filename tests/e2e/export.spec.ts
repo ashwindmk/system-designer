@@ -39,6 +39,7 @@ test('PNG, SVG and PDF contain the whole diagram in light colours', async ({ pag
   expect(text).toContain('支付');
   expect(text).toContain('&lt;Orders');
   expect(text).toContain('Database');
+  expect(text).not.toContain('Add text');
 
   const png = await exportAs(page, 'PNG image');
   expect(png.name).toBe('Untitled.png');

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { connect } from '../../domain/edit/arrows';
+import { setAttached } from '../../domain/edit/boundaries';
 import { addNode, moveNodes } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
 import { NODE_TYPES } from '../../domain/model/nodeTypes';
@@ -11,7 +12,11 @@ const allTypes = NODE_TYPES.reduce<DiagramContent>(
   (content, type, index) => addNode(content, { id: type, type, at: { x: index * 60, y: 0 } }),
   EMPTY_CONTENT,
 );
-const content = connect(allTypes, { id: 'arrow', source: 'service', target: 'database' });
+const content = connect(setAttached(allTypes, 'boundary', true), {
+  id: 'arrow',
+  source: 'service',
+  target: 'database',
+});
 
 type Json = Record<string, unknown>;
 
@@ -33,11 +38,24 @@ describe('BackupCodecJson', () => {
       { id: 'vpc', type: 'boundary', at: { x: 0, y: 0 } } as const,
       { id: 'api', type: 'service', at: { x: 900, y: 0 } } as const,
     ].reduce<DiagramContent>(addNode, EMPTY_CONTENT);
-    const joined = connect(apart, { id: 'arrow', source: 'api', target: 'vpc' });
+    const joined = connect(setAttached(apart, 'vpc', true), {
+      id: 'arrow',
+      source: 'api',
+      target: 'vpc',
+    });
     const inside = moveNodes(joined, new Set(['api']), { x: -900, y: 0 });
     expect(inside.nodes[1]?.boundaryId).toBe('vpc');
     const backup = { name: 'Moved in', content: inside };
     expect(codec.decode(codec.encode(backup))).toEqual({ ok: true, value: backup });
+  });
+
+  test('opens a version 1 file with its boundaries detached', () => {
+    const result = decodeWith((file, nodes) => {
+      file.schemaVersion = 1;
+      for (const node of nodes) delete node.attached;
+    });
+    const detached = setAttached(content, 'boundary', false);
+    expect(result).toEqual({ ok: true, value: { name: 'Checkout', content: detached } });
   });
 
   test('drops unknown fields', () => {
@@ -50,8 +68,8 @@ describe('BackupCodecJson', () => {
   });
 
   test('rejects a file from a newer version', () => {
-    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 2 }));
-    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 2 } });
+    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 3 }));
+    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 3 } });
   });
 
   test.each(['null', '[]', '"text"', '3'])('rejects %s as a file', (source) => {
@@ -81,6 +99,8 @@ describe('BackupCodecJson', () => {
     ['y', { y: 1_000_001 }],
     ['width', { width: 1 }],
     ['height', { height: 10_001 }],
+    ['attached', { attached: true }],
+    ['attached', { attached: undefined }],
     ['boundaryId', { boundaryId: 'missing' }],
     ['boundaryId', { boundaryId: 'database' }],
   ])('rejects a node with a wrong %s: %j', (field, change) => {

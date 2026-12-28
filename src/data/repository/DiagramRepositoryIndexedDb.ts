@@ -8,10 +8,10 @@ import type {
   StorageError,
   StoredDiagram,
 } from '../../domain/ports/DiagramRepository';
+import { SCHEMA_VERSION, upgradeNodeFromV1 } from '../schema';
 
 const DATABASE = 'system-designer';
 const DATABASE_VERSION = 1;
-const CONTENT_SCHEMA_VERSION = 1;
 const STORES = ['summaries', 'contents'] as const;
 
 interface Schema extends DBSchema {
@@ -56,7 +56,14 @@ export class DiagramRepositoryIndexedDb implements DiagramRepository {
         transaction.done,
       ]);
       if (!summary || !stored) return err({ kind: 'notFound' });
-      return ok({ ...summary, content: stored.content });
+      const { schemaVersion, content } = stored;
+      return ok({
+        ...summary,
+        content:
+          schemaVersion === 1
+            ? { ...content, nodes: content.nodes.map(upgradeNodeFromV1) }
+            : content,
+      });
     });
   }
 
@@ -68,7 +75,7 @@ export class DiagramRepositoryIndexedDb implements DiagramRepository {
         transaction.objectStore('summaries').put(summary),
         transaction
           .objectStore('contents')
-          .put({ id: summary.id, schemaVersion: CONTENT_SCHEMA_VERSION, content }),
+          .put({ id: summary.id, schemaVersion: SCHEMA_VERSION, content }),
         transaction.done,
       ]);
       this.channel.postMessage(summary.id);
@@ -92,9 +99,7 @@ export class DiagramRepositoryIndexedDb implements DiagramRepository {
       const next = { ...current, updatedAt: this.now(), revision: current.revision + 1 };
       await Promise.all([
         summaries.put(next),
-        transaction
-          .objectStore('contents')
-          .put({ id, schemaVersion: CONTENT_SCHEMA_VERSION, content }),
+        transaction.objectStore('contents').put({ id, schemaVersion: SCHEMA_VERSION, content }),
         transaction.done,
       ]);
       this.channel.postMessage(id);

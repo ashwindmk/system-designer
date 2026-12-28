@@ -4,6 +4,9 @@
 
 - Editor with ten shapes, attached arrows, boundaries, labels, undo and keyboard shortcuts
 - Arrows sharing a side of a shape are spread out, so each can be followed
+- Boundaries move alone until attached to the shapes inside them, with a button at their top right
+- Boundaries are renamed at their title
+- Arrows without text show an "Add text" spot when hovered or selected
 - Several diagrams, saved automatically in the browser, with protection against overwriting from another tab
 - Export to PNG, SVG and PDF
 - Backup files that can be opened again

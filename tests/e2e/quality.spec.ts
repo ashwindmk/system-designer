@@ -28,6 +28,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`accessibility checks pass in the ${colorScheme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto('/');
+    await dropShape(page, 'Boundary', { x: -200, y: 0 });
     await dropShape(page, 'Service', { x: -200, y: 0 });
     await dropShape(page, 'Database', { x: 200, y: 0 });
     await deselect(page);

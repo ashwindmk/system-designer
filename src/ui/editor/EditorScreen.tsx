@@ -29,6 +29,7 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
       onAdd: (type, at) => editor.add(type, at),
       onMove: (ids, delta) => editor.move(ids, delta),
       onResize: (id, rect) => editor.resize(id, rect),
+      onSetAttached: (id, attached) => editor.setAttached(id, attached),
       onConnect: (source, target) => editor.connect(source, target),
       onSelect: (changes) => editor.changeSelection(changes),
       onStartEditing: (id) => editor.startEditing(id),

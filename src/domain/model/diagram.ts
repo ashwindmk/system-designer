@@ -19,7 +19,9 @@ export interface DiagramNode extends Rect {
   readonly id: NodeId;
   readonly type: NodeType;
   readonly label: string;
-  /** Always null when `type` is 'boundary': boundaries do not nest. */
+  /** Whether a boundary carries the nodes inside it. Always false for other types. */
+  readonly attached: boolean;
+  /** The attached boundary that carries this node. Always null for boundaries, which do not nest. */
   readonly boundaryId: NodeId | null;
 }
 

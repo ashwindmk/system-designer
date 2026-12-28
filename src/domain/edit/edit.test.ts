@@ -8,6 +8,7 @@ import {
 } from '../model/diagram';
 import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
 import { canConnect, connect, styleArrow } from './arrows';
+import { setAttached } from './boundaries';
 import { copy, paste } from './clipboard';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
@@ -159,20 +160,36 @@ describe('arrows', () => {
 
 describe('boundaries', () => {
   // Boundary 'vpc' covers x -200..200 and y -150..150.
-  const inside = build(
-    ['vpc', 'boundary', 0, 0],
+  const detached = build(
     ['a', 'service', 0, 0],
+    ['vpc', 'boundary', 0, 0],
     ['out', 'service', 500, 0],
   );
+  const inside = setAttached(detached, 'vpc', true);
 
-  test('own nodes added inside them', () => {
-    expect(get(inside, 'a').boundaryId).toBe('vpc');
-    expect(get(inside, 'out').boundaryId).toBeNull();
+  test('are detached at first and move alone', () => {
+    const later = addNode(detached, { id: 'late', type: 'cache', at: { x: 50, y: 0 } });
+    const after = moveNodes(later, ids('vpc'), { x: 100, y: 0 });
+    expect(get(after, 'vpc').x).toBe(-100);
+    expect(position(after, 'a')).toEqual(position(detached, 'a'));
+    expect(position(after, 'late')).toEqual(position(later, 'late'));
   });
 
-  test('capture existing nodes when drawn around them', () => {
-    const content = build(['a', 'service', 0, 0], ['vpc', 'boundary', 0, 0]);
-    expect(get(content, 'a').boundaryId).toBe('vpc');
+  test('take in the nodes inside when attached and let go when detached', () => {
+    expect(get(inside, 'a').boundaryId).toBe('vpc');
+    expect(get(inside, 'out').boundaryId).toBeNull();
+    expect(setAttached(inside, 'vpc', false)).toEqual(detached);
+  });
+
+  test('attaching returns the same object when nothing changes', () => {
+    expect(setAttached(inside, 'vpc', true)).toBe(inside);
+    expect(setAttached(inside, 'a', true)).toBe(inside);
+    expect(setAttached(inside, 'missing', true)).toBe(inside);
+  });
+
+  test('own nodes added inside them while attached', () => {
+    const content = addNode(inside, { id: 'late', type: 'cache', at: { x: 50, y: 0 } });
+    expect(get(content, 'late').boundaryId).toBe('vpc');
   });
 
   test('own nodes dragged in and release nodes dragged out', () => {
@@ -204,7 +221,8 @@ describe('boundaries', () => {
   test('the smallest wins when they overlap, and they never nest', () => {
     const both = build(['big', 'boundary', 0, 0], ['small', 'boundary', 0, 0]);
     const shrunk = resizeNode(both, 'small', { x: -100, y: -100, width: 200, height: 200 });
-    const content = addNode(shrunk, { id: 'a', type: 'service', at: { x: 0, y: 0 } });
+    const attached = setAttached(setAttached(shrunk, 'big', true), 'small', true);
+    const content = addNode(attached, { id: 'a', type: 'service', at: { x: 0, y: 0 } });
     expect(get(content, 'a').boundaryId).toBe('small');
     expect(get(content, 'small').boundaryId).toBeNull();
   });
@@ -223,7 +241,8 @@ describe('copy and paste', () => {
     ['b', 'cache', 100, 0],
     ['c', 'queue', 600, 0],
   );
-  const content = connect(connect(base, { id: 'ab', source: 'a', target: 'b' }), {
+  const attached = setAttached(base, 'vpc', true);
+  const content = connect(connect(attached, { id: 'ab', source: 'a', target: 'b' }), {
     id: 'bc',
     source: 'b',
     target: 'c',

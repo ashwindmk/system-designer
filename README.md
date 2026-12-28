@@ -8,7 +8,7 @@ Everything stays in your browser. There is no account, server or tracking.
 
 - Ten shapes: client, service, database, cache, queue, load balancer, object storage, external system, text and boundary
 - Arrows that stay attached: solid for synchronous, dashed for asynchronous, one-way or two-way
-- Boundaries, such as a VPC or region, that carry their contents
+- Boundaries, such as a VPC or region, that move alone or carry their contents
 - Several diagrams, saved automatically in the browser
 - Export to PNG, SVG and PDF, and to a backup file you can open again
 - Light and dark themes

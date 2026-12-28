@@ -7,6 +7,8 @@ import { LINE_HEIGHT, type MeasureText, wrapText } from './text';
 
 const ICON_SIZE = 22;
 const PADDING = 10;
+/** Kept free at the right of a boundary's title for the canvas's attach button. */
+const ATTACH_BUTTON_SPACE = 40;
 
 type NodeShapeProps = Pick<DiagramNode, 'type' | 'label' | 'width' | 'height'> & {
   readonly palette: Palette;
@@ -32,7 +34,7 @@ export function NodeShape(props: NodeShapeProps): ReactElement {
   if (type === 'boundary') {
     const iconSize = 16;
     const textLeft = PADDING + iconSize + 6;
-    const text = wrapText(label, width - textLeft - PADDING, 1, measure);
+    const text = wrapText(label, width - textLeft - ATTACH_BUTTON_SPACE, 1, measure);
     return (
       <g>
         {text.truncated && <title>{label}</title>}

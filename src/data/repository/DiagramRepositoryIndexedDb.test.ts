@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
+import { openDB } from 'idb';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { addNode } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
@@ -48,6 +49,19 @@ describe('DiagramRepositoryIndexedDb', () => {
     const created = unwrap(await openTab().create('Checkout', ONE_NODE));
     expect(created).toMatchObject({ name: 'Checkout', revision: 1 });
     expect(unwrap(await openTab().load(created.id))).toEqual(created);
+  });
+
+  test('loads a version 1 diagram with its boundaries detached', async () => {
+    const tab = openTab();
+    const { id } = unwrap(await tab.create('Old', EMPTY_CONTENT));
+    const old = { id: 'a', type: 'service', label: 'A', x: 0, y: 0, width: 160, height: 80 };
+    const database = await openDB('system-designer');
+    const content = { nodes: [{ ...old, boundaryId: 'vpc' }], arrows: [] };
+    await database.put('contents', { id, schemaVersion: 1, content });
+    database.close();
+    expect(unwrap(await tab.load(id)).content.nodes).toEqual([
+      { ...old, attached: false, boundaryId: null },
+    ]);
   });
 
   test('lists the most recently updated first', async () => {

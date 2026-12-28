@@ -162,13 +162,31 @@ test.describe('arrows', () => {
     await expect(arrows(page).locator('path[stroke-dasharray]')).toHaveCount(1);
     await expect(arrows(page).locator('path[fill^="#"]')).toHaveCount(2);
 
-    const a = await centre(node(page, 'Service: Service'));
-    const b = await centre(node(page, 'Database: Database'));
-    await page.mouse.dblclick((a.x + b.x) / 2, a.y);
+    await arrows(page).getByText('Add text').click();
     await page.keyboard.type('SQL');
     await page.keyboard.press('Enter');
     await expect(arrows(page)).toContainText('SQL');
+    await expect(arrows(page)).not.toContainText('Add text');
+
+    const a = await centre(node(page, 'Service: Service'));
+    const b = await centre(node(page, 'Database: Database'));
+    await page.mouse.dblclick((a.x + b.x) / 2, a.y);
+    await expect(page.getByRole('textbox', { name: 'Label' })).toHaveValue('SQL');
+    await page.keyboard.press('Escape');
   });
+});
+
+test('an arrow without text offers a spot for it on hover', async ({ page }) => {
+  await dropShape(page, 'Service', { x: -200, y: 0 });
+  await dropShape(page, 'Database', { x: 200, y: 0 });
+  await deselect(page);
+  await connect(page, node(page, 'Service: Service'), node(page, 'Database: Database'));
+  await deselect(page);
+  const spot = arrows(page).locator('.add-text-spot');
+  await expect(spot).toHaveCSS('opacity', '0');
+  const from = await box(node(page, 'Service: Service'));
+  await page.mouse.move(from.x + from.width + 40, from.y + from.height / 2);
+  await expect(spot).toHaveCSS('opacity', '1');
 });
 
 test.describe('selection', () => {
@@ -230,12 +248,44 @@ test.describe('selection', () => {
   });
 });
 
-test('boundary carries its contents and releases a shape dragged out', async ({ page }) => {
-  await dropShape(page, 'Boundary', { x: -100, y: 0 });
+test('a new boundary moves alone, even when placed over a shape', async ({ page }) => {
+  await dropShape(page, 'Service', { x: 0, y: 0 });
+  await dropShape(page, 'Boundary', { x: 0, y: 0 });
+  const boundary = node(page, 'Boundary: Boundary');
+  const service = node(page, 'Service: Service');
+  const [outer, inner] = [await box(boundary), await box(service)];
+  const grip = { x: outer.x + 60, y: outer.y + outer.height - 30 };
+  await dragMouse(page, grip, { x: grip.x + 50, y: grip.y + 40 });
+  await expect.poll(async () => (await box(boundary)).x - outer.x).toBeCloseTo(50, 0);
+  expect(await box(service)).toEqual(inner);
+});
+
+test('a boundary is renamed at its title', async ({ page }) => {
+  await dropShape(page, 'Boundary', { x: 0, y: 0 });
+  const boundary = node(page, 'Boundary: Boundary');
+  const outer = await box(boundary);
+  await boundary.dblclick();
+  const input = await box(page.getByRole('textbox', { name: 'Label' }));
+  expect(input.x - outer.x).toBeLessThan(40);
+  expect(input.y - outer.y).toBeLessThan(10);
+  expect(input.height).toBeLessThan(40);
+  await page.keyboard.type('VPC');
+  await page.keyboard.press('Enter');
+  await expect(node(page, 'Boundary: VPC')).toBeVisible();
+});
+
+test('an attached boundary carries its contents and releases a shape dragged out', async ({
+  page,
+}) => {
   await dropShape(page, 'Service', { x: -100, y: 0 });
+  await dropShape(page, 'Boundary', { x: -100, y: 0 });
   await deselect(page);
   const boundary = node(page, 'Boundary: Boundary');
   const service = node(page, 'Service: Service');
+  const attach = boundary.getByRole('button', { name: 'Move with shapes inside' });
+  await expect(attach).toHaveAttribute('aria-pressed', 'false');
+  await attach.click();
+  await expect(attach).toHaveAttribute('aria-pressed', 'true');
 
   const corner = await box(boundary);
   const before = await box(service);
