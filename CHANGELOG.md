@@ -8,6 +8,7 @@
 - Boundaries can be placed inside each other, and an attached one carries everything inside it
 - Boundaries are renamed at their title
 - Arrows without text show an "Add text" spot when hovered or selected
+- Guides snap a dragged shape to the edges and centres of others; Alt/Option places it freely
 - Several diagrams, saved automatically in the browser, with protection against overwriting from another tab
 - Export to PNG, SVG and PDF
 - Backup files that can be opened again

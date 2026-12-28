@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
   arrows,
   box,
@@ -298,6 +298,71 @@ test('a boundary inside another moves with it, or alone', async ({ page }) => {
     [80, 60],
     [80, 60],
   ]);
+});
+
+test.describe('alignment guides', () => {
+  const size = { width: 160, height: 80 };
+
+  test.beforeEach(async ({ page }) => {
+    // The positions are off the 10 px grid, so only a guide can bring the shapes together.
+    await openDiagram(page, {
+      nodes: [
+        { id: 'a', type: 'service', label: 'A', x: 3, y: 0, ...size },
+        { id: 'b', type: 'service', label: 'B', x: 300, y: 204, ...size },
+        { id: 'c', type: 'service', label: 'C', x: 300, y: 344, ...size },
+      ],
+    });
+  });
+
+  /** Drags by the given distance and holds. */
+  const drag = async (page: Page, target: Locator, dx: number, dy: number): Promise<void> => {
+    const { x, y } = await centre(target);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 2, y + 2);
+    await page.mouse.move(x + dx, y + dy, { steps: 6 });
+  };
+
+  test('snap a dragged shape to another one and vanish on drop', async ({ page }) => {
+    const [a, b] = [node(page, 'Service: A'), node(page, 'Service: B')];
+    const target = await box(a);
+    await drag(page, b, -294, -20);
+    await expect(page.locator('.guides line')).toHaveCount(1);
+    await expect.poll(async () => (await box(b)).x).toBeCloseTo(target.x, 0);
+    await page.mouse.up();
+    await expect(page.locator('.guides line')).toHaveCount(0);
+    expect((await box(b)).x).toBeCloseTo(target.x, 0);
+
+    await tool(page, 'Undo').click();
+    await expect.poll(async () => (await box(b)).x - target.x).toBeCloseTo(297, 0);
+  });
+
+  test('align the box around several shapes', async ({ page }) => {
+    const [a, b, c] = ['A', 'B', 'C'].map((name) => node(page, `Service: ${name}`)) as [
+      Locator,
+      Locator,
+      Locator,
+    ];
+    await b.click();
+    await c.click({ modifiers: ['Shift'] });
+    await drag(page, c, -294, -20);
+    await page.mouse.up();
+    const target = await box(a);
+    expect((await box(b)).x).toBeCloseTo(target.x, 0);
+    expect((await box(c)).x).toBeCloseTo(target.x, 0);
+  });
+
+  test('are ignored, with the grid, while Alt is held', async ({ page }) => {
+    const [a, b] = [node(page, 'Service: A'), node(page, 'Service: B')];
+    await page.keyboard.down('Alt');
+    await drag(page, b, -294, -21);
+    await expect(page.locator('.guides line')).toHaveCount(0);
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    const offset = (await box(b)).x - (await box(a)).x;
+    expect(Math.abs(offset - 3)).toBeLessThanOrEqual(2);
+    expect(offset).toBeGreaterThan(0.5);
+  });
 });
 
 test('a boundary is renamed at its title', async ({ page }) => {

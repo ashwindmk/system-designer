@@ -25,6 +25,7 @@ Diagrams are stored in this browser, on this device. **Clearing the browser's si
 | Connect | Drag from a dot on a shape's edge to another shape |
 | Edit a label | Double-click; Enter saves, Escape cancels |
 | Select several | Drag a box on empty canvas, or Shift-click |
+| Place freely, without guides or grid | Hold Alt/Option while dragging |
 | Pan | Scroll, or hold Space and drag |
 | Zoom | Pinch, or Ctrl/Cmd + scroll |
 | Undo, redo | Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z |

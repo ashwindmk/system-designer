@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { outerFirst } from '../../domain/edit/boundaries';
-import type { DiagramContent, DiagramNode, Rect } from '../../domain/model/diagram';
+import type { DiagramContent, DiagramNode } from '../../domain/model/diagram';
 import type { RenderedSvg } from '../../domain/ports/ImageEncoder';
 import { ArrowShape, arrowLabelRect } from './ArrowShape';
+import { boundsOf } from './boundsOf';
 import { NodeShape } from './NodeShape';
 import { LIGHT_PALETTE } from './palette';
 import { routeArrows } from './routeArrows';
@@ -12,17 +13,6 @@ const MARGIN = 20;
 
 /** Characters that XML does not allow, even escaped; one of them would break the whole file. */
 const INVALID_XML = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
-
-function boundsOf(rects: readonly Rect[]): Rect {
-  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const { x, y, width, height } of rects) {
-    left = Math.min(left, x);
-    top = Math.min(top, y);
-    right = Math.max(right, x + width);
-    bottom = Math.max(bottom, y + height);
-  }
-  return { x: left, y: top, width: right - left, height: bottom - top };
-}
 
 /** Draws the whole diagram, which must have at least one node, in the light theme. */
 export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureText): RenderedSvg {

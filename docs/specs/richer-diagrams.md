@@ -152,7 +152,7 @@ alignDrag(moving: Rect, others: readonly Rect[], options: { tolerance: number; f
 - `moving` is the box around everything dragged. `others` are the nodes on screen that are not moving, directly or with a boundary. `tolerance` is 5 / zoom.
 - Each axis is separate: the closest matching line wins; a tie goes to the nearer node. Without a match, the axis snaps to the grid. With `free` (Alt/Option), positions are only rounded to whole pixels.
 - React Flow's own grid is off during a drag, and stays on for resizing and arrow keys.
-- On drop, React Flow reports the unsnapped position. The canvas therefore commits the last position it showed, kept in a ref.
+- On drop, React Flow reports the unsnapped position again. The canvas aligns it the same way, which gives the position last shown.
 - Guides are drawn above everything in the diagram's coordinates, one screen pixel wide, and are canvas state only: never saved or exported.
 
 ### Drawing
@@ -205,5 +205,6 @@ Each is one commit that leaves every check green, and can be tried before the ne
 ## Traceability
 | Requirement | Code | Test |
 |---|---|---|
+| R35-R37 | `ui/canvas/alignDrag.ts`, `ui/canvas/GuideLines.tsx`, `ui/canvas/DiagramCanvas.tsx` | `alignDrag.test.ts`, `editor.spec.ts`, `speed.spec.ts` |
 | R38-R41 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts`, `ui/canvas/projection.ts` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |
 | R42 | `data/schema.ts`, `data/backup/`, `data/repository/` | `BackupCodecJson.test.ts`, `DiagramRepositoryIndexedDb.test.ts` |

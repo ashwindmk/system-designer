@@ -6,6 +6,7 @@
   --text: #0f172a;
   --muted: #475569;
   --accent: #4338ca;
+  --guide: #db2777;
   --accent-text: #ffffff;
   --danger: #b91c1c;
   --warning-bg: #fef3c7;
@@ -22,6 +23,7 @@
   --text: #f1f5f9;
   --muted: #cbd5e1;
   --accent: #a5b4fc;
+  --guide: #f472b6;
   --accent-text: #0f172a;
   --danger: #fca5a5;
   --warning-bg: #451a03;
@@ -212,6 +214,21 @@ body {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-text);
+}
+
+.guides {
+  position: absolute;
+  z-index: 3;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.guides line {
+  stroke: var(--guide);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 
 .add-text-spot {

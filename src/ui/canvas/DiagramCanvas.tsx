@@ -26,17 +26,23 @@ import type { DiagramContent, NodeId, Point, Rect } from '../../domain/model/dia
 import { GRID } from '../../domain/model/diagram';
 import type { NodeType } from '../../domain/model/nodeTypes';
 import { readDraggedType } from '../editor/dragType';
+import { boundsOf } from '../shapes/boundsOf';
 import type { Palette } from '../shapes/palette';
 import type { MeasureText } from '../shapes/text';
 import { isAddTextSpot } from './AddTextSpot';
 import { ArrowEdge } from './ArrowEdge';
+import { type Alignment, alignDrag } from './alignDrag';
 import { CanvasContext, type CanvasContextValue } from './CanvasContext';
+import { GuideLines } from './GuideLines';
 import {
   type FlowEdge,
   type FlowNode,
+  liveRects,
+  shiftNodes,
   toFlowEdges,
   toFlowNodes,
   toMove,
+  withCarried,
   withSelection,
 } from './projection';
 import { ShapeNode } from './ShapeNode';
@@ -47,7 +53,13 @@ const EDGE_TYPES: EdgeTypes = { arrow: ArrowEdge };
 const SNAP_GRID: [number, number] = [GRID, GRID];
 const MIDDLE_BUTTON = [1];
 const ZOOM_KEYS = ['Meta', 'Control'];
+/** In screen pixels. */
+const ALIGN_TOLERANCE = 5;
+const UNALIGNED: Alignment = { delta: { x: 0, y: 0 }, guides: [] };
 const FIT_OPTIONS = { padding: 60, maxZoom: 1 };
+
+const overlaps = (a: Rect, b: Rect): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 export interface CanvasHandle {
   /** Centre of the visible area, in diagram coordinates. */
@@ -95,6 +107,9 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
     const edges = toFlowEdges(content, selection, nodes, projection.edges);
     setProjection({ content, selection, nodes, edges });
   }
+  const [isDragging, setIsDragging] = useState(false);
+  const [guides, setGuides] = useState(UNALIGNED.guides);
+  const isAltHeld = useRef(false);
   // Otherwise React Flow waits for the first shape and then jumps to it.
   const [startsWithNodes] = useState(content.nodes.length > 0);
 
@@ -109,9 +124,41 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
     },
   }));
 
+  const visibleArea = (instance: ReactFlowInstance<FlowNode, FlowEdge>): Rect => {
+    const { left, top, right, bottom } =
+      container.current?.getBoundingClientRect() ?? new DOMRect();
+    const exact = { snapToGrid: false };
+    const start = instance.screenToFlowPosition({ x: left, y: top }, exact);
+    const end = instance.screenToFlowPosition({ x: right, y: bottom }, exact);
+    return { ...start, width: end.x - start.x, height: end.y - start.y };
+  };
+
+  /** Aligns nodes at the unsnapped positions that React Flow reports during a drag. */
+  const align = (nodes: readonly FlowNode[], dragged: ReadonlySet<string>): Alignment => {
+    if (!flow.current || dragged.size === 0) return UNALIGNED;
+    const rects = liveRects(nodes);
+    const moving = withCarried(nodes, dragged);
+    const area = visibleArea(flow.current);
+    const others = [...rects].flatMap(([id, rect]) =>
+      !moving.has(id) && overlaps(rect, area) ? [rect] : [],
+    );
+    const box = boundsOf([...rects].flatMap(([id, rect]) => (dragged.has(id) ? [rect] : [])));
+    const tolerance = ALIGN_TOLERANCE / flow.current.getZoom();
+    return alignDrag(box, others, { tolerance, free: isAltHeld.current });
+  };
+
+  const startDragging = (): void => setIsDragging(true);
+  const stopDragging = (): void => {
+    setIsDragging(false);
+    setGuides(UNALIGNED.guides);
+  };
+
   const handleNodesChange: OnNodesChange<FlowNode> = (changes) => {
+    const dragged = new Set(isDragging ? changes.getByType('position').map(({ id }) => id) : []);
+    const { delta, guides } = align(changes.applyTo(projection.nodes), dragged);
+    setGuides(guides);
     setProjection((current) => {
-      const nodes = changes.applyTo(current.nodes);
+      const nodes = shiftNodes(changes.applyTo(current.nodes), dragged, delta);
       const edges = toFlowEdges(current.content, current.selection, nodes, current.edges);
       return { ...current, nodes, edges };
     });
@@ -120,7 +167,9 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
     const settled = changes
       .getByType('position')
       .flatMap(({ id, position, dragging }) =>
-        dragging === false && position ? [{ id, position }] : [],
+        dragging === false && position
+          ? [{ id, position: { x: position.x + delta.x, y: position.y + delta.y } }]
+          : [],
       );
     const move = toMove(content, settled);
     if (move) actions.onMove(move.ids, move.delta);
@@ -173,7 +222,13 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
   );
 
   return (
-    <div ref={container} className="canvas">
+    <div
+      ref={container}
+      className="canvas"
+      onPointerMoveCapture={(event) => {
+        isAltHeld.current = event.altKey;
+      }}
+    >
       <CanvasContext value={context}>
         <ReactFlow<FlowNode, FlowEdge>
           nodes={projection.nodes}
@@ -196,7 +251,12 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
           connectionMode={ConnectionMode.Loose}
           connectionLineType={ConnectionLineType.Straight}
           zIndexMode="manual"
-          snapToGrid
+          onNodeDragStart={startDragging}
+          onNodeDragStop={stopDragging}
+          onSelectionDragStart={startDragging}
+          onSelectionDragStop={stopDragging}
+          // During a drag, `align` snaps instead: rounding first would miss lines between grid points.
+          snapToGrid={!isDragging}
           snapGrid={SNAP_GRID}
           minZoom={0.1}
           maxZoom={4}
@@ -212,6 +272,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
           fitView={startsWithNodes}
           fitViewOptions={FIT_OPTIONS}
         >
+          <GuideLines guides={guides} />
           <Background gap={GRID * 2} size={2} />
           <Controls showInteractive={false} fitViewOptions={FIT_OPTIONS} />
         </ReactFlow>

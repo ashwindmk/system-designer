@@ -59,7 +59,7 @@ export const withSelection = (nodes: readonly FlowNode[], selection: Selection):
   });
 
 /** Absolute positions and live sizes, which run ahead of the diagram during a drag or resize. */
-function liveRects(nodes: readonly FlowNode[]): ReadonlyMap<string, Rect> {
+export function liveRects(nodes: readonly FlowNode[]): ReadonlyMap<string, Rect> {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const originOf = ({ parentId }: FlowNode): Point => {
     const parent = parentId === undefined ? undefined : byId.get(parentId);
@@ -127,6 +127,32 @@ export function toFlowEdges(
         data: { arrow, route },
       },
     ];
+  });
+}
+
+/** The given nodes plus everything they carry. */
+export function withCarried(
+  nodes: readonly FlowNode[],
+  ids: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const isIncluded = (node: FlowNode | undefined): boolean =>
+    node !== undefined &&
+    (ids.has(node.id) || (node.parentId !== undefined && isIncluded(byId.get(node.parentId))));
+  return new Set(nodes.filter(isIncluded).map((node) => node.id));
+}
+
+/** Shifts dragged nodes, except those that move along with a dragged boundary anyway. */
+export function shiftNodes(
+  nodes: readonly FlowNode[],
+  ids: ReadonlySet<string>,
+  { x, y }: Point,
+): FlowNode[] {
+  const inside = withCarried(nodes, ids);
+  return nodes.map((node) => {
+    const isCarried = node.parentId !== undefined && inside.has(node.parentId);
+    if (!ids.has(node.id) || isCarried) return node;
+    return { ...node, position: { x: node.position.x + x, y: node.position.y + y } };
   });
 }
 
