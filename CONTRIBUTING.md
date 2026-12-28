@@ -21,6 +21,8 @@ All of these must pass:
 
 `npm run format` fixes formatting.
 
+CI runs the same checks on every pull request, except the speed test (`tests/e2e/speed.spec.ts`), which needs a real graphics card. Run that one locally when you change the canvas or arrow routing.
+
 ## Where things go
 
 Dependencies point inward, and `npm run check` enforces it:
