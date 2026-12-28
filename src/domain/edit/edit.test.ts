@@ -1,0 +1,261 @@
+import { describe, expect, test } from 'vitest';
+import {
+  type DiagramContent,
+  type DiagramNode,
+  EMPTY_CONTENT,
+  MAX_LABEL_LENGTH,
+  type Point,
+} from '../model/diagram';
+import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
+import { canConnect, connect, styleArrow } from './arrows';
+import { copy, paste } from './clipboard';
+import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
+
+type Spec = readonly [id: string, type: NodeType, x: number, y: number];
+
+const build = (...specs: Spec[]): DiagramContent =>
+  specs.reduce<DiagramContent>(
+    (content, [id, type, x, y]) => addNode(content, { id, type, at: { x, y } }),
+    EMPTY_CONTENT,
+  );
+
+const get = (content: DiagramContent, id: string): DiagramNode => {
+  const node = content.nodes.find((candidate) => candidate.id === id);
+  if (!node) throw new Error(`No node ${id}`);
+  return node;
+};
+
+const position = (content: DiagramContent, id: string): Point => {
+  const { x, y } = get(content, id);
+  return { x, y };
+};
+
+const ids = (...values: string[]): ReadonlySet<string> => new Set(values);
+
+const counter = (): (() => string) => {
+  let next = 0;
+  return () => `new${next++}`;
+};
+
+describe('adding nodes', () => {
+  test.each(NODE_TYPES)('%s gets its default label and size, centred on the grid', (type) => {
+    const node = get(build(['a', type, 203, 198]), 'a');
+    const { label, size } = NODE_TYPE_SPECS[type];
+    expect(node).toMatchObject({ type, label, ...size, boundaryId: null });
+    expect(node.x % 10).toBe(0);
+    expect(Math.abs(node.x + size.width / 2 - 203)).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('moving nodes', () => {
+  test('moves only the chosen nodes', () => {
+    const before = build(['a', 'service', 0, 0], ['b', 'service', 300, 0], ['c', 'cache', 600, 0]);
+    const after = moveNodes(before, ids('a', 'b'), { x: 10, y: 20 });
+    expect(position(after, 'a')).toEqual({ x: -70, y: -20 });
+    expect(position(after, 'b')).toEqual({ x: 230, y: -20 });
+    expect(get(after, 'c')).toBe(get(before, 'c'));
+  });
+
+  test('returns the same object for no movement or unknown nodes', () => {
+    const content = build(['a', 'service', 0, 0]);
+    expect(moveNodes(content, ids('a'), { x: 0, y: 0 })).toBe(content);
+    expect(moveNodes(content, ids('missing'), { x: 10, y: 0 })).toBe(content);
+  });
+});
+
+describe('resizing nodes', () => {
+  test('cannot shrink below the minimum size', () => {
+    const after = resizeNode(build(['a', 'service', 0, 0]), 'a', {
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+    });
+    expect(get(after, 'a')).toMatchObject(NODE_TYPE_SPECS.service.minSize);
+  });
+
+  test('returns the same object when nothing changes or the node is unknown', () => {
+    const content = build(['a', 'service', 0, 0]);
+    expect(resizeNode(content, 'a', get(content, 'a'))).toBe(content);
+    expect(resizeNode(content, 'missing', { x: 0, y: 0, width: 200, height: 200 })).toBe(content);
+  });
+});
+
+describe('labels', () => {
+  const content = connect(build(['a', 'service', 0, 0], ['b', 'service', 300, 0]), {
+    id: 'ab',
+    source: 'a',
+    target: 'b',
+  });
+
+  test('are trimmed and set on nodes and arrows', () => {
+    expect(get(setLabel(content, 'a', ' Orders '), 'a').label).toBe('Orders');
+    expect(setLabel(content, 'ab', 'HTTP').arrows[0]?.label).toBe('HTTP');
+  });
+
+  test('are cut at the maximum length', () => {
+    const after = setLabel(content, 'a', 'x'.repeat(MAX_LABEL_LENGTH + 1));
+    expect(get(after, 'a').label).toHaveLength(MAX_LABEL_LENGTH);
+  });
+
+  test('return the same object when unchanged or unknown', () => {
+    expect(setLabel(content, 'a', 'Service')).toBe(content);
+    expect(setLabel(content, 'missing', 'x')).toBe(content);
+  });
+});
+
+describe('arrows', () => {
+  const nodes = build(
+    ['a', 'service', 0, 0],
+    ['b', 'database', 300, 0],
+    ['note', 'text', 600, 0],
+    ['vpc', 'boundary', 0, 0],
+  );
+  const connected = connect(nodes, { id: 'ab', source: 'a', target: 'b' });
+
+  test('connect two nodes as solid and one-way', () => {
+    expect(connected.arrows).toEqual([
+      { id: 'ab', source: 'a', target: 'b', label: '', line: 'solid', direction: 'oneWay' },
+    ]);
+  });
+
+  test.each([
+    ['itself', 'a', 'a'],
+    ['text', 'a', 'note'],
+    ['from text', 'note', 'a'],
+    ['its own boundary', 'a', 'vpc'],
+    ['its own contents', 'vpc', 'a'],
+    ['the same target twice', 'a', 'b'],
+    ['a missing node', 'a', 'missing'],
+  ])('cannot connect a node to %s', (_case, source, target) => {
+    expect(canConnect(connected, source, target)).toBe(false);
+    expect(connect(connected, { id: 'x', source, target })).toBe(connected);
+  });
+
+  test('can run in both directions and reach a boundary from outside', () => {
+    expect(canConnect(connected, 'b', 'a')).toBe(true);
+    expect(canConnect(connected, 'b', 'vpc')).toBe(true);
+  });
+
+  test('change style, or return the same object when unchanged', () => {
+    const styled = styleArrow(connected, 'ab', { line: 'dashed', direction: 'twoWay' });
+    expect(styled.arrows[0]).toMatchObject({ line: 'dashed', direction: 'twoWay' });
+    expect(styleArrow(connected, 'ab', { line: 'solid' })).toBe(connected);
+    expect(styleArrow(connected, 'missing', { line: 'dashed' })).toBe(connected);
+  });
+
+  test('are removed with either of their nodes', () => {
+    expect(remove(connected, ids('a')).arrows).toEqual([]);
+    expect(remove(connected, ids('b')).arrows).toEqual([]);
+  });
+
+  test('can be removed alone', () => {
+    const after = remove(connected, ids('ab'));
+    expect(after.arrows).toEqual([]);
+    expect(after.nodes).toHaveLength(4);
+    expect(remove(connected, ids('missing'))).toBe(connected);
+  });
+});
+
+describe('boundaries', () => {
+  // Boundary 'vpc' covers x -200..200 and y -150..150.
+  const inside = build(
+    ['vpc', 'boundary', 0, 0],
+    ['a', 'service', 0, 0],
+    ['out', 'service', 500, 0],
+  );
+
+  test('own nodes added inside them', () => {
+    expect(get(inside, 'a').boundaryId).toBe('vpc');
+    expect(get(inside, 'out').boundaryId).toBeNull();
+  });
+
+  test('capture existing nodes when drawn around them', () => {
+    const content = build(['a', 'service', 0, 0], ['vpc', 'boundary', 0, 0]);
+    expect(get(content, 'a').boundaryId).toBe('vpc');
+  });
+
+  test('own nodes dragged in and release nodes dragged out', () => {
+    expect(get(moveNodes(inside, ids('out'), { x: -400, y: 0 }), 'out').boundaryId).toBe('vpc');
+    expect(get(moveNodes(inside, ids('a'), { x: 500, y: 0 }), 'a').boundaryId).toBeNull();
+  });
+
+  test('move their contents once, even when the contents are selected too', () => {
+    const before = position(inside, 'a');
+    for (const selected of [ids('vpc'), ids('vpc', 'a')]) {
+      const after = moveNodes(inside, selected, { x: 100, y: 0 });
+      expect(position(after, 'a')).toEqual({ x: before.x + 100, y: before.y });
+      expect(get(after, 'a').boundaryId).toBe('vpc');
+    }
+  });
+
+  test('do not capture nodes they are moved over', () => {
+    const after = moveNodes(inside, ids('vpc'), { x: 500, y: 0 });
+    expect(get(after, 'out').boundaryId).toBeNull();
+  });
+
+  test('capture and release nodes when resized', () => {
+    const wide = resizeNode(inside, 'vpc', { x: -200, y: -150, width: 900, height: 300 });
+    expect(get(wide, 'out').boundaryId).toBe('vpc');
+    const small = resizeNode(wide, 'vpc', { x: -200, y: -150, width: 120, height: 80 });
+    expect(get(small, 'a').boundaryId).toBeNull();
+  });
+
+  test('the smallest wins when they overlap, and they never nest', () => {
+    const both = build(['big', 'boundary', 0, 0], ['small', 'boundary', 0, 0]);
+    const shrunk = resizeNode(both, 'small', { x: -100, y: -100, width: 200, height: 200 });
+    const content = addNode(shrunk, { id: 'a', type: 'service', at: { x: 0, y: 0 } });
+    expect(get(content, 'a').boundaryId).toBe('small');
+    expect(get(content, 'small').boundaryId).toBeNull();
+  });
+
+  test('leave their contents in place when removed', () => {
+    const after = remove(inside, ids('vpc'));
+    expect(position(after, 'a')).toEqual(position(inside, 'a'));
+    expect(get(after, 'a').boundaryId).toBeNull();
+  });
+});
+
+describe('copy and paste', () => {
+  const base = build(
+    ['vpc', 'boundary', 0, 0],
+    ['a', 'service', -100, 0],
+    ['b', 'cache', 100, 0],
+    ['c', 'queue', 600, 0],
+  );
+  const content = connect(connect(base, { id: 'ab', source: 'a', target: 'b' }), {
+    id: 'bc',
+    source: 'b',
+    target: 'c',
+  });
+
+  test('keeps contents and the arrows between copied nodes, with new IDs', () => {
+    const { content: after, pasted } = paste(
+      content,
+      copy(content, ids('vpc')),
+      { x: 20, y: 20 },
+      counter(),
+    );
+    expect(pasted.size).toBe(3);
+    expect(after.nodes).toHaveLength(7);
+    expect(after.arrows).toHaveLength(3);
+
+    const added = after.nodes.filter((node) => pasted.has(node.id));
+    const boundary = added.find((node) => node.type === 'boundary');
+    expect(added.filter((node) => node.boundaryId === boundary?.id)).toHaveLength(2);
+    const arrow = after.arrows.at(-1);
+    expect(pasted.has(arrow?.source ?? '') && pasted.has(arrow?.target ?? '')).toBe(true);
+  });
+
+  test('gives a node pasted without its boundary the boundary under it', () => {
+    const clip = copy(content, ids('a'));
+    const near = paste(content, clip, { x: 20, y: 20 }, counter());
+    expect(get(near.content, 'new0').boundaryId).toBe('vpc');
+    const far = paste(content, clip, { x: 2000, y: 0 }, counter());
+    expect(get(far.content, 'new0').boundaryId).toBeNull();
+  });
+
+  test('pasting nothing returns the same object', () => {
+    expect(paste(content, EMPTY_CONTENT, { x: 0, y: 0 }, counter()).content).toBe(content);
+  });
+});
