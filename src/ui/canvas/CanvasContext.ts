@@ -1,0 +1,22 @@
+import { createContext, useContext } from 'react';
+import type { NodeId, Rect } from '../../domain/model/diagram';
+import type { Palette } from '../shapes/palette';
+import type { MeasureText } from '../shapes/text';
+
+/** What nodes and arrows need from the canvas around them. Must keep its identity between renders. */
+export interface CanvasContextValue {
+  readonly palette: Palette;
+  readonly measure: MeasureText;
+  readonly editing: string | null;
+  readonly onResize: (id: NodeId, rect: Rect) => void;
+  readonly onFinishEditing: (label: string) => void;
+  readonly onCancelEditing: () => void;
+}
+
+export const CanvasContext = createContext<CanvasContextValue | null>(null);
+
+export function useCanvasContext(): CanvasContextValue {
+  const value = useContext(CanvasContext);
+  if (!value) throw new Error('CanvasContext is missing');
+  return value;
+}

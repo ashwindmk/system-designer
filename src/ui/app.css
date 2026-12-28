@@ -1,0 +1,306 @@
+:root {
+  --bg: #ffffff;
+  --panel: #f8fafc;
+  --panel-hover: #e2e8f0;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #4338ca;
+  --accent-text: #ffffff;
+  --danger: #b91c1c;
+  --warning-bg: #fef3c7;
+  --warning-text: #78350f;
+  --grid: #cbd5e1;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f172a;
+  --panel: #1e293b;
+  --panel-hover: #334155;
+  --border: #475569;
+  --text: #f1f5f9;
+  --muted: #cbd5e1;
+  --accent: #a5b4fc;
+  --accent-text: #0f172a;
+  --danger: #fca5a5;
+  --warning-bg: #451a03;
+  --warning-text: #fde68a;
+  --grid: #334155;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px / 1.4 system-ui,
+    sans-serif;
+}
+
+/* Canvas */
+
+.canvas {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+}
+
+.canvas .react-flow {
+  --xy-background-pattern-color: var(--grid);
+  --xy-attribution-background-color: transparent;
+}
+
+.canvas .react-flow__attribution a {
+  color: var(--muted);
+}
+
+.canvas .react-flow__node {
+  cursor: grab;
+}
+
+.canvas .react-flow__edge {
+  cursor: pointer;
+}
+
+.canvas .react-flow__node:focus-visible,
+.canvas .react-flow__edge:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.shape {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.shape > svg {
+  display: block;
+  overflow: visible;
+}
+
+.shape[data-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.canvas .react-flow__handle {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+}
+
+.canvas .react-flow__node:hover .react-flow__handle,
+.canvas .react-flow__node:focus-visible .react-flow__handle,
+.canvas .react-flow__handle.connectingfrom,
+.canvas .react-flow__handle.connectingto {
+  opacity: 1;
+}
+
+.canvas .react-flow__resize-control.handle {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--accent);
+  border-radius: 2px;
+  background: var(--bg);
+}
+
+.canvas .react-flow__resize-control.line {
+  border-color: transparent;
+}
+
+.canvas .react-flow__connection-path {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.canvas .react-flow__selection {
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.canvas .react-flow__nodesselection-rect {
+  border: 1px dashed var(--accent);
+  background: transparent;
+}
+
+.arrow-hit-area {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+}
+
+.canvas .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.canvas .react-flow__controls-button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: var(--panel);
+  color: var(--text);
+  fill: currentColor;
+}
+
+.canvas .react-flow__controls-button:hover {
+  background: var(--panel-hover);
+}
+
+.shape-label-editor {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.arrow-label-editor {
+  position: absolute;
+  z-index: 10;
+  width: 170px;
+  pointer-events: all;
+}
+
+.label-editor {
+  width: 100%;
+  padding: 4px;
+  border: 1.5px solid var(--accent);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px / 18px Helvetica,
+    Arial,
+    sans-serif;
+  text-align: center;
+  resize: none;
+}
+
+/* Editor screen */
+
+.editor {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 8px;
+  margin-right: 4px;
+  border-right: 1px solid var(--border);
+}
+
+.toolbar-spacer {
+  flex: 1;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--panel-hover);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 168px;
+  padding: 8px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.palette h2 {
+  margin: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.palette .button {
+  cursor: grab;
+}
+
+.editor-main {
+  position: relative;
+  min-width: 0;
+}
+
+.empty-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  pointer-events: none;
+}

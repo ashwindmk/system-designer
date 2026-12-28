@@ -1,0 +1,61 @@
+import { describe, expect, test } from 'vitest';
+import { connect } from '../../domain/edit/arrows';
+import { addNode, moveNodes } from '../../domain/edit/nodes';
+import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
+import { toFlowEdges, toFlowNodes, toMove, withSelection } from './projection';
+
+const NONE: ReadonlySet<string> = new Set();
+
+// 'a' sits inside 'vpc', whose top-left corner is at -200, -150.
+const content: DiagramContent = [
+  { id: 'a', type: 'service', at: { x: 0, y: 0 } },
+  { id: 'vpc', type: 'boundary', at: { x: 0, y: 0 } },
+  { id: 'b', type: 'cache', at: { x: 600, y: 0 } },
+].reduce<DiagramContent>(
+  (current, node) => addNode(current, node as Parameters<typeof addNode>[1]),
+  EMPTY_CONTENT,
+);
+
+describe('projection to React Flow', () => {
+  test('puts boundaries first and positions their contents relative to them', () => {
+    const nodes = toFlowNodes(content, new Set(['b']), []);
+    expect(nodes.map(({ id }) => id)).toEqual(['vpc', 'a', 'b']);
+    expect(nodes[1]).toMatchObject({ parentId: 'vpc', position: { x: 120, y: 110 } });
+    expect(nodes[2]?.parentId).toBeUndefined();
+    expect(nodes.map(({ selected }) => selected)).toEqual([false, false, true]);
+  });
+
+  test('changing the selection keeps unaffected nodes and live positions', () => {
+    const nodes = toFlowNodes(content, NONE, []);
+    const next = withSelection(nodes, new Set(['a']));
+    expect(next[0]).toBe(nodes[0]);
+    expect(next[1]).toMatchObject({ selected: true, position: nodes[1]?.position });
+  });
+
+  test('names arrows after the nodes they join', () => {
+    const joined = connect(content, { id: 'ab', source: 'a', target: 'b' });
+    expect(toFlowEdges(joined, NONE)[0]?.ariaLabel).toBe('Arrow from Service to Cache');
+  });
+});
+
+describe('moves back from React Flow', () => {
+  test('convert a relative position to an absolute delta', () => {
+    const move = toMove(content, [{ id: 'a', position: { x: 150, y: 100 } }]);
+    expect(move?.delta).toEqual({ x: 30, y: -10 });
+  });
+
+  test('of a boundary and its contents move everything once', () => {
+    const move = toMove(content, [
+      { id: 'a', position: { x: 120, y: 110 } },
+      { id: 'vpc', position: { x: -100, y: -150 } },
+    ]);
+    expect(move?.delta).toEqual({ x: 100, y: 0 });
+    const after = moveNodes(content, move?.ids ?? NONE, move?.delta ?? { x: 0, y: 0 });
+    expect(after.nodes.find(({ id }) => id === 'a')?.x).toBe(20);
+  });
+
+  test('are ignored when nothing moved', () => {
+    expect(toMove(content, [])).toBeNull();
+    expect(toMove(content, [{ id: 'a', position: { x: 120, y: 110 } }])).toBeNull();
+  });
+});
