@@ -1,6 +1,7 @@
 import { connect, styleArrow } from '../../domain/edit/arrows';
 import { setAttached } from '../../domain/edit/boundaries';
 import { copy, paste } from '../../domain/edit/clipboard';
+import { setIcon } from '../../domain/edit/details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from '../../domain/edit/nodes';
 import { type History, record, redo, startHistory, undo } from '../../domain/history/history';
 import {
@@ -13,6 +14,7 @@ import {
   type Rect,
   snap,
 } from '../../domain/model/diagram';
+import type { IconName } from '../../domain/model/iconNames';
 import { NODE_TYPE_SPECS, type NodeType } from '../../domain/model/nodeTypes';
 import { Observable } from '../Observable';
 
@@ -111,6 +113,11 @@ export class EditorViewModel extends Observable<EditorState> {
     this.apply(
       [...selection].reduce((content, id) => styleArrow(content, id, style), this.content),
     );
+  }
+
+  setSelectedIcons(icon: IconName): void {
+    const { selection } = this.getSnapshot();
+    this.apply([...selection].reduce((content, id) => setIcon(content, id, icon), this.content));
   }
 
   deleteSelection(): void {

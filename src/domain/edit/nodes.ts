@@ -17,23 +17,34 @@ import { assignBoundaries, withContents } from './boundaries';
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
 
-/** Adds a node centred on `at`. */
-export function addNode(
-  content: DiagramContent,
-  { id, type, at }: { readonly id: NodeId; readonly type: NodeType; readonly at: Point },
-): DiagramContent {
-  const { label, size } = NODE_TYPE_SPECS[type];
-  const node: DiagramNode = {
+function createNode(id: NodeId, type: NodeType, at: Point): DiagramNode {
+  const { initialLabel, size } = NODE_TYPE_SPECS[type];
+  const base = {
     id,
-    type,
-    label,
+    label: initialLabel,
     x: snap(at.x - size.width / 2),
     y: snap(at.y - size.height / 2),
     ...size,
     attached: false,
     boundaryId: null,
   };
-  const nodes = assignBoundaries([...content.nodes, node], (added) => added.id === id);
+  switch (type) {
+    case 'icon':
+      return { ...base, type, icon: 'user' };
+    default:
+      return { ...base, type };
+  }
+}
+
+/** Adds a node centred on `at`. */
+export function addNode(
+  content: DiagramContent,
+  { id, type, at }: { readonly id: NodeId; readonly type: NodeType; readonly at: Point },
+): DiagramContent {
+  const nodes = assignBoundaries(
+    [...content.nodes, createNode(id, type, at)],
+    (added) => added.id === id,
+  );
   return { ...content, nodes };
 }
 

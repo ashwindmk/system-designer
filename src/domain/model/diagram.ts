@@ -1,3 +1,4 @@
+import type { IconName } from './iconNames';
 import type { NodeType } from './nodeTypes';
 
 export type NodeId = string;
@@ -15,15 +16,19 @@ export interface Rect extends Point {
 }
 
 /** Position is absolute on the canvas, even when the node belongs to a boundary. */
-export interface DiagramNode extends Rect {
+interface NodeBase extends Rect {
   readonly id: NodeId;
-  readonly type: NodeType;
   readonly label: string;
   /** Whether a boundary carries the nodes inside it. Always false for other types. */
   readonly attached: boolean;
   /** The attached boundary that carries this node, which may itself be a boundary. */
   readonly boundaryId: NodeId | null;
 }
+
+type PlainNode = NodeBase & { readonly type: Exclude<NodeType, 'icon'> };
+export type IconNode = NodeBase & { readonly type: 'icon'; readonly icon: IconName };
+
+export type DiagramNode = PlainNode | IconNode;
 
 export type ArrowLine = 'solid' | 'dashed';
 export type ArrowDirection = 'oneWay' | 'twoWay';

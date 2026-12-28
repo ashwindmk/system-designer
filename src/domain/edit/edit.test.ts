@@ -10,6 +10,7 @@ import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
 import { canConnect, connect, styleArrow } from './arrows';
 import { setAttached } from './boundaries';
 import { copy, paste } from './clipboard';
+import { setIcon } from './details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
 type Spec = readonly [id: string, type: NodeType, x: number, y: number];
@@ -41,8 +42,8 @@ const counter = (): (() => string) => {
 describe('adding nodes', () => {
   test.each(NODE_TYPES)('%s gets its default label and size, centred on the grid', (type) => {
     const node = get(build(['a', type, 203, 198]), 'a');
-    const { label, size } = NODE_TYPE_SPECS[type];
-    expect(node).toMatchObject({ type, label, ...size, boundaryId: null });
+    const { initialLabel, size } = NODE_TYPE_SPECS[type];
+    expect(node).toMatchObject({ type, label: initialLabel, ...size, boundaryId: null });
     expect(node.x % 10).toBe(0);
     expect(Math.abs(node.x + size.width / 2 - 203)).toBeLessThanOrEqual(5);
   });
@@ -155,6 +156,21 @@ describe('arrows', () => {
     expect(after.arrows).toEqual([]);
     expect(after.nodes).toHaveLength(4);
     expect(remove(connected, ids('missing'))).toBe(connected);
+  });
+});
+
+describe('icons', () => {
+  const content = build(['a', 'icon', 0, 0], ['b', 'service', 300, 0]);
+
+  test('can be replaced', () => {
+    expect(get(content, 'a')).toMatchObject({ icon: 'user' });
+    expect(get(setIcon(content, 'a', 'lock'), 'a')).toMatchObject({ icon: 'lock', label: 'User' });
+  });
+
+  test('return the same object when unchanged, unknown or not an icon', () => {
+    expect(setIcon(content, 'a', 'user')).toBe(content);
+    expect(setIcon(content, 'b', 'lock')).toBe(content);
+    expect(setIcon(content, 'missing', 'lock')).toBe(content);
   });
 });
 

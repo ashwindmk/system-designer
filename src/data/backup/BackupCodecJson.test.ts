@@ -146,6 +146,18 @@ describe('BackupCodecJson', () => {
     expect(result).toEqual({ ok: false, error: { kind: 'invalid', path: `arrows[0]${field}` } });
   });
 
+  /** The first problem found after changing the node of the given type. */
+  const problemIn = (type: string, change: Json): string | null => {
+    const result = decodeWith((_file, nodes) =>
+      Object.assign(nodes.find((node) => node.type === type) ?? {}, change),
+    );
+    return result.ok || result.error.kind !== 'invalid' ? null : result.error.path;
+  };
+
+  test('rejects an unknown icon', () => {
+    expect(problemIn('icon', { icon: 'toString' })).toMatch(/\.icon$/);
+  });
+
   test('rejects two arrows with the same ends', () => {
     const result = decodeWith((_file, _nodes, arrows) => {
       arrows.push({ ...arrows[0], id: 'second' });

@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
-import type { Arrow } from '../../domain/model/diagram';
-import { NODE_TYPE_SPECS, NODE_TYPES } from '../../domain/model/nodeTypes';
+import { addNode } from '../../domain/edit/nodes';
+import { type Arrow, EMPTY_CONTENT } from '../../domain/model/diagram';
+import { NODE_TYPES } from '../../domain/model/nodeTypes';
 import { ArrowShape } from './ArrowShape';
+import { iconLabel, searchIcons } from './iconSet';
 import { NodeShape } from './NodeShape';
 import { DARK_PALETTE, LIGHT_PALETTE } from './palette';
 import type { Route } from './routeArrows';
@@ -43,17 +45,30 @@ describe('text wrapping', () => {
   });
 });
 
+describe('icon search', () => {
+  test('finds icons by name or related word, in any case', () => {
+    expect(searchIcons('PAYMENT')).toEqual(expect.arrayContaining(['creditCard', 'banknote']));
+    expect(searchIcons('credit card')).toEqual(['creditCard']);
+  });
+
+  test('lists everything for no query and nothing for an unknown word', () => {
+    expect(searchIcons(' ').length).toBeGreaterThanOrEqual(100);
+    expect(searchIcons('qwerty')).toEqual([]);
+  });
+
+  test('names icons in plain words', () => {
+    expect(iconLabel('creditCard')).toBe('Credit card');
+    expect(iconLabel('user')).toBe('User');
+  });
+});
+
 describe('shapes', () => {
   test.each(NODE_TYPES)('%s draws its label in both palettes', (type) => {
+    const [node] = addNode(EMPTY_CONTENT, { id: 'a', type, at: { x: 0, y: 0 } }).nodes;
+    if (!node) throw new Error('No node');
     for (const palette of [LIGHT_PALETTE, DARK_PALETTE]) {
       const markup = renderToStaticMarkup(
-        <NodeShape
-          type={type}
-          label="API"
-          {...NODE_TYPE_SPECS[type].size}
-          palette={palette}
-          measure={measure}
-        />,
+        <NodeShape node={{ ...node, label: 'API' }} palette={palette} measure={measure} />,
       );
       expect(markup).toContain('API');
       expect(markup).toContain(palette.text);

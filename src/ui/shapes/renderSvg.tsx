@@ -39,7 +39,7 @@ export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureTex
   const drawNodes = (layer: readonly DiagramNode[]) =>
     layer.map((node) => (
       <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
-        <NodeShape {...node} palette={LIGHT_PALETTE} measure={measure} />
+        <NodeShape node={node} palette={LIGHT_PALETTE} measure={measure} />
       </g>
     ));
 

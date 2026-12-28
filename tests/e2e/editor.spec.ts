@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('shapes', () => {
-  test('palette offers all ten types', async ({ page }) => {
+  test('palette offers every type', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Shapes' }).getByRole('button')).toHaveText([
       'Client',
       'Service',
@@ -31,6 +31,7 @@ test.describe('shapes', () => {
       'Load Balancer',
       'Object Storage',
       'External System',
+      'Icon',
       'Text',
       'Boundary',
     ]);
@@ -298,6 +299,41 @@ test('a boundary inside another moves with it, or alone', async ({ page }) => {
     [80, 60],
     [80, 60],
   ]);
+});
+
+test.describe('icons', () => {
+  test('are found by searching and replaced in one undoable step', async ({ page }) => {
+    await dropShape(page, 'Icon', { x: 0, y: 0 });
+    const picture = node(page, 'Icon: User').locator('svg svg');
+    await expect(picture).toHaveClass(/lucide-user/);
+    await tool(page, 'Change icon').click();
+    const dialog = page.getByRole('dialog', { name: 'Change icon' });
+    await expect(dialog.getByRole('searchbox')).toBeFocused();
+    await page.keyboard.type('nothing like this');
+    await expect(dialog.getByText('No icons found')).toBeVisible();
+    await dialog.getByRole('searchbox').fill('billing');
+    await dialog.getByRole('button', { name: 'Credit card' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(picture).toHaveClass(/lucide-credit-card/);
+    await tool(page, 'Undo').click();
+    await expect(picture).toHaveClass(/lucide-user/);
+  });
+
+  test('can be picked with the keyboard, and connected', async ({ page }) => {
+    await dropShape(page, 'Icon', { x: -200, y: 0 });
+    await tool(page, 'Change icon').focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('fingerprint');
+    const choice = page.getByRole('button', { name: 'Fingerprint' });
+    await choice.focus();
+    await page.keyboard.press('Enter');
+    const icon = node(page, 'Icon: User');
+    await expect(icon.locator('svg svg')).toHaveClass(/lucide-fingerprint/);
+    await dropShape(page, 'Service', { x: 200, y: 0 });
+    await deselect(page);
+    await connect(page, icon, node(page, 'Service: Service'));
+    await expect(arrows(page)).toHaveCount(1);
+  });
 });
 
 test.describe('alignment guides', () => {

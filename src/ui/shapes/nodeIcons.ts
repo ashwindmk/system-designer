@@ -7,6 +7,7 @@ import {
   Network,
   Rows3,
   Server,
+  Shapes,
   SquareDashed,
   Type,
   Zap,
@@ -22,6 +23,7 @@ export const NODE_ICONS: Readonly<Record<NodeType, LucideIcon>> = {
   loadBalancer: Network,
   objectStorage: Archive,
   externalSystem: Globe,
+  icon: Shapes,
   text: Type,
   boundary: SquareDashed,
 };

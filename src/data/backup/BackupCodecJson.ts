@@ -5,6 +5,7 @@ import {
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
 } from '../../domain/model/diagram';
+import { ICON_NAMES } from '../../domain/model/iconNames';
 import { NODE_TYPE_SPECS, NODE_TYPES } from '../../domain/model/nodeTypes';
 import { err, ok, type Result } from '../../domain/model/result';
 import type { Backup, BackupCodec, BackupError } from '../../domain/ports/BackupCodec';
@@ -72,9 +73,8 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
   const { minSize } = NODE_TYPE_SPECS[type];
   const { attached } = node;
   check(typeof attached === 'boolean' && (type === 'boundary' || !attached), `${path}.attached`);
-  return {
+  const base = {
     id: id(node.id, `${path}.id`),
-    type,
     label: text(node.label, MAX_LABEL_LENGTH, `${path}.label`),
     x: number(node.x, -MAX_POSITION, MAX_POSITION, `${path}.x`),
     y: number(node.y, -MAX_POSITION, MAX_POSITION, `${path}.y`),
@@ -83,6 +83,12 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
     attached,
     boundaryId: node.boundaryId === null ? null : id(node.boundaryId, `${path}.boundaryId`),
   };
+  switch (type) {
+    case 'icon':
+      return { ...base, type, icon: oneOf(node.icon, ICON_NAMES, `${path}.icon`) };
+    default:
+      return { ...base, type };
+  }
 }
 
 function parseArrow(value: unknown, path: string): Arrow {

@@ -7,6 +7,7 @@ export const NODE_TYPES = [
   'loadBalancer',
   'objectStorage',
   'externalSystem',
+  'icon',
   'text',
   'boundary',
 ] as const;
@@ -20,12 +21,15 @@ interface Size {
 
 export interface NodeTypeSpec {
   readonly label: string;
+  /** Label of a new node. */
+  readonly initialLabel: string;
   readonly size: Size;
   readonly minSize: Size;
 }
 
 const box = (label: string): NodeTypeSpec => ({
   label,
+  initialLabel: label,
   size: { width: 160, height: 80 },
   minSize: { width: 80, height: 60 },
 });
@@ -39,13 +43,21 @@ export const NODE_TYPE_SPECS: Readonly<Record<NodeType, NodeTypeSpec>> = {
   loadBalancer: box('Load Balancer'),
   objectStorage: box('Object Storage'),
   externalSystem: box('External System'),
+  icon: {
+    label: 'Icon',
+    initialLabel: 'User',
+    size: { width: 80, height: 80 },
+    minSize: { width: 40, height: 40 },
+  },
   text: {
     label: 'Text',
+    initialLabel: 'Text',
     size: { width: 160, height: 40 },
     minSize: { width: 40, height: 30 },
   },
   boundary: {
     label: 'Boundary',
+    initialLabel: 'Boundary',
     size: { width: 400, height: 300 },
     minSize: { width: 120, height: 80 },
   },

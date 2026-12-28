@@ -35,6 +35,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await connect(page, node(page, 'Service: Service'), node(page, 'Database: Database'));
     await expect(tool(page, 'Two-way')).toBeVisible();
     await expectAccessible(page);
+    await dropShape(page, 'Icon', { x: 0, y: 200 });
+    await tool(page, 'Change icon').click();
+    await expectAccessible(page);
+    await page.keyboard.press('Escape');
     await tool(page, 'Export').click();
     await expectAccessible(page);
     await page.keyboard.press('Escape');

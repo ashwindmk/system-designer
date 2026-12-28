@@ -1,23 +1,27 @@
 import type { ReactElement } from 'react';
 import type { DiagramNode } from '../../domain/model/diagram';
+import { ICON_SET } from './iconSet';
 import { NODE_ICONS } from './nodeIcons';
 import type { Palette } from './palette';
 import { TextLines } from './TextLines';
 import { LINE_HEIGHT, type MeasureText, wrapText } from './text';
 
 const ICON_SIZE = 22;
+/** Icons are drawn on a 24 x 24 grid and scaled. */
+const ICON_UNITS = 24;
 const PADDING = 10;
 /** Kept free at the right of a boundary's title for the canvas's attach button. */
 const ATTACH_BUTTON_SPACE = 40;
 
-type NodeShapeProps = Pick<DiagramNode, 'type' | 'label' | 'width' | 'height'> & {
+interface NodeShapeProps {
+  readonly node: DiagramNode;
   readonly palette: Palette;
   readonly measure: MeasureText;
-};
+}
 
 /** Draws a node with its top-left corner at the origin. */
-export function NodeShape(props: NodeShapeProps): ReactElement {
-  const { type, label, width, height, palette, measure } = props;
+export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElement {
+  const { type, label, width, height } = node;
   const Icon = NODE_ICONS[type];
 
   if (type === 'text') {
@@ -27,6 +31,34 @@ export function NodeShape(props: NodeShapeProps): ReactElement {
       <g>
         {text.truncated && <title>{label}</title>}
         <TextLines lines={text.lines} x={width / 2} y={height / 2} color={palette.text} />
+      </g>
+    );
+  }
+
+  if (type === 'icon') {
+    const { icon: Picture } = ICON_SET[node.icon];
+    // The label takes up to half the height, and the icon fills the rest.
+    const text = wrapText(label, width, Math.max(1, Math.floor(height / 2 / LINE_HEIGHT)), measure);
+    const textHeight = text.lines.length * LINE_HEIGHT;
+    const side = Math.min(width, height - textHeight);
+    return (
+      <g>
+        {text.truncated && <title>{label}</title>}
+        <Picture
+          x={(width - side) / 2}
+          y={(height - textHeight - side) / 2}
+          width={side}
+          height={side}
+          // Lines stay about 2 px thick however large the icon is.
+          strokeWidth={Math.min(2, (2 * ICON_UNITS) / side)}
+          color={palette.icons[type]}
+        />
+        <TextLines
+          lines={text.lines}
+          x={width / 2}
+          y={height - textHeight / 2}
+          color={palette.text}
+        />
       </g>
     );
   }

@@ -6,9 +6,11 @@ Everything stays in your browser. There is no account, server or tracking.
 
 ## Features
 
-- Ten shapes: client, service, database, cache, queue, load balancer, object storage, external system, text and boundary
+- Shapes for clients, services, databases, caches, queues, load balancers, object storage and external systems, plus text
+- More than 100 icons to place on their own, from users and payments to alerts and clouds
 - Arrows that stay attached: solid for synchronous, dashed for asynchronous, one-way or two-way
-- Boundaries, such as a VPC or region, that move alone or carry their contents
+- Boundaries, such as a subnet in a VPC in a region, that move alone or carry their contents
+- Guides that line shapes up as you drag
 - Several diagrams, saved automatically in the browser
 - Export to PNG, SVG and PDF, and to a backup file you can open again
 - Light and dark themes

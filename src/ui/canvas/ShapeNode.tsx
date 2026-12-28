@@ -30,14 +30,7 @@ function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
         onResizeEnd={(_event, { x, y, width, height }) => onResize(id, { x, y, width, height })}
       />
       <svg width={width} height={height} aria-hidden="true">
-        <NodeShape
-          type={node.type}
-          label={node.label}
-          width={width}
-          height={height}
-          palette={palette}
-          measure={measure}
-        />
+        <NodeShape node={{ ...node, width, height }} palette={palette} measure={measure} />
       </svg>
       {node.type !== 'text' &&
         SIDES.map((side) => <Handle key={side} id={side} type="source" position={side} />)}

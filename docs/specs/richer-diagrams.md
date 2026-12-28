@@ -119,7 +119,7 @@ interface Column { readonly name: string; readonly dataType: string; readonly ke
 
 | Type | Starts as | Size | Minimum |
 |---|---|---|---|
-| Icon | `user`, "User" | 100 x 80 | 40 x 40 |
+| Icon | `user`, "User" | 80 x 80 | 40 x 40 |
 | JSON | "Payload", `{ "id": 1 }` tidied | 240 x 120 | 120 x 60 |
 | Table | "table_name", one `id` column of type `uuid`, PK | 240 x 80 | 120 x 60 |
 
@@ -205,6 +205,7 @@ Each is one commit that leaves every check green, and can be tried before the ne
 ## Traceability
 | Requirement | Code | Test |
 |---|---|---|
+| R25-R27 | `domain/edit/details.ts`, `domain/model/iconNames.ts`, `ui/shapes/iconSet.ts`, `ui/editor/IconPicker.tsx` | `edit.test.ts`, `shapes.test.tsx`, `editor.spec.ts`, `quality.spec.ts` |
 | R35-R37 | `ui/canvas/alignDrag.ts`, `ui/canvas/GuideLines.tsx`, `ui/canvas/DiagramCanvas.tsx` | `alignDrag.test.ts`, `editor.spec.ts`, `speed.spec.ts` |
 | R38-R41 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts`, `ui/canvas/projection.ts` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |
 | R42 | `data/schema.ts`, `data/backup/`, `data/repository/` | `BackupCodecJson.test.ts`, `DiagramRepositoryIndexedDb.test.ts` |
