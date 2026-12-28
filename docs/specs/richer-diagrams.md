@@ -1,5 +1,5 @@
 # Icons, JSON, Tables, Alignment Guides, Nested Boundaries, GitHub Pages
-Status: 4 Code | in progress
+Status: 7 Documenting | done, except the first deploy, which needs a public repository
 
 Extends [diagram-editor.md](diagram-editor.md). Requirement IDs continue from there.
 
@@ -171,13 +171,13 @@ alignDrag(moving: Rect, others: readonly Rect[], options: { tolerance: number; f
 ### Format version 3
 - Version 1 and 2 content is upgraded when loaded: only the membership of boundaries is recalculated, giving R38 to older diagrams.
 - Backup files are checked for the new fields and limits. A `boundaryId` must name an attached boundary, and following it must never loop.
-- The database itself does not change. `load` returns a new `newerVersion` error for content above version 3, and the app then asks for a reload.
+- The database itself does not change. `load` returns a new `newerVersion` error for content above version 3. The session then reports `outdated`: saving pauses, and the app offers a reload, or keeping changes as a copy.
 - Rollback: older code cannot read version 3 diagrams, so a problem is fixed forward. No earlier version was published.
 
 ### Publishing
-- `ci.yml` gains a `deploy` job that needs `check` and `ui`. It runs only for pushes to `main` in a public repository, and is the only job with `pages: write` and `id-token: write`.
+- `ci.yml` gains a `publish` job that needs `check` and `ui`. It runs only on `main` in a public repository, and is the only job with `pages: write` and `id-token: write`.
 - Actions stay pinned to commits. Asset paths are already relative, so the `/system-designer/` sub-folder needs no change.
-- Once, by hand: Settings > Pages > Source: GitHub Actions.
+- Once, by hand, after making the repository public: Settings > Pages > Source: GitHub Actions, then Actions > CI > Run workflow.
 
 ### Tests
 | Requirement | Unit | UI |
@@ -210,4 +210,6 @@ Each is one commit that leaves every check green, and can be tried before the ne
 | R31-R34 | `domain/edit/details.ts`, `ui/shapes/TableShape.tsx`, `ui/shapes/contentBlock.ts`, `ui/editor/TableDialog.tsx` | `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts`, `quality.spec.ts` |
 | R35-R37 | `ui/canvas/alignDrag.ts`, `ui/canvas/GuideLines.tsx`, `ui/canvas/DiagramCanvas.tsx` | `alignDrag.test.ts`, `editor.spec.ts`, `speed.spec.ts` |
 | R38-R41 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts`, `ui/canvas/projection.ts` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |
+| R43, R44 | `.github/workflows/ci.yml`, `README.md` | Build tried from `/system-designer/`; first deploy still to be checked |
+| R45 | `data/repository/`, `ui/editor/DocumentSession.ts`, `ui/editor/SaveNotice.tsx` | `DiagramRepositoryIndexedDb.test.ts`, `savingAndSwitching.test.ts`, `storage.spec.ts` |
 | R42 | `data/schema.ts`, `data/backup/`, `data/repository/` | `BackupCodecJson.test.ts`, `DiagramRepositoryIndexedDb.test.ts` |

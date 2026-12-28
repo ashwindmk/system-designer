@@ -18,7 +18,9 @@ export type StorageError =
   | { readonly kind: 'quotaExceeded' }
   /** Blocked by the browser, or an unexpected failure. */
   | { readonly kind: 'unavailable' }
-  | { readonly kind: 'notFound' };
+  | { readonly kind: 'notFound' }
+  /** Saved by a newer version of the app than the one running in this tab. */
+  | { readonly kind: 'newerVersion' };
 
 /** `conflict`: the stored revision is not the expected one, so another tab saved first. */
 export type SaveError = StorageError | { readonly kind: 'conflict' };

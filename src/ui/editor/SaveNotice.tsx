@@ -17,6 +17,8 @@ function message(save: SaveState): string | null {
       return 'This diagram was changed in another tab. Saving is paused here.';
     case 'deletedElsewhere':
       return 'This diagram was deleted in another tab. Saving is paused here.';
+    case 'outdated':
+      return 'This diagram was saved by a newer version of the app. Reload to open it.';
     default:
       return null;
   }
@@ -26,6 +28,10 @@ function message(save: SaveState): string | null {
 export function SaveNotice({ save, session, onSaveBackup }: SaveNoticeProps): ReactElement | null {
   const text = message(save);
   if (text === null) return null;
+  const canKeepCopy =
+    save.kind === 'conflict' ||
+    save.kind === 'deletedElsewhere' ||
+    (save.kind === 'outdated' && session.getSnapshot().id !== null);
   return (
     <div className="notice" role="alert">
       <p>{text}</p>
@@ -44,7 +50,12 @@ export function SaveNotice({ save, session, onSaveBackup }: SaveNoticeProps): Re
           Load other version
         </button>
       )}
-      {(save.kind === 'conflict' || save.kind === 'deletedElsewhere') && (
+      {save.kind === 'outdated' && (
+        <button type="button" className="button" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+      )}
+      {canKeepCopy && (
         <button type="button" className="button" onClick={() => void session.keepAsCopy()}>
           Keep mine as a copy
         </button>

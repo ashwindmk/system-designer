@@ -31,6 +31,39 @@ test('reloading restores the diagram', async ({ page }) => {
   await expect(node(page, 'Service: Orders')).toBeVisible();
 });
 
+test('a diagram from a newer version of the app asks for a reload', async ({ page }) => {
+  await addNamedShape(page, 'Orders');
+  await expect(saved(page)).toBeVisible();
+  const setVersion = (version: number): Promise<void> =>
+    page.evaluate(
+      (schemaVersion) =>
+        new Promise<void>((resolve, reject) => {
+          const opening = indexedDB.open('system-designer');
+          opening.onerror = () => reject(opening.error);
+          opening.onsuccess = () => {
+            const transaction = opening.result.transaction('contents', 'readwrite');
+            const store = transaction.objectStore('contents');
+            const reading = store.getAll();
+            reading.onsuccess = () => {
+              for (const stored of reading.result) store.put({ ...stored, schemaVersion });
+            };
+            transaction.oncomplete = () => {
+              opening.result.close();
+              resolve();
+            };
+          };
+        }),
+      version,
+    );
+  await setVersion(99);
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('newer version of the app');
+  await expect(node(page, 'Service: Orders')).toHaveCount(0);
+  await setVersion(3);
+  await page.getByRole('button', { name: 'Reload' }).click();
+  await expect(node(page, 'Service: Orders')).toBeVisible();
+});
+
 test('diagrams can be created, renamed, switched and deleted', async ({ page }) => {
   await addNamedShape(page, 'Orders');
   let list = await openList(page);

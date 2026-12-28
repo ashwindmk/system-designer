@@ -12,6 +12,8 @@
 - Icon shape, with a searchable set of more than 100 icons
 - Table shape for database tables, with column types and keys
 - JSON shape for payloads: valid JSON is tidied, anything else is kept as typed
+- Online version on GitHub Pages, published after every change that passes all checks
+- A tab running an older version asks for a reload instead of opening a newer diagram
 - Several diagrams, saved automatically in the browser, with protection against overwriting from another tab
 - Export to PNG, SVG and PDF
 - Backup files that can be opened again

@@ -48,7 +48,7 @@ export class DiagramRepositoryIndexedDb implements DiagramRepository {
   }
 
   load(id: DiagramId): Promise<Result<StoredDiagram, StorageError>> {
-    return this.attempt(async (database) => {
+    return this.attempt(async (database): Promise<Result<StoredDiagram, StorageError>> => {
       const transaction = database.transaction(STORES);
       const [summary, stored] = await Promise.all([
         transaction.objectStore('summaries').get(id),
@@ -57,6 +57,7 @@ export class DiagramRepositoryIndexedDb implements DiagramRepository {
       ]);
       if (!summary || !stored) return err({ kind: 'notFound' });
       const { schemaVersion, content } = stored;
+      if (schemaVersion > SCHEMA_VERSION) return err({ kind: 'newerVersion' });
       const nodes = schemaVersion === 1 ? content.nodes.map(upgradeNodeFromV1) : content.nodes;
       return ok({ ...summary, content: nestBoundaries({ ...content, nodes }, schemaVersion) });
     });

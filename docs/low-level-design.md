@@ -1,20 +1,21 @@
 # System Designer: Low-Level Design
 
-Requirement IDs (R1, N1) refer to the [requirements](specs/diagram-editor.md). Decision IDs (D1) refer to the [high-level design](high-level-design.md).
+Requirement IDs (R1, N1) refer to the [requirements](specs/diagram-editor.md). Icons, tables, JSON, guides, nested boundaries and publishing are designed in [richer-diagrams.md](specs/richer-diagrams.md). Decision IDs (D1) refer to the [high-level design](high-level-design.md).
 
 ## Source layout
 ```text
 src/
 ├── domain/
-│   ├── model/        diagram.ts, nodeTypes.ts, result.ts
-│   ├── edit/         nodes.ts, arrows.ts, boundaries.ts, clipboard.ts
+│   ├── model/        diagram.ts, nodeTypes.ts, iconNames.ts, result.ts
+│   ├── edit/         nodes.ts, details.ts, formatJson.ts, arrows.ts, boundaries.ts, clipboard.ts
 │   ├── history/      history.ts
 │   └── ports/        DiagramRepository.ts, BackupCodec.ts, ImageEncoder.ts, SettingsStore.ts
 ├── data/
 │   ├── repository/   DiagramRepositoryIndexedDb.ts
 │   ├── backup/       BackupCodecJson.ts
 │   ├── image/        ImageEncoderBrowser.ts
-│   └── settings/     SettingsStoreLocal.ts
+│   ├── settings/     SettingsStoreLocal.ts
+│   └── schema.ts     format version and upgrades
 ├── ui/
 │   ├── App.tsx       joins the screens
 │   ├── canvas/       the only place that imports React Flow
@@ -37,18 +38,18 @@ type DiagramId = string;
 
 type NodeType =
   | 'client' | 'service' | 'database' | 'cache' | 'queue' | 'loadBalancer'
-  | 'objectStorage' | 'externalSystem' | 'text' | 'boundary';
+  | 'objectStorage' | 'externalSystem' | 'icon' | 'table' | 'json' | 'text' | 'boundary';
 
 interface Point { readonly x: number; readonly y: number }
 interface Rect extends Point { readonly width: number; readonly height: number }
 
-interface DiagramNode extends Rect {        // absolute canvas position (D2)
+interface NodeBase extends Rect {           // absolute canvas position (D2)
   readonly id: NodeId;
-  readonly type: NodeType;
   readonly label: string;
   readonly attached: boolean;               // boundary carries the nodes inside; false for other types
-  readonly boundaryId: NodeId | null;       // the attached boundary carrying this node; null for boundaries
+  readonly boundaryId: NodeId | null;       // the attached boundary carrying this node, if any
 }
+// DiagramNode is a union by `type`; icon, table and JSON nodes add their own field (D8).
 
 interface Arrow {
   readonly id: ArrowId;
@@ -91,11 +92,11 @@ paste(c: DiagramContent, clip: DiagramContent, offset: Point, newId: () => strin
 
 **Boundary membership**
 - A boundary is detached at first: it owns nothing and moves alone. `setAttached` switches it, taking in the nodes inside or releasing them.
-- A node belongs to an attached boundary when its centre is inside. If attached boundaries overlap, the smallest wins.
+- A node belongs to an attached boundary when its centre is inside; a boundary, when it fits entirely inside and is smaller. If several qualify, the smallest wins.
 - Membership is recalculated for nodes that were just added, moved or pasted.
 - Resizing an attached boundary recalculates membership for all nodes.
-- Moving an attached boundary moves its contents, each exactly once even if also selected. It does not capture nodes it passes over.
-- Removing a boundary releases its contents unless they are selected too.
+- Moving an attached boundary moves its contents at any depth, each exactly once even if also selected. It does not capture nodes it passes over.
+- Removing or detaching a boundary hands its contents to the next attached boundary around them, if any.
 - Copying an attached boundary copies its contents. Copying nodes keeps the arrows between them.
 
 ## History
@@ -162,19 +163,19 @@ IndexedDB database `system-designer`, version 1.
 | Object store | Key | Value |
 |---|---|---|
 | `summaries` | `id` | `DiagramSummary` |
-| `contents` | `id` | `{ id, schemaVersion: 2, content }` |
+| `contents` | `id` | `{ id, schemaVersion: 3, content }` |
 
 - Two stores let the list load without reading every diagram.
 - `save` uses one read-write transaction over both: read the revision, stop with `conflict` if it differs, otherwise write with revision + 1. IndexedDB runs such transactions one at a time across tabs, so the check is atomic.
 - After a commit, the ID is sent on the `system-designer` BroadcastChannel.
 
-**Migration and rollback.** Database version 1 creates both stores; there is no earlier data. Content version 2 added `attached`; version 1 content loads with every boundary detached. Later versions only add to the database, and upgrade content when it is loaded, using `schemaVersion`. Older code cannot open a newer database, so a release that raises the version is rolled back by shipping a fix forward, and the JSON backup stays readable throughout.
+**Migration and rollback.** Database version 1 creates both stores; there is no earlier data. Content version 2 added `attached`; version 1 content loads with every boundary detached. Content version 3 added nested boundaries and the icon, table and JSON types. Content is upgraded when it is loaded, using `schemaVersion`. Older code refuses newer content and asks for a reload, so a release that raises the version is rolled back by shipping a fix forward, and the JSON backup stays readable throughout.
 
 ## Backup file
 ```json
-{ "app": "system-designer", "schemaVersion": 2, "name": "Checkout", "content": { "nodes": [], "arrows": [] } }
+{ "app": "system-designer", "schemaVersion": 3, "name": "Checkout", "content": { "nodes": [], "arrows": [] } }
 ```
-Checked in order: size (up to 20 MB, checked by `LibraryViewModel` before the file is read), JSON syntax, `app`, version, structure. Structure means correct types; unique IDs; finite positions within 1,000,000 of the origin; sizes between the type's minimum and 10,000; labels up to 500 characters; at most 5,000 nodes and 10,000 arrows; every arrow joining two different nodes that exist and are not Text, at most once per direction; every `boundaryId` naming a boundary. Unknown fields are dropped. An opened file always becomes a new diagram with a new diagram ID.
+Checked in order: size (up to 20 MB, checked by `LibraryViewModel` before the file is read), JSON syntax, `app`, version, structure. Structure means correct types; unique IDs; finite positions within 1,000,000 of the origin; sizes between the type's minimum and 10,000; labels up to 500 characters; at most 5,000 nodes and 10,000 arrows; every arrow joining two different nodes that exist and are not Text, at most once per direction; every `boundaryId` naming an attached boundary, without loops; icon names, columns and JSON text within their limits. Unknown fields are dropped. An opened file always becomes a new diagram with a new diagram ID.
 
 ## ViewModels
 Plain classes with `subscribe` and `getSnapshot`, read through React's `useSyncExternalStore`. Repository, codec, encoder, settings and ID generator arrive through the constructor.
@@ -194,7 +195,8 @@ type SaveState =
   | { readonly kind: 'saved' } | { readonly kind: 'pending' } | { readonly kind: 'saving' }
   | { readonly kind: 'failed'; readonly error: StorageError }
   | { readonly kind: 'conflict' }
-  | { readonly kind: 'deletedElsewhere' };
+  | { readonly kind: 'deletedElsewhere' }
+  | { readonly kind: 'outdated' };                           // stored by a newer version of the app
 ```
 
 ```mermaid
@@ -212,6 +214,8 @@ stateDiagram-v2
   pending --> conflict: other tab saved
   conflict --> saved: Load other version, or Keep mine as a copy
   deletedElsewhere --> saved: Keep mine as a copy
+  saved --> outdated: other tab saved with a newer version
+  outdated --> saved: Reload, or Keep mine as a copy
 ```
 - The timer starts at the first unsaved edit and is not reset by later ones, so continuous editing still saves within 1 second.
 - Only one save runs at a time.
@@ -222,7 +226,7 @@ stateDiagram-v2
 ## Canvas
 - Boundaries are passed to React Flow first, with contents as children, so contents follow a live drag. The adapter converts positions to relative on the way in and back to absolute on drop.
 - A connection can be dropped anywhere on the target node.
-- A moved group follows the pointer to within one grid step.
+- During a drag, `alignDrag` snaps to guides, or else to the grid.
 - Drag on empty canvas selects by box; shift-click adds to the selection; scroll pans; pinch or Ctrl/Cmd + scroll zooms; Space + drag or middle-drag pans.
 - Clicking a palette item, or pressing Enter on it, adds the shape at the centre of the view. This is the keyboard alternative to dragging.
 - Shortcuts are ignored while an input has focus.

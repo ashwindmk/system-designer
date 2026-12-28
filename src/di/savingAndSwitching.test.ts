@@ -1,4 +1,5 @@
 import { IDBFactory } from 'fake-indexeddb';
+import { openDB } from 'idb';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { BackupCodecJson } from '../data/backup/BackupCodecJson';
@@ -100,6 +101,48 @@ describe('saving and switching diagrams', () => {
     tab.editor.add('cache', AT);
     expect(await flushed).toBe(true);
     expect(await tab.storedNodes()).toBe(2);
+  });
+
+  describe('a diagram saved by a newer version of the app', () => {
+    const makeNewer = async (id: string | null): Promise<void> => {
+      const database = await openDB('system-designer');
+      const summary = await database.get('summaries', id ?? '');
+      await database.put('summaries', { ...summary, revision: summary.revision + 1 });
+      await database.put('contents', { id, schemaVersion: 99, content: {} });
+      database.close();
+    };
+
+    test('is not opened at the start, and other diagrams still open', async () => {
+      const tab = await startTab();
+      tab.editor.add('service', AT);
+      await tab.library.create();
+      const { id } = tab.session.getSnapshot();
+      await makeNewer(id);
+
+      const old = await startTab(tab.settings);
+      expect(old.save()).toBe('outdated');
+      expect(old.nodes()).toBe(0);
+      const other = old.library.getSnapshot().diagrams.find((diagram) => diagram.id !== id);
+      await old.library.open(other?.id ?? '');
+      expect(old.library.getSnapshot().confirmLeave).toBeNull();
+      expect(old.nodes()).toBe(1);
+      expect(old.save()).toBe('saved');
+    });
+
+    test('pauses saving in a tab that has it open, which can keep a copy', async () => {
+      const [tab, other] = [await startTab(), openTab()];
+      const { id } = tab.session.getSnapshot();
+      tab.editor.add('service', AT);
+      await tab.session.flush();
+      await makeNewer(id);
+      await other.repository.rename(id ?? '', 'Renamed');
+      await vi.waitFor(() => expect(tab.save()).toBe('outdated'));
+      tab.editor.add('cache', AT);
+      expect(await tab.session.flush()).toBe(false);
+      await tab.session.keepAsCopy();
+      expect(tab.save()).toBe('saved');
+      expect(await tab.storedNodes()).toBe(2);
+    });
   });
 
   test('reopens the last used diagram', async () => {

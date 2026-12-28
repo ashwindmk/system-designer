@@ -28,6 +28,7 @@ const SAVE_LABELS: Readonly<Record<SaveState['kind'], string>> = {
   failed: 'Not saved',
   conflict: 'Not saved',
   deletedElsewhere: 'Not saved',
+  outdated: 'Not saved',
 };
 
 interface AppProps {

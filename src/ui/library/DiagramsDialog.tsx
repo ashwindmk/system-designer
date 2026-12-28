@@ -71,7 +71,9 @@ export function DiagramsDialog(props: DiagramsDialogProps): ReactElement {
       </div>
       {error && (
         <p role="alert" className="error">
-          This browser is not letting the app read or change stored diagrams.
+          {error.kind === 'newerVersion'
+            ? 'This diagram was saved by a newer version of the app. Reload the page to open it.'
+            : 'This browser is not letting the app read or change stored diagrams.'}
         </p>
       )}
       {fileError && (

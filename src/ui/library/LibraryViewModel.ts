@@ -49,8 +49,12 @@ export class LibraryViewModel extends Observable<LibraryState> {
     }
     const last = this.settings.lastOpened();
     const first = diagrams.find(({ id }) => id === last) ?? diagrams[0];
-    if (first) await this.showStored(first.id);
-    else await this.showNew();
+    if (!first) {
+      await this.showNew();
+      return;
+    }
+    await this.showStored(first.id);
+    if (this.getSnapshot().error?.kind === 'newerVersion') this.session.waitForReload();
   }
 
   async refresh(): Promise<void> {

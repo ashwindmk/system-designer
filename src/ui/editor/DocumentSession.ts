@@ -16,7 +16,9 @@ export type SaveState =
   | { readonly kind: 'saving' }
   | { readonly kind: 'failed'; readonly error: StorageError }
   | { readonly kind: 'conflict' }
-  | { readonly kind: 'deletedElsewhere' };
+  | { readonly kind: 'deletedElsewhere' }
+  /** The stored diagram needs a newer version of the app, which a reload brings. */
+  | { readonly kind: 'outdated' };
 
 export interface SessionState {
   /** Null while the diagram exists only in memory, because the browser refused to store it. */
@@ -33,6 +35,7 @@ export const UNTITLED = 'Untitled';
 const toSaveState = (error: SaveError): SaveState => {
   if (error.kind === 'conflict') return { kind: 'conflict' };
   if (error.kind === 'notFound') return { kind: 'deletedElsewhere' };
+  if (error.kind === 'newerVersion') return { kind: 'outdated' };
   return { kind: 'failed', error };
 };
 
@@ -69,6 +72,11 @@ export class DocumentSession extends Observable<SessionState> {
     this.setState({ save: toSaveState(error) });
   }
 
+  /** Shows an empty diagram, because the stored one needs a newer version of the app. */
+  waitForReload(): void {
+    this.setState({ save: { kind: 'outdated' } });
+  }
+
   toBackup(): Backup {
     return { name: this.getSnapshot().name, content: this.editor.getSnapshot().content };
   }
@@ -81,7 +89,8 @@ export class DocumentSession extends Observable<SessionState> {
       await this.saveOnce();
       if (this.getSnapshot().save.kind === 'failed') return false;
     }
-    return !this.dirty && !this.isDetached();
+    // Without an ID there is no stored version that the screen could differ from.
+    return !this.dirty && (!this.isDetached() || this.getSnapshot().id === null);
   }
 
   async rename(name: string): Promise<void> {
@@ -134,10 +143,10 @@ export class DocumentSession extends Observable<SessionState> {
     this.timer = null;
   }
 
-  /** True when saving has to wait for the user to resolve a conflict. */
+  /** True when saving has to wait for a decision by the user. */
   private isDetached(): boolean {
     const { kind } = this.getSnapshot().save;
-    return kind === 'conflict' || kind === 'deletedElsewhere';
+    return kind === 'conflict' || kind === 'deletedElsewhere' || kind === 'outdated';
   }
 
   private contentChanged(): void {
@@ -192,7 +201,11 @@ export class DocumentSession extends Observable<SessionState> {
     // A save in progress finds out about a conflict by itself.
     if (current !== id || save.kind === 'saving') return;
     if (!result.ok) {
-      if (result.error.kind === 'notFound') this.setState({ save: { kind: 'deletedElsewhere' } });
+      const { kind } = result.error;
+      if (kind === 'notFound' || kind === 'newerVersion') {
+        this.cancelTimer();
+        this.setState({ save: toSaveState(result.error) });
+      }
       return;
     }
     if (result.value.revision <= this.revision) {

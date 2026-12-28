@@ -64,6 +64,15 @@ describe('DiagramRepositoryIndexedDb', () => {
     ]);
   });
 
+  test('refuses a diagram saved by a newer version', async () => {
+    const tab = openTab();
+    const { id } = unwrap(await tab.create('New', EMPTY_CONTENT));
+    const database = await openDB('system-designer');
+    await database.put('contents', { id, schemaVersion: 4, content: { shapes: [] } });
+    database.close();
+    expect(await tab.load(id)).toEqual({ ok: false, error: { kind: 'newerVersion' } });
+  });
+
   test('lists the most recently updated first', async () => {
     const tab = openTab();
     const first = unwrap(await tab.create('First', EMPTY_CONTENT));

@@ -2,6 +2,8 @@
 
 A small browser-based editor for system design diagrams: drag in services, databases and queues, connect them, and export the result for a design doc.
 
+**[Open System Designer](https://ashwindmk.github.io/system-designer/)**, or [run it locally](#run-it-locally).
+
 Everything stays in your browser. There is no account, server or tracking.
 
 ## Features
@@ -19,7 +21,7 @@ Everything stays in your browser. There is no account, server or tracking.
 
 ## Your data
 
-Diagrams are stored in this browser, on this device. **Clearing the browser's site data deletes them**, and Safari may do so by itself after 7 days without a visit. To keep a diagram safe or move it, use Export > Backup file.
+Diagrams are stored in this browser, on this device. The online version and a local one keep separate lists. **Clearing the browser's site data deletes them**, and Safari may do so by itself after 7 days without a visit. To keep a diagram safe or move it, use Export > Backup file.
 
 ## Controls
 
