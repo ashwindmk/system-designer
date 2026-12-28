@@ -6,6 +6,7 @@ import {
   type DiagramNode,
   MAX_COLUMN_TEXT,
   MAX_COLUMNS,
+  MAX_JSON_LENGTH,
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
 } from '../../domain/model/diagram';
@@ -107,6 +108,8 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
         columns: columns.map((column, index) => parseColumn(column, `${path}.columns[${index}]`)),
       };
     }
+    case 'json':
+      return { ...base, type, text: text(node.text, MAX_JSON_LENGTH, `${path}.text`) };
     default:
       return { ...base, type };
   }

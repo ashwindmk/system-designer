@@ -2,8 +2,10 @@ import {
   type Column,
   type DiagramContent,
   type DiagramNode,
+  type JsonNode,
   MAX_COLUMN_TEXT,
   MAX_COLUMNS,
+  MAX_JSON_LENGTH,
   MAX_LABEL_LENGTH,
   type NodeId,
   type TableNode,
@@ -11,6 +13,7 @@ import {
 import type { IconName } from '../model/iconNames';
 import type { Size } from '../model/nodeTypes';
 import { assignBoundaries } from './boundaries';
+import { formatJson } from './formatJson';
 
 // Like every edit, these return the same object when they change nothing.
 
@@ -70,5 +73,25 @@ export function setTable(
     next.label === current.label &&
     next.columns.length === current.columns.length &&
     next.columns.every((column, index) => isSameColumn(column, current.columns[index]));
+  return isUnchanged ? content : replaceAndGrow(content, next, fittingSize);
+}
+
+export type JsonContents = Pick<JsonNode, 'label' | 'text'>;
+
+/** Valid JSON is tidied; other text is kept as typed. */
+export function setJson(
+  content: DiagramContent,
+  id: NodeId,
+  { label, text }: JsonContents,
+  fittingSize: FittingSize,
+): DiagramContent {
+  const current = content.nodes.find((node) => node.id === id);
+  if (current?.type !== 'json') return content;
+  const next: JsonNode = {
+    ...current,
+    label: label.trim().slice(0, MAX_LABEL_LENGTH),
+    text: formatJson(text.slice(0, MAX_JSON_LENGTH)).text,
+  };
+  const isUnchanged = next.label === current.label && next.text === current.text;
   return isUnchanged ? content : replaceAndGrow(content, next, fittingSize);
 }

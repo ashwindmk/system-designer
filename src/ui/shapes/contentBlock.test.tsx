@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
-import type { Column, TableNode } from '../../domain/model/diagram';
+import type { Column, DiagramNode, JsonNode, TableNode } from '../../domain/model/diagram';
 import { visibleRows } from './contentBlock';
 import { createFittingSize } from './fittingSize';
 import { NodeShape } from './NodeShape';
@@ -27,7 +27,7 @@ const columns = (count: number, name = 'column'): readonly Column[] =>
     dataType: 'text',
     key: 'none',
   }));
-const draw = (node: TableNode): string =>
+const draw = (node: DiagramNode): string =>
   renderToStaticMarkup(<NodeShape node={node} palette={LIGHT_PALETTE} measure={measure} />);
 
 describe('rows that fit', () => {
@@ -71,5 +71,27 @@ describe('tables', () => {
     const markup = draw({ ...node, ...size });
     expect(markup).toContain('+ 41 more');
     expect(markup).toContain('…');
+  });
+});
+
+describe('json blocks', () => {
+  const json = (text: string): JsonNode => {
+    const { columns: _columns, ...base } = table([]);
+    return { ...base, type: 'json', label: 'Payload', text };
+  };
+
+  test('keep their indentation, also for tabs', () => {
+    const markup = draw({ ...json('{\n  "a": 1,\n\t"b": 2\n}'), height: 200 });
+    expect(markup).toContain('>Payload<');
+    expect(markup).toContain('\u00a0\u00a0&quot;a&quot;:\u00a01,');
+    expect(markup).toContain('\u00a0\u00a0&quot;b&quot;:\u00a02');
+  });
+
+  test('at their fitting size show every line, up to 60', () => {
+    const lines = (count: number) => Array.from({ length: count }, (_, i) => `line${i}`).join('\n');
+    const short = json(lines(60));
+    expect(draw({ ...short, ...fittingSize(short) })).toContain('>line59<');
+    const long = json(lines(20_000));
+    expect(draw({ ...long, ...fittingSize(long) })).toMatch(/\+ 199\d\d more/);
   });
 });

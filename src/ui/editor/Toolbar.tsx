@@ -11,6 +11,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { type ReactElement, type ReactNode, useState } from 'react';
+import { hasContents } from '../../domain/model/nodeTypes';
 import type { EditorState, EditorViewModel } from './EditorViewModel';
 import { IconPicker } from './IconPicker';
 import { SHORTCUTS } from './shortcuts';
@@ -29,7 +30,7 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
   const [isPickingIcon, setIsPickingIcon] = useState(false);
   const hasIcon = content.nodes.some(({ id, type }) => type === 'icon' && selection.has(id));
   const [selected, another] = content.nodes.filter(({ id }) => selection.has(id));
-  const editable = !another && selected?.type === 'table' ? selected : null;
+  const editable = !another && selected && hasContents(selected.type) ? selected : null;
   const arrows = content.arrows.filter(({ id }) => selection.has(id));
   const all = (matches: (arrow: (typeof arrows)[number]) => boolean): boolean =>
     arrows.every(matches);

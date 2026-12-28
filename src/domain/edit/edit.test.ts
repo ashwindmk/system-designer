@@ -10,7 +10,7 @@ import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
 import { canConnect, connect, styleArrow } from './arrows';
 import { setAttached } from './boundaries';
 import { copy, paste } from './clipboard';
-import { setIcon, setTable } from './details';
+import { setIcon, setJson, setTable } from './details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
 type Spec = readonly [id: string, type: NodeType, x: number, y: number];
@@ -205,6 +205,32 @@ describe('tables', () => {
     expect(setTable(content, 'a', same, () => ({ width: 900, height: 900 }))).toBe(content);
     expect(setTable(content, 'b', { label, columns: [] }, small)).toBe(content);
     expect(setTable(content, 'missing', { label, columns: [] }, small)).toBe(content);
+  });
+});
+
+describe('json blocks', () => {
+  const content = build(['a', 'json', 0, 0], ['b', 'service', 300, 0]);
+  const small = () => ({ width: 10, height: 10 });
+
+  test('are tidied and grow to fit', () => {
+    const json = { label: ' Order ', text: '{"id":2}' };
+    const node = get(
+      setJson(content, 'a', json, () => ({ width: 10, height: 500 })),
+      'a',
+    );
+    expect(node).toMatchObject({
+      label: 'Order',
+      text: '{\n  "id": 2\n}',
+      width: NODE_TYPE_SPECS.json.size.width,
+      height: 500,
+    });
+  });
+
+  test('return the same object when only the spacing differs, or for other nodes', () => {
+    const same = { label: 'Payload', text: '{"id":1}' };
+    expect(setJson(content, 'a', same, small)).toBe(content);
+    expect(setJson(content, 'b', { label: 'x', text: '' }, small)).toBe(content);
+    expect(setJson(content, 'missing', { label: 'x', text: '' }, small)).toBe(content);
   });
 });
 

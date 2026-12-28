@@ -1,7 +1,7 @@
 import { Handle, type NodeProps, NodeResizer, Position } from '@xyflow/react';
 import { memo, type ReactElement } from 'react';
 import { MAX_NODE_SIZE } from '../../domain/model/diagram';
-import { NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
+import { hasContents, NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
 import { NodeShape } from '../shapes/NodeShape';
 import { AttachButton } from './AttachButton';
 import { useCanvasContext } from './CanvasContext';
@@ -40,7 +40,7 @@ function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
           onChange={(attached) => onSetAttached(id, attached)}
         />
       )}
-      {editing === id && node.type !== 'table' && (
+      {editing === id && !hasContents(node.type) && (
         <div className="shape-label-editor">
           <LabelEditor label={node.label} onFinish={onFinishEditing} onCancel={onCancelEditing} />
         </div>

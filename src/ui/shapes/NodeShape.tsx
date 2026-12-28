@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import type { DiagramNode } from '../../domain/model/diagram';
 import { HEADER_HEIGHT, PADDING } from './contentBlock';
 import { ICON_SET } from './iconSet';
+import { JsonLines } from './JsonShape';
 import { NODE_ICONS } from './nodeIcons';
 import type { Palette } from './palette';
 import { TableRows } from './TableShape';
@@ -64,7 +65,7 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
     );
   }
 
-  if (type === 'table') {
+  if (type === 'table' || type === 'json') {
     const title = cutText(label, width - 2 * PADDING, measure, 'bold');
     return (
       <g>
@@ -92,7 +93,11 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
           stroke={palette.outline}
           strokeWidth={1}
         />
-        <TableRows node={node} palette={palette} measure={measure} />
+        {type === 'table' ? (
+          <TableRows node={node} palette={palette} measure={measure} />
+        ) : (
+          <JsonLines node={node} palette={palette} measure={measure} />
+        )}
       </g>
     );
   }

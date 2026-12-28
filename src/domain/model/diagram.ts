@@ -25,7 +25,7 @@ interface NodeBase extends Rect {
   readonly boundaryId: NodeId | null;
 }
 
-type PlainNode = NodeBase & { readonly type: Exclude<NodeType, 'icon' | 'table'> };
+type PlainNode = NodeBase & { readonly type: Exclude<NodeType, 'icon' | 'table' | 'json'> };
 export type IconNode = NodeBase & { readonly type: 'icon'; readonly icon: IconName };
 
 export const COLUMN_KEYS = ['none', 'primary', 'foreign', 'both'] as const;
@@ -40,7 +40,10 @@ export interface Column {
 
 export type TableNode = NodeBase & { readonly type: 'table'; readonly columns: readonly Column[] };
 
-export type DiagramNode = PlainNode | IconNode | TableNode;
+/** `text` is usually JSON, but may be anything, such as a shortened example. */
+export type JsonNode = NodeBase & { readonly type: 'json'; readonly text: string };
+
+export type DiagramNode = PlainNode | IconNode | TableNode | JsonNode;
 
 export type ArrowLine = 'solid' | 'dashed';
 export type ArrowDirection = 'oneWay' | 'twoWay';
@@ -63,6 +66,7 @@ export const EMPTY_CONTENT: DiagramContent = { nodes: [], arrows: [] };
 
 export const GRID = 10;
 export const MAX_LABEL_LENGTH = 500;
+export const MAX_JSON_LENGTH = 20_000;
 export const MAX_COLUMNS = 200;
 export const MAX_COLUMN_TEXT = 100;
 export const MAX_NODE_SIZE = 10_000;

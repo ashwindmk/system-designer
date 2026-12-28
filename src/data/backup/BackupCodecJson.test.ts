@@ -158,6 +158,11 @@ describe('BackupCodecJson', () => {
     expect(problemIn('icon', { icon: 'toString' })).toMatch(/\.icon$/);
   });
 
+  test('rejects JSON text that is missing or too long', () => {
+    expect(problemIn('json', { text: undefined })).toMatch(/\.text$/);
+    expect(problemIn('json', { text: ' '.repeat(20_001) })).toMatch(/\.text$/);
+  });
+
   test.each([
     ['.columns', null],
     ['.columns', Array.from({ length: 201 }, () => ({ name: 'a', dataType: '', key: 'none' }))],

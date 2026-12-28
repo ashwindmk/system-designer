@@ -3,6 +3,7 @@ import { type CanvasActions, type CanvasHandle, DiagramCanvas } from '../canvas/
 import type { Palette } from '../shapes/palette';
 import type { MeasureText } from '../shapes/text';
 import type { EditorViewModel } from './EditorViewModel';
+import { JsonDialog } from './JsonDialog';
 import { ShapePalette } from './ShapePalette';
 import { useShortcuts } from './shortcuts';
 import { TableDialog } from './TableDialog';
@@ -65,6 +66,13 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
           <p className="empty-hint">Drag a shape here, or click one to add it</p>
         )}
       </main>
+      {edited?.type === 'json' && (
+        <JsonDialog
+          json={edited}
+          onSave={(json) => editor.finishEditingJson(json)}
+          onCancel={() => editor.cancelEditing()}
+        />
+      )}
       {edited?.type === 'table' && (
         <TableDialog
           table={edited}

@@ -2,6 +2,7 @@
 export const FONTS = {
   normal: { family: 'Helvetica, Arial, sans-serif', weight: 400 },
   bold: { family: 'Helvetica, Arial, sans-serif', weight: 700 },
+  mono: { family: 'Menlo, Consolas, monospace', weight: 400 },
 } as const;
 export type Font = keyof typeof FONTS;
 export const FONT_SIZE = 14;

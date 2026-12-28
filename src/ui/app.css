@@ -208,6 +208,7 @@ body {
 }
 
 .field input,
+.field textarea,
 .column-list input,
 .column-list select {
   min-width: 0;
@@ -218,6 +219,22 @@ body {
   color: var(--text);
   font: inherit;
   font-size: 14px;
+}
+
+.field .json-text {
+  font:
+    13px / 18px Menlo,
+    Consolas,
+    monospace;
+  resize: vertical;
+  white-space: pre;
+}
+
+.json-status {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .column-list {
@@ -407,7 +424,8 @@ button {
 
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+.field textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }

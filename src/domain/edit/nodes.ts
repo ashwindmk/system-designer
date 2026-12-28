@@ -33,6 +33,8 @@ function createNode(id: NodeId, type: NodeType, at: Point): DiagramNode {
       return { ...base, type, icon: 'user' };
     case 'table':
       return { ...base, type, columns: [{ name: 'id', dataType: 'uuid', key: 'primary' }] };
+    case 'json':
+      return { ...base, type, text: '{\n  "id": 1\n}' };
     default:
       return { ...base, type };
   }

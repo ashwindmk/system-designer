@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { type KeyboardEvent, type ReactElement, useEffect, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useRef, useState } from 'react';
 import type { TableContents } from '../../domain/edit/details';
 import {
   COLUMN_KEYS,
@@ -61,99 +61,89 @@ export function TableDialog({ table, onSave, onCancel }: TableDialogProps): Reac
     setNewRow(id);
   };
 
-  const handleKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      save();
-    }
-  };
-
   return (
-    <Modal title="Edit table" onClose={onCancel} onPressOutside={save}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: catches a shortcut from the fields inside */}
-      <div onKeyDown={handleKeyDown}>
-        <label className="field">
-          Table name
-          <input
-            ref={nameInput}
-            value={label}
-            maxLength={MAX_LABEL_LENGTH}
-            onChange={(event) => setLabel(event.target.value)}
-          />
-        </label>
-        <ul className="column-list" aria-label="Columns">
-          {rows.map(({ id, name, dataType, key }, index) => {
-            const title = name || `column ${index + 1}`;
-            return (
-              <li key={id}>
-                <input
-                  ref={id === newRow ? newRowInput : undefined}
-                  aria-label={`Name of column ${index + 1}`}
-                  placeholder="Name"
-                  value={name}
-                  maxLength={MAX_COLUMN_TEXT}
-                  onChange={(event) => update(id, { name: event.target.value })}
-                />
-                <input
-                  aria-label={`Type of ${title}`}
-                  placeholder="Type"
-                  value={dataType}
-                  maxLength={MAX_COLUMN_TEXT}
-                  onChange={(event) => update(id, { dataType: event.target.value })}
-                />
-                <select
-                  aria-label={`Key of ${title}`}
-                  value={key}
-                  onChange={(event) => {
-                    const next = COLUMN_KEYS.find((option) => option === event.target.value);
-                    if (next) update(id, { key: next });
-                  }}
-                >
-                  {COLUMN_KEYS.map((option) => (
-                    <option key={option} value={option}>
-                      {KEY_LABELS[option]}
-                    </option>
-                  ))}
-                </select>
-                <ToolButton
-                  icon={ArrowUp}
-                  label={`Move ${title} up`}
-                  disabled={index === 0}
-                  onClick={() => move(index, -1)}
-                />
-                <ToolButton
-                  icon={ArrowDown}
-                  label={`Move ${title} down`}
-                  disabled={index === rows.length - 1}
-                  onClick={() => move(index, 1)}
-                />
-                <ToolButton
-                  icon={Trash2}
-                  label={`Remove ${title}`}
-                  onClick={() => setRows(rows.filter((row) => row.id !== id))}
-                />
-              </li>
-            );
-          })}
-        </ul>
-        <div className="modal-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={rows.length >= MAX_COLUMNS}
-            onClick={add}
-          >
-            <Plus size={16} aria-hidden="true" />
-            Add column
-          </button>
-          <div className="toolbar-spacer" />
-          <button type="button" className="button" onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="button primary" onClick={save}>
-            Save
-          </button>
-        </div>
+    <Modal title="Edit table" onClose={onCancel} onSave={save}>
+      <label className="field">
+        Table name
+        <input
+          ref={nameInput}
+          value={label}
+          maxLength={MAX_LABEL_LENGTH}
+          onChange={(event) => setLabel(event.target.value)}
+        />
+      </label>
+      <ul className="column-list" aria-label="Columns">
+        {rows.map(({ id, name, dataType, key }, index) => {
+          const title = name || `column ${index + 1}`;
+          return (
+            <li key={id}>
+              <input
+                ref={id === newRow ? newRowInput : undefined}
+                aria-label={`Name of column ${index + 1}`}
+                placeholder="Name"
+                value={name}
+                maxLength={MAX_COLUMN_TEXT}
+                onChange={(event) => update(id, { name: event.target.value })}
+              />
+              <input
+                aria-label={`Type of ${title}`}
+                placeholder="Type"
+                value={dataType}
+                maxLength={MAX_COLUMN_TEXT}
+                onChange={(event) => update(id, { dataType: event.target.value })}
+              />
+              <select
+                aria-label={`Key of ${title}`}
+                value={key}
+                onChange={(event) => {
+                  const next = COLUMN_KEYS.find((option) => option === event.target.value);
+                  if (next) update(id, { key: next });
+                }}
+              >
+                {COLUMN_KEYS.map((option) => (
+                  <option key={option} value={option}>
+                    {KEY_LABELS[option]}
+                  </option>
+                ))}
+              </select>
+              <ToolButton
+                icon={ArrowUp}
+                label={`Move ${title} up`}
+                disabled={index === 0}
+                onClick={() => move(index, -1)}
+              />
+              <ToolButton
+                icon={ArrowDown}
+                label={`Move ${title} down`}
+                disabled={index === rows.length - 1}
+                onClick={() => move(index, 1)}
+              />
+              <ToolButton
+                icon={Trash2}
+                label={`Remove ${title}`}
+                onClick={() => setRows(rows.filter((row) => row.id !== id))}
+              />
+            </li>
+          );
+        })}
+      </ul>
+      <div className="modal-actions">
+        <button
+          type="button"
+          className="button"
+          disabled={rows.length >= MAX_COLUMNS}
+          onClick={add}
+        >
+          <Plus size={16} aria-hidden="true" />
+          Add column
+        </button>
+        <div className="toolbar-spacer" />
+        <button type="button" className="button" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="button" className="button primary" onClick={save}>
+          Save
+        </button>
       </div>
     </Modal>
   );

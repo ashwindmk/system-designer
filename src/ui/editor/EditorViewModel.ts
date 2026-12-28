@@ -1,7 +1,14 @@
 import { connect, styleArrow } from '../../domain/edit/arrows';
 import { setAttached } from '../../domain/edit/boundaries';
 import { copy, paste } from '../../domain/edit/clipboard';
-import { type FittingSize, setIcon, setTable, type TableContents } from '../../domain/edit/details';
+import {
+  type FittingSize,
+  type JsonContents,
+  setIcon,
+  setJson,
+  setTable,
+  type TableContents,
+} from '../../domain/edit/details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from '../../domain/edit/nodes';
 import { type History, record, redo, startHistory, undo } from '../../domain/history/history';
 import {
@@ -132,17 +139,15 @@ export class EditorViewModel extends Observable<EditorState> {
   }
 
   finishEditing(label: string): void {
-    const { editing } = this.getSnapshot();
-    if (editing === null) return;
-    this.setState({ editing: null });
-    this.apply(setLabel(this.content, editing, label));
+    this.finish((content, id) => setLabel(content, id, label));
   }
 
   finishEditingTable(table: TableContents): void {
-    const { editing } = this.getSnapshot();
-    if (editing === null) return;
-    this.setState({ editing: null });
-    this.apply(setTable(this.content, editing, table, this.fittingSize));
+    this.finish((content, id) => setTable(content, id, table, this.fittingSize));
+  }
+
+  finishEditingJson(json: JsonContents): void {
+    this.finish((content, id) => setJson(content, id, json, this.fittingSize));
   }
 
   cancelEditing(): void {
@@ -191,6 +196,13 @@ export class EditorViewModel extends Observable<EditorState> {
 
   private get content(): DiagramContent {
     return this.history.present;
+  }
+
+  private finish(edit: (content: DiagramContent, id: string) => DiagramContent): void {
+    const { editing } = this.getSnapshot();
+    if (editing === null) return;
+    this.setState({ editing: null });
+    this.apply(edit(this.content, editing));
   }
 
   private insertCopy(clip: DiagramContent): DiagramContent | null {

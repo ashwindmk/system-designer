@@ -9,11 +9,15 @@ export const NODE_TYPES = [
   'externalSystem',
   'icon',
   'table',
+  'json',
   'text',
   'boundary',
 ] as const;
 
 export type NodeType = (typeof NODE_TYPES)[number];
+
+/** Whether a type holds more than a label, which is edited in a dialog. */
+export const hasContents = (type: NodeType): boolean => type === 'table' || type === 'json';
 
 export interface Size {
   readonly width: number;
@@ -54,6 +58,12 @@ export const NODE_TYPE_SPECS: Readonly<Record<NodeType, NodeTypeSpec>> = {
     label: 'Table',
     initialLabel: 'table_name',
     size: { width: 240, height: 60 },
+    minSize: { width: 120, height: 60 },
+  },
+  json: {
+    label: 'JSON',
+    initialLabel: 'Payload',
+    size: { width: 240, height: 100 },
     minSize: { width: 120, height: 60 },
   },
   text: {

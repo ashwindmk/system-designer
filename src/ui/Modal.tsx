@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import {
+  type KeyboardEvent,
   type PointerEvent,
   type ReactElement,
   type ReactNode,
@@ -11,14 +12,14 @@ import {
 interface ModalProps {
   readonly title: string;
   readonly onClose: () => void;
-  /** Pressing outside the dialog, which does nothing unless this is given. */
-  readonly onPressOutside?: () => void;
+  /** Called by pressing outside the dialog or Ctrl/Cmd+Enter, which otherwise do nothing. */
+  readonly onSave?: () => void;
   readonly children: ReactNode;
 }
 
 /** A native modal dialog: it traps focus, closes on Escape and returns focus afterwards. */
 export function Modal(props: ModalProps): ReactElement {
-  const { title, onClose, onPressOutside, children } = props;
+  const { title, onClose, onSave, children } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -33,7 +34,13 @@ export function Modal(props: ModalProps): ReactElement {
     // The area around a dialog counts as the dialog itself.
     const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
     const { clientX: x, clientY: y } = event;
-    if (x < left || x > right || y < top || y > bottom) onPressOutside?.();
+    if (x < left || x > right || y < top || y > bottom) onSave?.();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent): void => {
+    if (!onSave || event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
+    event.preventDefault();
+    onSave();
   };
 
   return (
@@ -46,6 +53,7 @@ export function Modal(props: ModalProps): ReactElement {
         onClose();
       }}
       onPointerDown={handlePointerDown}
+      onKeyDown={handleKeyDown}
     >
       <header>
         <h2 id={titleId}>{title}</h2>

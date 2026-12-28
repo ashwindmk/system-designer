@@ -33,6 +33,7 @@ test.describe('shapes', () => {
       'External System',
       'Icon',
       'Table',
+      'JSON',
       'Text',
       'Boundary',
     ]);
@@ -396,6 +397,57 @@ test.describe('tables', () => {
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(node(page, 'Table: users')).toBeVisible();
     await expect(tool(page, 'Edit contents')).toBeFocused();
+  });
+});
+
+test.describe('JSON blocks', () => {
+  const dialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Edit JSON' });
+  const lines = (page: Page, name: string): Locator => node(page, `JSON: ${name}`).locator('tspan');
+
+  test('valid JSON is tidied and the block grows, in one undoable step', async ({ page }) => {
+    await dropShape(page, 'JSON', { x: 0, y: 0 });
+    const before = await box(node(page, 'JSON: Payload'));
+    await node(page, 'JSON: Payload').dblclick();
+    await dialog(page).getByLabel('Title').fill('Order');
+    await dialog(page)
+      .getByRole('textbox', { name: 'JSON' })
+      .fill('{"id":12345678901234567890,"items":[1,2,3],"paid":true}');
+    await dialog(page).getByRole('button', { name: 'Save' }).click();
+    await expect(lines(page, 'Order')).toHaveCount(10);
+    await expect(lines(page, 'Order').nth(2)).toContainText('12345678901234567890');
+    expect((await box(node(page, 'JSON: Order'))).height).toBeGreaterThan(before.height);
+    await tool(page, 'Undo').click();
+    expect((await box(node(page, 'JSON: Payload'))).height).toBeCloseTo(before.height, 0);
+  });
+
+  test('invalid JSON is explained and kept as typed', async ({ page }) => {
+    await dropShape(page, 'JSON', { x: 0, y: 0 });
+    await tool(page, 'Edit contents').click();
+    const field = dialog(page).getByRole('textbox', { name: 'JSON' });
+    await field.fill('{ "id": 1, ... }');
+    await expect(dialog(page).getByText('Not valid JSON, kept as typed')).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(lines(page, 'Payload').nth(1)).toHaveText('{ "id": 1, ... }');
+  });
+
+  test('Enter and Tab type, Shift+Tab leaves the field and Escape cancels', async ({
+    page,
+    browserName,
+  }) => {
+    await dropShape(page, 'JSON', { x: 0, y: 0 });
+    await tool(page, 'Edit contents').click();
+    const field = dialog(page).getByRole('textbox', { name: 'JSON' });
+    await field.fill('');
+    await page.keyboard.type('[');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('1');
+    await expect(field).toHaveValue('[\n  1');
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+    await expect(dialog(page).getByLabel('Title')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(lines(page, 'Payload').nth(2)).toContainText('"id": 1');
   });
 });
 
