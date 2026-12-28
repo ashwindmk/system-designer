@@ -1,0 +1,109 @@
+import { describe, expect, test } from 'vitest';
+import { connect } from '../../domain/edit/arrows';
+import { addNode, moveNodes } from '../../domain/edit/nodes';
+import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
+import { NODE_TYPES } from '../../domain/model/nodeTypes';
+import { BackupCodecJson } from './BackupCodecJson';
+
+const codec = new BackupCodecJson();
+
+const allTypes = NODE_TYPES.reduce<DiagramContent>(
+  (content, type, index) => addNode(content, { id: type, type, at: { x: index * 60, y: 0 } }),
+  EMPTY_CONTENT,
+);
+const content = connect(allTypes, { id: 'arrow', source: 'service', target: 'database' });
+
+type Json = Record<string, unknown>;
+
+/** A valid file with one change applied to its parsed form. */
+function decodeWith(change: (file: Json, nodes: Json[], arrows: Json[]) => void) {
+  const file = JSON.parse(codec.encode({ name: 'Checkout', content }));
+  change(file, file.content.nodes, file.content.arrows);
+  return codec.decode(JSON.stringify(file));
+}
+
+describe('BackupCodecJson', () => {
+  test('a saved file opens as an identical diagram', () => {
+    const backup = { name: 'Zahlung 支付 “A”', content };
+    expect(codec.decode(codec.encode(backup))).toEqual({ ok: true, value: backup });
+  });
+
+  test('accepts an arrow to a boundary that now contains its other end', () => {
+    const apart = [
+      { id: 'vpc', type: 'boundary', at: { x: 0, y: 0 } } as const,
+      { id: 'api', type: 'service', at: { x: 900, y: 0 } } as const,
+    ].reduce<DiagramContent>(addNode, EMPTY_CONTENT);
+    const joined = connect(apart, { id: 'arrow', source: 'api', target: 'vpc' });
+    const inside = moveNodes(joined, new Set(['api']), { x: -900, y: 0 });
+    expect(inside.nodes[1]?.boundaryId).toBe('vpc');
+    const backup = { name: 'Moved in', content: inside };
+    expect(codec.decode(codec.encode(backup))).toEqual({ ok: true, value: backup });
+  });
+
+  test('drops unknown fields', () => {
+    const result = decodeWith((_file, nodes) => Object.assign(nodes[0] ?? {}, { extra: 1 }));
+    expect(result).toEqual({ ok: true, value: { name: 'Checkout', content } });
+  });
+
+  test('rejects text that is not JSON', () => {
+    expect(codec.decode('{')).toEqual({ ok: false, error: { kind: 'notJson' } });
+  });
+
+  test('rejects a file from a newer version', () => {
+    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 2 }));
+    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 2 } });
+  });
+
+  test.each(['null', '[]', '"text"', '3'])('rejects %s as a file', (source) => {
+    expect(codec.decode(source)).toEqual({ ok: false, error: { kind: 'invalid', path: 'file' } });
+  });
+
+  test.each<[string, Json]>([
+    ['app', { app: 'other' }],
+    ['schemaVersion', { schemaVersion: 'one' }],
+    ['name', { name: 5 }],
+    ['content', { content: null }],
+    ['nodes', { content: { nodes: {}, arrows: [] } }],
+    ['nodes', { content: { nodes: Array(5001).fill({}), arrows: [] } }],
+    ['arrows', { content: { nodes: [], arrows: null } }],
+  ])('rejects a wrong %s', (path, change) => {
+    const result = decodeWith((file) => Object.assign(file, change));
+    expect(result).toEqual({ ok: false, error: { kind: 'invalid', path } });
+  });
+
+  // nodes[1] is the service.
+  test.each<[string, Json]>([
+    ['id', { id: '' }],
+    ['id', { id: 'client' }],
+    ['type', { type: 'spaceship' }],
+    ['label', { label: 'x'.repeat(501) }],
+    ['x', { x: null }],
+    ['y', { y: 1_000_001 }],
+    ['width', { width: 1 }],
+    ['height', { height: 10_001 }],
+    ['boundaryId', { boundaryId: 'missing' }],
+    ['boundaryId', { boundaryId: 'database' }],
+  ])('rejects a node with a wrong %s: %j', (field, change) => {
+    const result = decodeWith((_file, nodes) => Object.assign(nodes[1] ?? {}, change));
+    expect(result).toEqual({ ok: false, error: { kind: 'invalid', path: `nodes[1].${field}` } });
+  });
+
+  test.each<[string, Json]>([
+    ['.line', { line: 'dotted' }],
+    ['.direction', { direction: 'none' }],
+    ['.id', { id: 'service' }],
+    ['', { target: 'missing' }],
+    ['', { target: 'service' }],
+    ['', { target: 'text' }],
+  ])('rejects an arrow wrong at "%s": %j', (field, change) => {
+    const result = decodeWith((_file, _nodes, arrows) => Object.assign(arrows[0] ?? {}, change));
+    expect(result).toEqual({ ok: false, error: { kind: 'invalid', path: `arrows[0]${field}` } });
+  });
+
+  test('rejects two arrows with the same ends', () => {
+    const result = decodeWith((_file, _nodes, arrows) => {
+      arrows.push({ ...arrows[0], id: 'second' });
+    });
+    expect(result).toEqual({ ok: false, error: { kind: 'invalid', path: 'arrows[1]' } });
+  });
+});

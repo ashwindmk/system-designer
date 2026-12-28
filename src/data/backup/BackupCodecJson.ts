@@ -1,0 +1,169 @@
+import {
+  type Arrow,
+  type DiagramContent,
+  type DiagramNode,
+  MAX_LABEL_LENGTH,
+  MAX_NODE_SIZE,
+} from '../../domain/model/diagram';
+import { NODE_TYPE_SPECS, NODE_TYPES } from '../../domain/model/nodeTypes';
+import { err, ok, type Result } from '../../domain/model/result';
+import type { Backup, BackupCodec, BackupError } from '../../domain/ports/BackupCodec';
+
+const APP = 'system-designer';
+const SCHEMA_VERSION = 1;
+const MAX_NAME_LENGTH = 200;
+const MAX_ID_LENGTH = 100;
+const MAX_POSITION = 1_000_000;
+const MAX_NODES = 5_000;
+const MAX_ARROWS = 10_000;
+
+type Fields = Readonly<Record<string, unknown>>;
+
+/** Thrown and caught only inside this file, to leave nested parsing at the first wrong value. */
+class InvalidValue extends Error {
+  constructor(readonly path: string) {
+    super(`Invalid value at ${path}`);
+  }
+}
+
+function check(condition: boolean, path: string): asserts condition {
+  if (!condition) throw new InvalidValue(path);
+}
+
+const isFields = (value: unknown): value is Fields =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function fields(value: unknown, path: string): Fields {
+  check(isFields(value), path);
+  return value;
+}
+
+function list(value: unknown, max: number, path: string): readonly unknown[] {
+  check(Array.isArray(value) && value.length <= max, path);
+  return value;
+}
+
+function text(value: unknown, max: number, path: string): string {
+  check(typeof value === 'string' && value.length <= max, path);
+  return value;
+}
+
+function id(value: unknown, path: string): string {
+  const result = text(value, MAX_ID_LENGTH, path);
+  check(result !== '', path);
+  return result;
+}
+
+function number(value: unknown, min: number, max: number, path: string): number {
+  check(typeof value === 'number' && value >= min && value <= max, path);
+  return value;
+}
+
+function oneOf<T extends string>(value: unknown, options: readonly T[], path: string): T {
+  const match = options.find((option) => option === value);
+  check(match !== undefined, path);
+  return match;
+}
+
+function parseNode(value: unknown, path: string): DiagramNode {
+  const node = fields(value, path);
+  const type = oneOf(node.type, NODE_TYPES, `${path}.type`);
+  const { minSize } = NODE_TYPE_SPECS[type];
+  return {
+    id: id(node.id, `${path}.id`),
+    type,
+    label: text(node.label, MAX_LABEL_LENGTH, `${path}.label`),
+    x: number(node.x, -MAX_POSITION, MAX_POSITION, `${path}.x`),
+    y: number(node.y, -MAX_POSITION, MAX_POSITION, `${path}.y`),
+    width: number(node.width, minSize.width, MAX_NODE_SIZE, `${path}.width`),
+    height: number(node.height, minSize.height, MAX_NODE_SIZE, `${path}.height`),
+    boundaryId: node.boundaryId === null ? null : id(node.boundaryId, `${path}.boundaryId`),
+  };
+}
+
+function parseArrow(value: unknown, path: string): Arrow {
+  const arrow = fields(value, path);
+  return {
+    id: id(arrow.id, `${path}.id`),
+    source: id(arrow.source, `${path}.source`),
+    target: id(arrow.target, `${path}.target`),
+    label: text(arrow.label, MAX_LABEL_LENGTH, `${path}.label`),
+    line: oneOf(arrow.line, ['solid', 'dashed'], `${path}.line`),
+    direction: oneOf(arrow.direction, ['oneWay', 'twoWay'], `${path}.direction`),
+  };
+}
+
+function parseContent(value: unknown): DiagramContent {
+  const content = fields(value, 'content');
+  const nodes = list(content.nodes, MAX_NODES, 'nodes').map((node, index) =>
+    parseNode(node, `nodes[${index}]`),
+  );
+  const arrows = list(content.arrows, MAX_ARROWS, 'arrows').map((arrow, index) =>
+    parseArrow(arrow, `arrows[${index}]`),
+  );
+  checkReferences(nodes, arrows);
+  return { nodes, arrows };
+}
+
+function checkReferences(nodes: readonly DiagramNode[], arrows: readonly Arrow[]): void {
+  const seen = new Set<string>();
+  const checkUnique = (value: string, path: string): void => {
+    check(!seen.has(value), path);
+    seen.add(value);
+  };
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+
+  nodes.forEach((node, index) => {
+    checkUnique(node.id, `nodes[${index}].id`);
+    if (node.boundaryId === null) return;
+    const valid = node.type !== 'boundary' && byId.get(node.boundaryId)?.type === 'boundary';
+    check(valid, `nodes[${index}].boundaryId`);
+  });
+
+  const pairs = new Set<string>();
+  arrows.forEach((arrow, index) => {
+    const path = `arrows[${index}]`;
+    checkUnique(arrow.id, `${path}.id`);
+    const joinable = [arrow.source, arrow.target].every((end) => {
+      const node = byId.get(end);
+      return node !== undefined && node.type !== 'text';
+    });
+    check(joinable && arrow.source !== arrow.target, path);
+    const pair = JSON.stringify([arrow.source, arrow.target]);
+    check(!pairs.has(pair), path);
+    pairs.add(pair);
+  });
+}
+
+function parseBackup(value: unknown): Result<Backup, BackupError> {
+  const file = fields(value, 'file');
+  check(file.app === APP, 'app');
+  const version = number(file.schemaVersion, 1, Number.MAX_SAFE_INTEGER, 'schemaVersion');
+  if (version > SCHEMA_VERSION) return err({ kind: 'newerVersion', version });
+  return ok({
+    name: text(file.name, Number.MAX_SAFE_INTEGER, 'name').slice(0, MAX_NAME_LENGTH),
+    content: parseContent(file.content),
+  });
+}
+
+/** Reads and writes backup files. A file is untrusted, so everything in it is checked. */
+export class BackupCodecJson implements BackupCodec {
+  encode({ name, content }: Backup): string {
+    return JSON.stringify({ app: APP, schemaVersion: SCHEMA_VERSION, name, content }, null, 2);
+  }
+
+  decode(source: string): Result<Backup, BackupError> {
+    let value: unknown;
+    try {
+      value = JSON.parse(source);
+    } catch {
+      return err({ kind: 'notJson' });
+    }
+    try {
+      return parseBackup(value);
+    } catch (error) {
+      if (error instanceof InvalidValue) return err({ kind: 'invalid', path: error.path });
+      throw error;
+    }
+  }
+}
