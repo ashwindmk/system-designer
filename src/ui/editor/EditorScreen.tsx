@@ -5,6 +5,7 @@ import type { MeasureText } from '../shapes/text';
 import type { EditorViewModel } from './EditorViewModel';
 import { ShapePalette } from './ShapePalette';
 import { useShortcuts } from './shortcuts';
+import { TableDialog } from './TableDialog';
 import { Toolbar } from './Toolbar';
 
 interface EditorScreenProps {
@@ -39,6 +40,8 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
     [editor],
   );
 
+  const edited = state.content.nodes.find(({ id }) => id === state.editing);
+
   return (
     <div className="editor">
       <Toolbar editor={editor} state={state} start={toolbarStart} end={toolbarEnd} />
@@ -62,6 +65,13 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
           <p className="empty-hint">Drag a shape here, or click one to add it</p>
         )}
       </main>
+      {edited?.type === 'table' && (
+        <TableDialog
+          table={edited}
+          onSave={(table) => editor.finishEditingTable(table)}
+          onCancel={() => editor.cancelEditing()}
+        />
+      )}
     </div>
   );
 }

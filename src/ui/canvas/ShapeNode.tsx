@@ -40,7 +40,7 @@ function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
           onChange={(attached) => onSetAttached(id, attached)}
         />
       )}
-      {editing === id && (
+      {editing === id && node.type !== 'table' && (
         <div className="shape-label-editor">
           <LabelEditor label={node.label} onFinish={onFinishEditing} onCancel={onCancelEditing} />
         </div>

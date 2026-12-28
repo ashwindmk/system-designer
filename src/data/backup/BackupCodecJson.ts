@@ -1,7 +1,11 @@
 import {
   type Arrow,
+  COLUMN_KEYS,
+  type Column,
   type DiagramContent,
   type DiagramNode,
+  MAX_COLUMN_TEXT,
+  MAX_COLUMNS,
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
 } from '../../domain/model/diagram';
@@ -66,6 +70,15 @@ function oneOf<T extends string>(value: unknown, options: readonly T[], path: st
   return match;
 }
 
+function parseColumn(value: unknown, path: string): Column {
+  const column = fields(value, path);
+  return {
+    name: text(column.name, MAX_COLUMN_TEXT, `${path}.name`),
+    dataType: text(column.dataType, MAX_COLUMN_TEXT, `${path}.dataType`),
+    key: oneOf(column.key, COLUMN_KEYS, `${path}.key`),
+  };
+}
+
 function parseNode(value: unknown, version: number, path: string): DiagramNode {
   const original = fields(value, path);
   const node = version === 1 ? upgradeNodeFromV1(original) : original;
@@ -86,6 +99,14 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
   switch (type) {
     case 'icon':
       return { ...base, type, icon: oneOf(node.icon, ICON_NAMES, `${path}.icon`) };
+    case 'table': {
+      const columns = list(node.columns, MAX_COLUMNS, `${path}.columns`);
+      return {
+        ...base,
+        type,
+        columns: columns.map((column, index) => parseColumn(column, `${path}.columns[${index}]`)),
+      };
+    }
     default:
       return { ...base, type };
   }

@@ -5,6 +5,7 @@ export interface Palette {
   readonly surface: string;
   readonly outline: string;
   readonly text: string;
+  readonly mutedText: string;
   readonly arrow: string;
   readonly boundaryFill: string;
   readonly boundaryOutline: string;
@@ -16,6 +17,7 @@ export const LIGHT_PALETTE: Palette = {
   surface: '#ffffff',
   outline: '#94a3b8',
   text: '#0f172a',
+  mutedText: '#475569',
   arrow: '#475569',
   boundaryFill: '#f8fafc',
   boundaryOutline: '#94a3b8',
@@ -29,6 +31,7 @@ export const LIGHT_PALETTE: Palette = {
     objectStorage: '#0f766e',
     externalSystem: '#475569',
     icon: '#334155',
+    table: '#047857',
     text: '#475569',
     boundary: '#475569',
   },
@@ -39,6 +42,7 @@ export const DARK_PALETTE: Palette = {
   surface: '#1e293b',
   outline: '#64748b',
   text: '#f1f5f9',
+  mutedText: '#cbd5e1',
   arrow: '#cbd5e1',
   boundaryFill: '#131d33',
   boundaryOutline: '#64748b',
@@ -52,6 +56,7 @@ export const DARK_PALETTE: Palette = {
     objectStorage: '#5eead4',
     externalSystem: '#cbd5e1',
     icon: '#e2e8f0',
+    table: '#6ee7b7',
     text: '#cbd5e1',
     boundary: '#cbd5e1',
   },

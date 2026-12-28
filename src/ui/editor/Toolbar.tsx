@@ -4,6 +4,7 @@ import {
   Copy,
   Ellipsis,
   Minus,
+  Pencil,
   Redo2,
   Shapes,
   Trash2,
@@ -27,6 +28,8 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
   const { content, selection, canUndo, canRedo } = state;
   const [isPickingIcon, setIsPickingIcon] = useState(false);
   const hasIcon = content.nodes.some(({ id, type }) => type === 'icon' && selection.has(id));
+  const [selected, another] = content.nodes.filter(({ id }) => selection.has(id));
+  const editable = !another && selected?.type === 'table' ? selected : null;
   const arrows = content.arrows.filter(({ id }) => selection.has(id));
   const all = (matches: (arrow: (typeof arrows)[number]) => boolean): boolean =>
     arrows.every(matches);
@@ -70,6 +73,15 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
         {hasIcon && (
           <div className="toolbar-group">
             <ToolButton icon={Shapes} label="Change icon" onClick={() => setIsPickingIcon(true)} />
+          </div>
+        )}
+        {editable && (
+          <div className="toolbar-group">
+            <ToolButton
+              icon={Pencil}
+              label="Edit contents"
+              onClick={() => editor.startEditing(editable.id)}
+            />
           </div>
         )}
         {arrows.length > 0 && (

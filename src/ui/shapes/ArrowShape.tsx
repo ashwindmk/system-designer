@@ -37,7 +37,7 @@ const wrapLabel = (label: string, measure: MeasureText): WrappedText =>
   wrapText(label, LABEL_MAX_WIDTH, LABEL_MAX_LINES, measure);
 
 function labelRect(lines: readonly string[], at: Point, measure: MeasureText): Rect {
-  const width = Math.max(0, ...lines.map(measure)) + 8;
+  const width = Math.max(0, ...lines.map((line) => measure(line))) + 8;
   const height = lines.length * LINE_HEIGHT + 2;
   return { x: at.x - width / 2, y: at.y - height / 2, width, height };
 }

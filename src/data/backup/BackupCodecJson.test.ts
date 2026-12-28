@@ -158,6 +158,17 @@ describe('BackupCodecJson', () => {
     expect(problemIn('icon', { icon: 'toString' })).toMatch(/\.icon$/);
   });
 
+  test.each([
+    ['.columns', null],
+    ['.columns', Array.from({ length: 201 }, () => ({ name: 'a', dataType: '', key: 'none' }))],
+    ['.columns[0]', ['id']],
+    ['.columns[0].name', [{ dataType: '', key: 'none' }]],
+    ['.columns[0].dataType', [{ name: 'a', dataType: 'x'.repeat(101), key: 'none' }]],
+    ['.columns[0].key', [{ name: 'a', dataType: '', key: 'unique' }]],
+  ])('rejects a table wrong at %s', (path, columns) => {
+    expect(problemIn('table', { columns })?.endsWith(path)).toBe(true);
+  });
+
   test('rejects two arrows with the same ends', () => {
     const result = decodeWith((_file, _nodes, arrows) => {
       arrows.push({ ...arrows[0], id: 'second' });

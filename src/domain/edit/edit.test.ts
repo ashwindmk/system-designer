@@ -10,7 +10,7 @@ import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
 import { canConnect, connect, styleArrow } from './arrows';
 import { setAttached } from './boundaries';
 import { copy, paste } from './clipboard';
-import { setIcon } from './details';
+import { setIcon, setTable } from './details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
 type Spec = readonly [id: string, type: NodeType, x: number, y: number];
@@ -171,6 +171,40 @@ describe('icons', () => {
     expect(setIcon(content, 'a', 'user')).toBe(content);
     expect(setIcon(content, 'b', 'lock')).toBe(content);
     expect(setIcon(content, 'missing', 'lock')).toBe(content);
+  });
+});
+
+describe('tables', () => {
+  const content = build(['a', 'table', 0, 0], ['b', 'service', 300, 0]);
+  const small = () => ({ width: 10, height: 10 });
+  const column = (name: string, dataType = 'text') => ({ name, dataType, key: 'none' as const });
+
+  test('drop unnamed columns, trim text and keep the order', () => {
+    const columns = [column(' b '), column('  '), column('a', ' int ')];
+    const node = get(setTable(content, 'a', { label: ' orders ', columns }, small), 'a');
+    expect(node).toMatchObject({
+      label: 'orders',
+      columns: [column('b'), column('a', 'int')],
+    });
+  });
+
+  test('grow to fit but never shrink', () => {
+    const table = { label: 'orders', columns: [] };
+    const { width, height } = get(content, 'a');
+    expect(get(setTable(content, 'a', table, small), 'a')).toMatchObject({ width, height });
+    const grown = setTable(content, 'a', table, () => ({ width: 500, height: 10 }));
+    expect(get(grown, 'a')).toMatchObject({ width: 500, height });
+  });
+
+  test('return the same object when unchanged, unknown or not a table', () => {
+    const { label } = NODE_TYPE_SPECS.table;
+    const same = {
+      label: 'table_name',
+      columns: [{ name: 'id', dataType: 'uuid', key: 'primary' as const }],
+    };
+    expect(setTable(content, 'a', same, () => ({ width: 900, height: 900 }))).toBe(content);
+    expect(setTable(content, 'b', { label, columns: [] }, small)).toBe(content);
+    expect(setTable(content, 'missing', { label, columns: [] }, small)).toBe(content);
   });
 });
 

@@ -1,7 +1,7 @@
 import { connect, styleArrow } from '../../domain/edit/arrows';
 import { setAttached } from '../../domain/edit/boundaries';
 import { copy, paste } from '../../domain/edit/clipboard';
-import { setIcon } from '../../domain/edit/details';
+import { type FittingSize, setIcon, setTable, type TableContents } from '../../domain/edit/details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from '../../domain/edit/nodes';
 import { type History, record, redo, startHistory, undo } from '../../domain/history/history';
 import {
@@ -21,7 +21,7 @@ import { Observable } from '../Observable';
 export interface EditorState {
   readonly content: DiagramContent;
   readonly selection: ReadonlySet<NodeId | ArrowId>;
-  /** Node or arrow whose label is being edited. */
+  /** Node or arrow whose label or contents are being edited. */
   readonly editing: NodeId | ArrowId | null;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
@@ -41,7 +41,10 @@ export class EditorViewModel extends Observable<EditorState> {
   private clipboard: DiagramContent = EMPTY_CONTENT;
   private readonly contentListeners = new Set<() => void>();
 
-  constructor(private readonly newId: () => string) {
+  constructor(
+    private readonly newId: () => string,
+    private readonly fittingSize: FittingSize,
+  ) {
     super({
       content: EMPTY_CONTENT,
       selection: NOTHING,
@@ -133,6 +136,13 @@ export class EditorViewModel extends Observable<EditorState> {
     if (editing === null) return;
     this.setState({ editing: null });
     this.apply(setLabel(this.content, editing, label));
+  }
+
+  finishEditingTable(table: TableContents): void {
+    const { editing } = this.getSnapshot();
+    if (editing === null) return;
+    this.setState({ editing: null });
+    this.apply(setTable(this.content, editing, table, this.fittingSize));
   }
 
   cancelEditing(): void {

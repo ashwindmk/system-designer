@@ -6,6 +6,7 @@ import { DocumentSession } from '../ui/editor/DocumentSession';
 import { EditorViewModel } from '../ui/editor/EditorViewModel';
 import { ExportViewModel } from '../ui/export/ExportViewModel';
 import { LibraryViewModel } from '../ui/library/LibraryViewModel';
+import { createFittingSize } from '../ui/shapes/fittingSize';
 import { createBrowserMeasure, type MeasureText } from '../ui/shapes/text';
 import { ThemeViewModel } from '../ui/theme/ThemeViewModel';
 
@@ -26,10 +27,10 @@ export function createContainer(): Container {
     newId,
     Date.now,
   );
-  const editor = new EditorViewModel(newId);
+  const measure = createBrowserMeasure();
+  const editor = new EditorViewModel(newId, createFittingSize(measure));
   const session = new DocumentSession(editor, repository, settings);
   const library = new LibraryViewModel(session, repository, settings, new BackupCodecJson());
-  const measure = createBrowserMeasure();
   const exporter = new ExportViewModel(session, new ImageEncoderBrowser(), measure);
   const theme = new ThemeViewModel(settings, matchMedia('(prefers-color-scheme: dark)'));
   return { editor, session, library, exporter, theme, measure };

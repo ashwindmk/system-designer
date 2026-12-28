@@ -9,6 +9,7 @@ import {
   Server,
   Shapes,
   SquareDashed,
+  Table2,
   Type,
   Zap,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ export const NODE_ICONS: Readonly<Record<NodeType, LucideIcon>> = {
   objectStorage: Archive,
   externalSystem: Globe,
   icon: Shapes,
+  table: Table2,
   text: Type,
   boundary: SquareDashed,
 };

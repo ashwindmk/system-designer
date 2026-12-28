@@ -10,6 +10,7 @@ Everything stays in your browser. There is no account, server or tracking.
 - More than 100 icons to place on their own, from users and payments to alerts and clouds
 - Arrows that stay attached: solid for synchronous, dashed for asynchronous, one-way or two-way
 - Boundaries, such as a subnet in a VPC in a region, that move alone or carry their contents
+- Database tables with columns, types and keys
 - Guides that line shapes up as you drag
 - Several diagrams, saved automatically in the browser
 - Export to PNG, SVG and PDF, and to a backup file you can open again
@@ -26,6 +27,7 @@ Diagrams are stored in this browser, on this device. **Clearing the browser's si
 | Add a shape | Drag it from the list, or click it |
 | Connect | Drag from a dot on a shape's edge to another shape |
 | Edit a label | Double-click; Enter saves, Escape cancels |
+| Edit a table | Double-click, or the pencil button; Ctrl/Cmd + Enter saves, Escape cancels |
 | Select several | Drag a box on empty canvas, or Shift-click |
 | Place freely, without guides or grid | Hold Alt/Option while dragging |
 | Pan | Scroll, or hold Space and drag |

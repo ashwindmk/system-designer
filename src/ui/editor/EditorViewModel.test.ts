@@ -11,7 +11,10 @@ describe('EditorViewModel', () => {
 
   beforeEach(() => {
     let next = 0;
-    editor = new EditorViewModel(() => `id${next++}`);
+    editor = new EditorViewModel(
+      () => `id${next++}`,
+      () => ({ width: 300, height: 200 }),
+    );
   });
 
   test('selects a new node and can undo and redo adding it', () => {

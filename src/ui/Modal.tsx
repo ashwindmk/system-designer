@@ -1,14 +1,24 @@
 import { X } from 'lucide-react';
-import { type ReactElement, type ReactNode, useId, useLayoutEffect, useRef } from 'react';
+import {
+  type PointerEvent,
+  type ReactElement,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 
 interface ModalProps {
   readonly title: string;
   readonly onClose: () => void;
+  /** Pressing outside the dialog, which does nothing unless this is given. */
+  readonly onPressOutside?: () => void;
   readonly children: ReactNode;
 }
 
 /** A native modal dialog: it traps focus, closes on Escape and returns focus afterwards. */
-export function Modal({ title, onClose, children }: ModalProps): ReactElement {
+export function Modal(props: ModalProps): ReactElement {
+  const { title, onClose, onPressOutside, children } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -19,6 +29,13 @@ export function Modal({ title, onClose, children }: ModalProps): ReactElement {
     return () => element?.close();
   }, []);
 
+  const handlePointerDown = (event: PointerEvent<HTMLDialogElement>): void => {
+    // The area around a dialog counts as the dialog itself.
+    const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+    const { clientX: x, clientY: y } = event;
+    if (x < left || x > right || y < top || y > bottom) onPressOutside?.();
+  };
+
   return (
     <dialog
       ref={dialog}
@@ -28,6 +45,7 @@ export function Modal({ title, onClose, children }: ModalProps): ReactElement {
         event.preventDefault();
         onClose();
       }}
+      onPointerDown={handlePointerDown}
     >
       <header>
         <h2 id={titleId}>{title}</h2>

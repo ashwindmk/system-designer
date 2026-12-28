@@ -25,10 +25,22 @@ interface NodeBase extends Rect {
   readonly boundaryId: NodeId | null;
 }
 
-type PlainNode = NodeBase & { readonly type: Exclude<NodeType, 'icon'> };
+type PlainNode = NodeBase & { readonly type: Exclude<NodeType, 'icon' | 'table'> };
 export type IconNode = NodeBase & { readonly type: 'icon'; readonly icon: IconName };
 
-export type DiagramNode = PlainNode | IconNode;
+export const COLUMN_KEYS = ['none', 'primary', 'foreign', 'both'] as const;
+export type ColumnKey = (typeof COLUMN_KEYS)[number];
+
+export interface Column {
+  readonly name: string;
+  readonly dataType: string;
+  /** Whether it is a primary key, a foreign key, both or neither. */
+  readonly key: ColumnKey;
+}
+
+export type TableNode = NodeBase & { readonly type: 'table'; readonly columns: readonly Column[] };
+
+export type DiagramNode = PlainNode | IconNode | TableNode;
 
 export type ArrowLine = 'solid' | 'dashed';
 export type ArrowDirection = 'oneWay' | 'twoWay';
@@ -51,6 +63,8 @@ export const EMPTY_CONTENT: DiagramContent = { nodes: [], arrows: [] };
 
 export const GRID = 10;
 export const MAX_LABEL_LENGTH = 500;
+export const MAX_COLUMNS = 200;
+export const MAX_COLUMN_TEXT = 100;
 export const MAX_NODE_SIZE = 10_000;
 
 export const snap = (value: number): number => Math.round(value / GRID) * GRID;

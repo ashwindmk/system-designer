@@ -32,6 +32,7 @@ test.describe('shapes', () => {
       'Object Storage',
       'External System',
       'Icon',
+      'Table',
       'Text',
       'Boundary',
     ]);
@@ -333,6 +334,68 @@ test.describe('icons', () => {
     await deselect(page);
     await connect(page, icon, node(page, 'Service: Service'));
     await expect(arrows(page)).toHaveCount(1);
+  });
+});
+
+test.describe('tables', () => {
+  const dialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Edit table' });
+
+  test('columns are added, reordered and removed in one undoable step', async ({ page }) => {
+    await dropShape(page, 'Table', { x: 0, y: 0 });
+    await node(page, 'Table: table_name').dblclick();
+    await dialog(page).getByLabel('Table name').fill('orders');
+    for (const name of ['total', 'customer_id', 'note']) {
+      await dialog(page).getByRole('button', { name: 'Add column' }).click();
+      await page.keyboard.type(name);
+    }
+    await dialog(page).getByLabel('Type of total').fill('numeric');
+    await dialog(page).getByLabel('Key of customer_id').selectOption('FK');
+    await dialog(page).getByRole('button', { name: 'Move customer_id up' }).click();
+    await dialog(page).getByRole('button', { name: 'Remove note' }).click();
+    await dialog(page).getByRole('button', { name: 'Add column' }).click();
+    await dialog(page).getByRole('button', { name: 'Save' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+
+    const table = node(page, 'Table: orders');
+    await expect(table.locator('tspan')).toHaveText([
+      'orders',
+      'PK',
+      'id',
+      'uuid',
+      'FK',
+      'customer_id',
+      '',
+      '',
+      'total',
+      'numeric',
+    ]);
+    await tool(page, 'Undo').click();
+    await expect(node(page, 'Table: table_name')).not.toContainText('total');
+  });
+
+  test('Escape cancels, and pressing outside saves', async ({ page }) => {
+    await dropShape(page, 'Table', { x: 0, y: 0 });
+    await tool(page, 'Edit contents').click();
+    await dialog(page).getByLabel('Table name').fill('wrong');
+    await page.keyboard.press('Escape');
+    await expect(node(page, 'Table: table_name')).toBeVisible();
+
+    await tool(page, 'Edit contents').click();
+    await dialog(page).getByLabel('Table name').fill('right');
+    await page.mouse.click(5, 300);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(node(page, 'Table: right')).toBeVisible();
+  });
+
+  test('can be edited with the keyboard alone', async ({ page }) => {
+    await dropShape(page, 'Table', { x: 0, y: 0 });
+    await tool(page, 'Edit contents').focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog(page).getByLabel('Table name')).toBeFocused();
+    await page.keyboard.type('users');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(node(page, 'Table: users')).toBeVisible();
+    await expect(tool(page, 'Edit contents')).toBeFocused();
   });
 });
 

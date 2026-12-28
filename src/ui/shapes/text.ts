@@ -1,15 +1,22 @@
 // An SVG drawn as an image cannot load web fonts, so only system fonts are used.
-export const FONT_FAMILY = 'Helvetica, Arial, sans-serif';
+export const FONTS = {
+  normal: { family: 'Helvetica, Arial, sans-serif', weight: 400 },
+  bold: { family: 'Helvetica, Arial, sans-serif', weight: 700 },
+} as const;
+export type Font = keyof typeof FONTS;
 export const FONT_SIZE = 14;
 export const LINE_HEIGHT = 18;
 
-export type MeasureText = (text: string) => number;
+export type MeasureText = (text: string, font?: Font) => number;
 
 export function createBrowserMeasure(): MeasureText {
   const context = document.createElement('canvas').getContext('2d');
   if (!context) throw new Error('2D canvas is not available');
-  context.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
-  return (text) => context.measureText(text).width;
+  return (text, font = 'normal') => {
+    const { family, weight } = FONTS[font];
+    context.font = `${weight} ${FONT_SIZE}px ${family}`;
+    return context.measureText(text).width;
+  };
 }
 
 export interface WrappedText {
@@ -27,6 +34,18 @@ function fittingPrefix(text: string, maxWidth: number, measure: MeasureText): st
     prefix += character;
   }
   return prefix;
+}
+
+/** Text on one line, ending in an ellipsis when it is too wide. */
+export function cutText(
+  text: string,
+  maxWidth: number,
+  measure: MeasureText,
+  font: Font = 'normal',
+): string {
+  const measureFont: MeasureText = (part) => measure(part, font);
+  if (measureFont(text) <= maxWidth) return text;
+  return fittingPrefix(text, maxWidth - measureFont(ELLIPSIS), measureFont) + ELLIPSIS;
 }
 
 /** SVG has no text wrapping, so labels are broken into lines here. */

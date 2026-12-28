@@ -1,15 +1,16 @@
 import type { ReactElement } from 'react';
 import type { DiagramNode } from '../../domain/model/diagram';
+import { HEADER_HEIGHT, PADDING } from './contentBlock';
 import { ICON_SET } from './iconSet';
 import { NODE_ICONS } from './nodeIcons';
 import type { Palette } from './palette';
+import { TableRows } from './TableShape';
 import { TextLines } from './TextLines';
-import { LINE_HEIGHT, type MeasureText, wrapText } from './text';
+import { cutText, LINE_HEIGHT, type MeasureText, wrapText } from './text';
 
 const ICON_SIZE = 22;
 /** Icons are drawn on a 24 x 24 grid and scaled. */
 const ICON_UNITS = 24;
-const PADDING = 10;
 /** Kept free at the right of a boundary's title for the canvas's attach button. */
 const ATTACH_BUTTON_SPACE = 40;
 
@@ -59,6 +60,39 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
           y={height - textHeight / 2}
           color={palette.text}
         />
+      </g>
+    );
+  }
+
+  if (type === 'table') {
+    const title = cutText(label, width - 2 * PADDING, measure, 'bold');
+    return (
+      <g>
+        {title !== label && <title>{label}</title>}
+        <rect
+          x={0.75}
+          y={0.75}
+          width={width - 1.5}
+          height={height - 1.5}
+          rx={8}
+          fill={palette.surface}
+          stroke={palette.outline}
+          strokeWidth={1.5}
+        />
+        <TextLines
+          lines={[title]}
+          x={PADDING}
+          y={HEADER_HEIGHT / 2}
+          color={palette.text}
+          anchor="start"
+          font="bold"
+        />
+        <path
+          d={`M0.75 ${HEADER_HEIGHT - 1}H${width - 0.75}`}
+          stroke={palette.outline}
+          strokeWidth={1}
+        />
+        <TableRows node={node} palette={palette} measure={measure} />
       </g>
     );
   }

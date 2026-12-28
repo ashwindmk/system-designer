@@ -8,13 +8,14 @@ export const NODE_TYPES = [
   'objectStorage',
   'externalSystem',
   'icon',
+  'table',
   'text',
   'boundary',
 ] as const;
 
 export type NodeType = (typeof NODE_TYPES)[number];
 
-interface Size {
+export interface Size {
   readonly width: number;
   readonly height: number;
 }
@@ -48,6 +49,12 @@ export const NODE_TYPE_SPECS: Readonly<Record<NodeType, NodeTypeSpec>> = {
     initialLabel: 'User',
     size: { width: 80, height: 80 },
     minSize: { width: 40, height: 40 },
+  },
+  table: {
+    label: 'Table',
+    initialLabel: 'table_name',
+    size: { width: 240, height: 60 },
+    minSize: { width: 120, height: 60 },
   },
   text: {
     label: 'Text',

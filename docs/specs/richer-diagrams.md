@@ -120,18 +120,18 @@ interface Column { readonly name: string; readonly dataType: string; readonly ke
 | Type | Starts as | Size | Minimum |
 |---|---|---|---|
 | Icon | `user`, "User" | 80 x 80 | 40 x 40 |
-| JSON | "Payload", `{ "id": 1 }` tidied | 240 x 120 | 120 x 60 |
-| Table | "table_name", one `id` column of type `uuid`, PK | 240 x 80 | 120 x 60 |
+| JSON | "Payload", `{ "id": 1 }` tidied | 240 x 100 | 120 x 60 |
+| Table | "table_name", one `id` column of type `uuid`, PK | 240 x 60 | 120 x 60 |
 
 ### Edits
 ```ts
 setIcon(c: DiagramContent, id: NodeId, icon: IconName): DiagramContent
-setJson(c: DiagramContent, id: NodeId, next: { label: string; text: string }, fit: Size): DiagramContent
-setTable(c: DiagramContent, id: NodeId, next: { label: string; columns: readonly Column[] }, fit: Size): DiagramContent
+setJson(c: DiagramContent, id: NodeId, next: { label: string; text: string }, fittingSize: FittingSize): DiagramContent
+setTable(c: DiagramContent, id: NodeId, next: { label: string; columns: readonly Column[] }, fittingSize: FittingSize): DiagramContent
 formatJson(text: string): { readonly text: string; readonly problem: string | null }
 ```
 - As with every edit, an unknown ID, the wrong type or an unchanged value returns the same object.
-- `fit` is the size that shows all content. The node grows to it and never shrinks by itself. `EditorViewModel` gets it from `fittingSize(node, measure)` in `ui/shapes`, so `measure` becomes a constructor argument.
+- `FittingSize` is `(node: DiagramNode) => Size`: the size that shows all content. The node grows to it and never shrinks by itself. Measuring text belongs to `ui/shapes`, so `EditorViewModel` receives the function through its constructor.
 - `formatJson` checks with `JSON.parse`, then rewrites only the whitespace outside strings. Invalid text, and text that would pass 20,000 characters once tidied, is returned as typed.
 
 ### Nested boundaries
@@ -161,11 +161,11 @@ alignDrag(moving: Rect, others: readonly Rect[], options: { tolerance: number; f
 - When not everything fits, the last line reads "+ 12 more".
 
 ### Editing dialogs
-- The existing `Modal` gains an optional `onDismiss` for a click outside, which saves here. Escape and the close button cancel.
-- Double-click opens the JSON or table dialog; other types keep the label field.
+- The existing `Modal` gains an optional `onSave`, called by pressing outside it or by Ctrl/Cmd+Enter. Escape and the close button cancel.
+- Double-click, or "Edit contents" in the toolbar, opens the JSON or table dialog; other types keep the label field.
 - A selected icon shows "Change icon" in the toolbar. It opens the picker: a search field and a grid of buttons, reachable by Tab, each named after its icon.
 - Table rows have fields for name, type and key, plus Move up, Move down and Remove buttons, so no dragging is needed.
-- The JSON dialog says while typing whether the text is valid, and what is wrong if not. Tab indents, so Escape then closing, or Ctrl/Cmd+Enter, is the way out by keyboard; the dialog says so.
+- The JSON dialog says while typing whether the text is valid, and what is wrong if not. Tab indents, so Shift+Tab is the way out of the field by keyboard; the dialog says so.
 - One save is one undo step.
 
 ### Format version 3
@@ -206,6 +206,7 @@ Each is one commit that leaves every check green, and can be tried before the ne
 | Requirement | Code | Test |
 |---|---|---|
 | R25-R27 | `domain/edit/details.ts`, `domain/model/iconNames.ts`, `ui/shapes/iconSet.ts`, `ui/editor/IconPicker.tsx` | `edit.test.ts`, `shapes.test.tsx`, `editor.spec.ts`, `quality.spec.ts` |
+| R31-R34 | `domain/edit/details.ts`, `ui/shapes/TableShape.tsx`, `ui/shapes/contentBlock.ts`, `ui/editor/TableDialog.tsx` | `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts`, `quality.spec.ts` |
 | R35-R37 | `ui/canvas/alignDrag.ts`, `ui/canvas/GuideLines.tsx`, `ui/canvas/DiagramCanvas.tsx` | `alignDrag.test.ts`, `editor.spec.ts`, `speed.spec.ts` |
 | R38-R41 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts`, `ui/canvas/projection.ts` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |
 | R42 | `data/schema.ts`, `data/backup/`, `data/repository/` | `BackupCodecJson.test.ts`, `DiagramRepositoryIndexedDb.test.ts` |

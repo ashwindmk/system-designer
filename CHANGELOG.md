@@ -10,6 +10,7 @@
 - Arrows without text show an "Add text" spot when hovered or selected
 - Guides snap a dragged shape to the edges and centres of others; Alt/Option places it freely
 - Icon shape, with a searchable set of more than 100 icons
+- Table shape for database tables, with column types and keys
 - Several diagrams, saved automatically in the browser, with protection against overwriting from another tab
 - Export to PNG, SVG and PDF
 - Backup files that can be opened again
