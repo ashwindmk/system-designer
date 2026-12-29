@@ -1,5 +1,6 @@
 import { type NodeProps, useReactFlow } from '@xyflow/react';
 import { memo, type PointerEvent, type ReactElement, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { freeAt } from '../../domain/edit/lineEnds';
 import { type LineEnd, type Point, snap } from '../../domain/model/diagram';
 import { ConnectorShape, linePath } from '../shapes/ArrowShape';
@@ -60,7 +61,10 @@ function LineNodeView(props: NodeProps<LineFlowNode>): ReactElement {
     const spot = event.altKey ? null : stickTo(at, nodes, STICK_TOLERANCE / flow.getZoom());
     const round = event.altKey ? Math.round : snap;
     const free = { x: round(at.x), y: round(at.y) };
-    setDragged({ which, at: spot?.at ?? free, end: spot?.end ?? freeAt(free), spot });
+    // At once, or a release right after this move would still see the place before it.
+    flushSync(() => {
+      setDragged({ which, at: spot?.at ?? free, end: spot?.end ?? freeAt(free), spot });
+    });
   };
 
   const target = dragged?.spot?.node;

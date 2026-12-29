@@ -508,6 +508,30 @@ test.describe('lines', () => {
     near(await endsFrom(page, service), [x1, y1, x2, y2]);
   });
 
+  test('an end lands where it is released, even before the last move is drawn', async ({
+    page,
+  }) => {
+    await dropShape(page, 'Service', { x: -300, y: -200 });
+    await addLine(page);
+    const service = node(page, 'Service: Service');
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = await endsFrom(page, service);
+    const tip = await centre(end(page, 'end'));
+    await page.mouse.move(tip.x, tip.y);
+    await page.mouse.down();
+    // Both events in one go leave no time to draw in between, as on a slow computer.
+    await end(page, 'end').evaluate(
+      (handle, to) => {
+        for (const type of ['pointermove', 'pointerup']) {
+          handle.dispatchEvent(new PointerEvent(type, { bubbles: true, ...to }));
+        }
+      },
+      { clientX: tip.x + 40, clientY: tip.y + 100 },
+    );
+    await page.mouse.up();
+    await expect(tool(page, 'Undo')).toBeEnabled();
+    near(await endsFrom(page, service), [x1, y1, x2 + 40, y2 + 100]);
+  });
+
   test('an empty part of the box around a line does not react', async ({ page }) => {
     await openDiagram(page, {
       nodes: [{ id: 'a', type: 'service', label: 'A', x: 150, y: 20, width: 160, height: 80 }],
