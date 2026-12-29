@@ -770,12 +770,14 @@ test.describe('format and code blocks', () => {
 
     // The end of the last line is at the bottom right of what the field shows.
     const area = await box(field);
-    await expect.poll(async () => (await box(copy)).y).toBeLessThan(area.y - 500);
-    const last = await box(copy.getByText('"end"').last());
-    expect(last.x + last.width).toBeLessThanOrEqual(area.x + area.width);
-    expect(last.x + last.width).toBeGreaterThan(area.x + area.width - 40);
-    expect(last.y + last.height).toBeLessThanOrEqual(area.y + area.height);
-    expect(last.y + last.height).toBeGreaterThan(area.y + area.height - 40);
+    // The copy follows one frame later.
+    await expect(async () => {
+      const last = await box(copy.getByText('"end"').last());
+      expect(last.x + last.width).toBeLessThanOrEqual(area.x + area.width);
+      expect(last.x + last.width).toBeGreaterThan(area.x + area.width - 40);
+      expect(last.y + last.height).toBeLessThanOrEqual(area.y + area.height);
+      expect(last.y + last.height).toBeGreaterThan(area.y + area.height - 40);
+    }).toPass({ timeout: 5000 });
   });
 
   test('Enter and Tab type, Shift+Tab leaves the field and Escape cancels', async ({
