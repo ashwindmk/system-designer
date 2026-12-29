@@ -1,5 +1,5 @@
 # Text Styles
-Status: 3 Low-Level Design | awaiting approval
+Status: 7 Documenting | done
 
 ## Requirements
 
@@ -49,11 +49,11 @@ No new dependency and no new trust boundary. The two fields are checked against 
 ## Low-Level Design
 
 - `domain/model/diagram.ts`: `TEXT_STYLES`, `TEXT_ALIGNS`, and `TextNode` with `style` and `align`.
-- `domain/edit/details.ts`: `setTextFormat(content, id, { style?, align? }, fittingSize)`. `setLabel` for a text also grows its box (R92).
-- `ui/shapes/text.ts`: `MeasureText` takes a font size, 14 by default. `TEXT_FORMATS` holds the size, line height and font of each style.
+- `domain/edit/details.ts`: `setTextFormat(content, id, { style?, align? }, fittingSize)`. `setText` changes the words. Both grow the box when needed (R92).
+- `ui/shapes/text.ts`: `MeasureText` takes a font size, 14 by default. `TEXT_LOOKS`, in `TextShape.tsx`, holds the size, line height and font of each style.
 - `ui/shapes/TextLines.tsx`: takes a font size and line height, with today's values as defaults.
 - `ui/shapes/TextShape.tsx`: draws a text, and `fitText` gives the size it needs, used by `createFittingSize`.
-- `ui/editor/TextFormatControls.tsx`: the list and three buttons, used by the canvas and the toolbar.
+- `ui/editor/TextFormatControls.tsx`: the list and three buttons, used by the toolbar and by `ui/canvas/TextFormatBar.tsx`, the bar above a text.
 - `SCHEMA_VERSION` becomes 7. `upgradeNode` gives older texts `style: 'regular'` and `align: 'center'`. Earlier versions of the app ask for a reload instead of opening such a diagram (R45), so going back needs a backup made before.
 
 ### Tasks
@@ -74,4 +74,12 @@ No new dependency and no new trust boundary. The two fields are checked against 
 
 ## Traceability
 
-Filled in while building.
+UI tests are in `tests/e2e/`. Other tests sit beside the code.
+
+| Requirement | Code | Test |
+|---|---|---|
+| R91, R93 | `domain/edit/details.ts`, `ui/shapes/TextShape.tsx` | `edit.test.ts`, `shapes.test.tsx`, `EditorViewModel.test.ts`, `text.spec.ts` |
+| R92 | `domain/edit/details.ts`, `ui/shapes/TextShape.tsx` | `edit.test.ts`, `shapes.test.tsx`, `text.spec.ts` |
+| R94 | `ui/editor/TextFormatControls.tsx`, `ui/canvas/TextFormatBar.tsx` | `text.spec.ts`, `quality.spec.ts` |
+| R95 | `ui/canvas/ShapeNode.tsx` | `text.spec.ts` |
+| R96, R97 | `data/schema.ts`, `data/backup/` | `BackupCodecJson.test.ts`, `text.spec.ts` |
