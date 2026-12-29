@@ -1,5 +1,5 @@
 # More Tools: Requirements, Plain Shapes, Lines, Code, Images
-Status: 4 Code | in progress
+Status: 7 Documenting | done
 
 Extends [diagram-editor.md](diagram-editor.md) and [richer-diagrams.md](richer-diagrams.md). Requirement IDs continue from there.
 
@@ -93,15 +93,15 @@ A throwaway script ran in Chromium, Firefox and WebKit:
 | Component | Layer | Responsibility | Requirements |
 |---|---|---|---|
 | `model/nodeTypes.ts`, `model/tools.ts`, `model/diagram.ts` | domain | New node types, palette order, lines | R46, R48, R53, R57, R64 |
-| `edit/lines.ts` | domain | Add, move, stick, loosen and style lines | R57-R63 |
+| `edit/lines.ts`, `edit/lineEnds.ts` | domain | Add, move, loosen and style lines; where their ends are | R57-R63 |
 | `edit/boundaries.ts` | domain | What a boundary carries: unchanged for shapes, extended to lines | R56, R63 |
 | `edit/details.ts` | domain | Change requirements, code, outline and picture label | R50-R52, R55, R64, R65, R67 |
 | `ports/ImageImporter.ts` | domain | Contract for reading a picture file | R68, R69 |
 | `image/ImageImporterBrowser.ts` | data | Check, redraw and shrink a file | R68, R69 |
 | `schema.ts`, `backup/`, `repository/` | data | Format version 4, validation, upgrade | R70 |
 | `shapes/outline.ts` | ui | Outline of Box, Round and Cloud, and where an arrow meets it | R53-R55 |
-| `shapes/RequirementsShape.tsx`, `CodeShape.tsx`, `LineShape.tsx`, `PictureShape.tsx` | ui | Drawing and fitting sizes | R49, R52, R61, R65, R67 |
-| `canvas/LineNode.tsx`, `canvas/ItemCheckboxes.tsx` | ui | Dragging line ends, ticking items | R51, R57-R59 |
+| `shapes/RequirementsShape.tsx`, `CodeShape.tsx`, `ArrowShape.tsx`, `PictureShape.tsx` | ui | Drawing and fitting sizes | R49, R52, R61, R65, R67 |
+| `canvas/LineNode.tsx`, `canvas/stickTo.ts`, `canvas/ItemCheckboxes.tsx` | ui | Dragging line ends, where they stick, ticking items | R51, R57-R59 |
 | `editor/RequirementsDialog.tsx`, `CodeDialog.tsx`, `ImageDialog.tsx`, `ShapePalette.tsx`, `Toolbar.tsx` | ui | Editors, palette, style buttons | R47, R50, R55, R61, R64, R66 |
 
 Dependencies still point inward. No library and no external service is added (N6).
@@ -161,8 +161,10 @@ interface DiagramContent { /* nodes, arrows */ readonly lines: readonly Line[] }
 addLine(c, { id, at }: { id: LineId; at: Point }): DiagramContent
 moveLineEnd(c, id: LineId, which: 'start' | 'end', to: LineEnd): DiagramContent
 styleLine(c, id: LineId, style: Partial<Pick<Line, 'line' | 'heads'>>): DiagramContent
-endPoint(end: LineEnd, rects: ReadonlyMap<NodeId, Rect>): Point | null
-stickTo(at: Point, nodes: readonly DiagramNode[], tolerance: number): LineEnd | null
+// lineEnds.ts
+endPoint(end: LineEnd, rects: ReadonlyMap<NodeId, Rect>): Point
+// ui/canvas/stickTo.ts: beside the outlines it needs, which are drawn by ui
+stickTo(at: Point, nodes: readonly DiagramNode[], tolerance: number): { end: LineEnd; at: Point; node: DiagramNode } | null
 // details.ts
 setRequirements(c, id, next: { label: string; items: readonly Requirement[] }, fittingSize): DiagramContent
 toggleRequirement(c, id, index: number): DiagramContent
@@ -230,7 +232,7 @@ interface ImageImporter { read(file: Blob): Promise<Result<Picture, ImportError>
 4. Encode as PNG. When that is over 1 MB, encode as JPEG at 85% if nothing is transparent. While still over 1 MB, reduce the size by 30% and repeat.
 
 - `EditorViewModel` replaces `iconSpot` with `adding: { type: 'icon' | 'image'; at: Point } | null`. `addImage(file)` reads the file and adds the picture as one undo step. If the dialog was closed or another diagram opened meanwhile, the result is dropped.
-- A diagram holds at most 50 MB of pictures; adding beyond that shows why. `MAX_BACKUP_BYTES` rises from 20 to 100 MB, so that a backup can be opened again.
+- A diagram holds at most 50 MB of pictures; adding, pasting or duplicating beyond that is refused and shows why, since a backup could otherwise become too large to open. `MAX_BACKUP_BYTES` rises from 20 to 100 MB, so that a backup can be opened again.
 - Resizing keeps the proportions through React Flow's own option. The picture is drawn whole and centred in the space above its label, so it is never distorted.
 
 ### Toolbar and palette
@@ -265,4 +267,15 @@ Each is one commit that leaves every check green.
 - T5: Images → verify: import tests in three engines with real files; export viewed
 - T6: Palette order, README, changelog, design docs → verify: order and keyboard tests; full suite
 
-Until T6, new tools appear at the end of the palette.
+## Traceability
+| Requirement | Code | Test |
+|---|---|---|
+| R46, R47 | `domain/model/tools.ts`, `ui/editor/ShapePalette.tsx` | `tools.test.ts`, `editor.spec.ts` |
+| R48 | `domain/edit/nodes.ts`, `domain/edit/clipboard.ts`, `ui/shapes/renderSvg.tsx` | `edit.test.ts`, `lines.test.ts`, `shapes.test.tsx`, `renderSvg.test.ts`, `editor.spec.ts`, `images.spec.ts` |
+| R49-R52 | `domain/edit/details.ts`, `ui/shapes/RequirementsShape.tsx`, `ui/canvas/ItemCheckboxes.tsx`, `ui/editor/RequirementsDialog.tsx` | `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts`, `quality.spec.ts` |
+| R53-R56 | `ui/shapes/outline.ts`, `ui/shapes/routeDiagram.ts`, `ui/shapes/NodeShape.tsx`, `ui/editor/Toolbar.tsx` | `outline.test.ts`, `edit.test.ts`, `editor.spec.ts` |
+| R57-R63 | `domain/edit/lines.ts`, `domain/edit/lineEnds.ts`, `domain/edit/boundaries.ts`, `ui/canvas/LineNode.tsx`, `ui/canvas/stickTo.ts` | `lines.test.ts`, `stickTo.test.ts`, `editor.spec.ts` |
+| R64, R65 | `domain/model/languages.ts`, `domain/edit/details.ts`, `ui/shapes/CodeShape.tsx`, `ui/editor/CodeDialog.tsx` | `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts` |
+| R66-R69 | `data/image/ImageImporterBrowser.ts`, `ui/editor/ImageDialog.tsx`, `ui/editor/EditorViewModel.ts`, `ui/shapes/PictureShape.tsx` | `EditorViewModel.test.ts`, `shapes.test.tsx`, `images.spec.ts`, `quality.spec.ts` |
+| R70 | `data/schema.ts`, `data/backup/`, `data/repository/` | `BackupCodecJson.test.ts`, `DiagramRepositoryIndexedDb.test.ts` |
+| N1 | `ui/canvas/projection.ts` | `speed.spec.ts` |

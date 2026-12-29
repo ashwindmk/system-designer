@@ -8,12 +8,16 @@ Everything stays in your browser. There is no account, server or tracking.
 
 ## Features
 
-- Shapes for clients, services, databases, caches, queues, load balancers, object storage and external systems, plus text
+- Numbered requirements with checkboxes, next to the design they lead to
+- Shapes for clients, services, databases, caches, queues, load balancers, object storage and external systems
+- Plain boxes, ovals, clouds and text
 - Almost 200 icons to place on their own, with or without text: users, devices and clouds, and logos such as AWS, Azure, Redis and Kafka
 - Arrows that stay attached: solid for synchronous, dashed for asynchronous, one-way or two-way
-- Boundaries, such as a subnet in a VPC in a region, that move alone or carry their contents
+- Free lines, solid or dashed, with or without arrowheads, whose ends stick to a shape when dropped on one
+- Boundaries, such as a subnet in a VPC in a region, that move alone or carry their contents, drawn as a box, oval or cloud
 - Database tables with columns, types and keys
-- JSON blocks for request and event payloads
+- Payloads in JSON, HTML, Protobuf or GraphQL, and code in JavaScript, TypeScript, Java, Kotlin, Swift, Go or Python
+- Pictures from PNG, JPG, WebP and SVG files
 - Guides that line shapes up as you drag
 - Several diagrams, saved automatically in the browser
 - Export to PNG, SVG and PDF, and to a backup file you can open again
@@ -29,11 +33,13 @@ Diagrams are stored in this browser, on this device. The online version and a lo
 |---|---|
 | Add a shape | Drag it from the list, or click it |
 | Connect | Drag from a dot on a shape's edge to another shape |
+| Move a line, or one end of it | Drag the line, or select it and drag a round handle |
 | Edit a label | Double-click; Enter saves, Escape cancels |
-| Add or remove an icon's text | Double-click the icon |
-| Edit a table or JSON | Double-click, or the pencil button; Ctrl/Cmd + Enter saves, Escape cancels |
+| Add or remove the text of an icon or image | Double-click it |
+| Tick a requirement | Click its checkbox |
+| Edit requirements, a table, a format or code | Double-click, or the pencil button; Ctrl/Cmd + Enter saves, Escape cancels |
 | Select several | Drag a box on empty canvas, or Shift-click |
-| Place freely, without guides or grid | Hold Alt/Option while dragging |
+| Place freely, without guides, grid or sticking | Hold Alt/Option while dragging |
 | Pan | Scroll, or hold Space and drag |
 | Zoom | Pinch, or Ctrl/Cmd + scroll |
 | Undo, redo | Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z |

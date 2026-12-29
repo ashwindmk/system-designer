@@ -1,6 +1,6 @@
 # System Designer: High-Level Design
 
-Requirement IDs (R1, N1) refer to the [requirements](specs/diagram-editor.md).
+Requirement IDs (R1, N1) refer to the [requirements](specs/diagram-editor.md). Later additions have their own design: [richer diagrams](specs/richer-diagrams.md) and [more tools](specs/more-tools.md).
 
 ## Approaches compared
 | | A. React Flow + own domain model | B. Hand-built SVG canvas | C. Embed tldraw or Excalidraw |
@@ -33,12 +33,13 @@ flowchart LR
   subgraph domain
     Model[Model and edit rules]
     History[History]
-    Ports[Interfaces: repository, file codec, image encoder, settings]
+    Ports[Interfaces: repository, file codec, image encoder and importer, settings]
   end
   subgraph data
     IDB[IndexedDB repository]
     JSON[JSON file codec]
     IMG[PNG and PDF encoder]
+    IMP[Picture importer]
     SET[localStorage settings]
   end
   Screens --> VM
@@ -47,6 +48,7 @@ flowchart LR
   Canvas --> Shapes
   VM --> Model
   VM --> History
+  VM --> Ports
   Screens --> EVM
   Screens --> TVM
   DS --> VM
@@ -60,6 +62,7 @@ flowchart LR
   IDB -.implements.-> Ports
   JSON -.implements.-> Ports
   IMG -.implements.-> Ports
+  IMP -.implements.-> Ports
   SET -.implements.-> Ports
 ```
 `di` creates the `data` objects and passes them to the ViewModels.
@@ -80,6 +83,7 @@ flowchart LR
 | IndexedDB repository | data | Store diagrams; detect conflicting saves; announce saves to other tabs | R15-R18 |
 | JSON file codec | data | Read, validate and write backup files | R21, R22 |
 | PNG and PDF encoder | data | Turn an SVG string into a PNG or PDF | R19 |
+| Picture importer | data | Turn an uploaded file into a new, safe picture | R68, R69 |
 | localStorage settings | data | Remember theme and last open diagram | R16, R23 |
 
 N3 is met by having no network code; a content security policy blocks outgoing connections.
@@ -107,7 +111,7 @@ N3 is met by having no network code; a content security policy blocks outgoing c
 | PDF code chunk | Fails to load | Error with retry; other exports still work |
 
 ## Trust boundaries
-- An opened JSON file is the only untrusted input. Its size, version, types, ranges and references are validated before use.
+- Opened backup files and uploaded pictures are the only untrusted input. The size, version, types, ranges and references of a backup are validated before use. A picture is redrawn, and only the drawing is kept.
 - Labels are always treated as text and escaped in SVG, never inserted as HTML.
 - There are no secrets, users or permissions.
 

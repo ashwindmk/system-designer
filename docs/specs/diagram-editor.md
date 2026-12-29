@@ -11,7 +11,7 @@ They need a small tool that makes a clean, labelled architecture diagram in minu
 
 **Canvas and nodes**
 - R1: Given an open diagram, when a shape is dragged from the palette onto the canvas, then a node of that type, with its icon and a default label, appears at the drop point.
-- R2: The palette offers exactly: Client, Service, Database, Cache, Queue, Load Balancer, Object Storage, External System, Text, Boundary, and the types added by [richer-diagrams.md](richer-diagrams.md).
+- R2: The palette offers exactly the tools listed in R46 of [more-tools.md](more-tools.md).
 - R3: Given a node, when it is dragged or resized, then it follows the pointer, snaps to the grid and cannot shrink below its minimum size.
 - R4: Given a node or arrow, when it is double-clicked, then its label is editable where it is drawn (for a boundary, at its title); Enter or clicking away saves, Escape cancels.
 - R5: Given several nodes, when they are shift-clicked or box-selected, then they move, duplicate and delete together.

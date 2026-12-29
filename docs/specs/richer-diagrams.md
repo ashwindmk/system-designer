@@ -207,7 +207,7 @@ Each is one commit that leaves every check green, and can be tried before the ne
 | Requirement | Code | Test |
 |---|---|---|
 | R25-R27 | `domain/edit/details.ts`, `domain/model/iconNames.ts`, `ui/shapes/iconSet.ts`, `ui/shapes/logoSet.ts`, `ui/shapes/IconShape.tsx`, `ui/editor/IconPicker.tsx` | `edit.test.ts`, `EditorViewModel.test.ts`, `shapes.test.tsx`, `editor.spec.ts`, `quality.spec.ts` |
-| R28-R30 | `domain/edit/formatJson.ts`, `domain/edit/details.ts`, `ui/shapes/JsonShape.tsx`, `ui/editor/JsonDialog.tsx` | `formatJson.test.ts`, `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts` |
+| R28-R30 | `domain/edit/formatJson.ts`, `domain/edit/details.ts`, `ui/shapes/CodeShape.tsx`, `ui/editor/CodeDialog.tsx` | `formatJson.test.ts`, `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts` |
 | R31-R34 | `domain/edit/details.ts`, `ui/shapes/TableShape.tsx`, `ui/shapes/contentBlock.ts`, `ui/editor/TableDialog.tsx` | `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts`, `quality.spec.ts` |
 | R35-R37 | `ui/canvas/alignDrag.ts`, `ui/canvas/GuideLines.tsx`, `ui/canvas/DiagramCanvas.tsx` | `alignDrag.test.ts`, `editor.spec.ts`, `speed.spec.ts` |
 | R38-R41 | `domain/edit/boundaries.ts`, `domain/edit/nodes.ts`, `ui/canvas/projection.ts` | `edit.test.ts`, `projection.test.ts`, `editor.spec.ts` |

@@ -22,28 +22,48 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('shapes', () => {
-  test('palette offers every type', async ({ page }) => {
+  test('palette offers every tool in order', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Shapes' }).getByRole('button')).toHaveText([
-      'Client',
-      'Service',
-      'Database',
-      'Cache',
-      'Queue',
-      'Load Balancer',
-      'Object Storage',
-      'External System',
-      'Table',
-      'Format',
-      'Code',
       'Requirements',
       'Box',
       'Round',
       'Cloud',
-      'Text',
       'Boundary',
-      'Icon',
       'Line',
+      'Text',
+      'Icon',
+      'Client',
+      'Load Balancer',
+      'Cache',
+      'Service',
+      'Database',
+      'Queue',
+      'Object Storage',
+      'External System',
+      'Format',
+      'Code',
+      'Table',
+      'Image',
     ]);
+  });
+
+  test('every tool can be reached in a short window, by mouse and keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const last = shapeButton(page, 'Table');
+    await expect(last).not.toBeInViewport();
+    await shapeButton(page, 'Requirements').hover();
+    await page.mouse.wheel(0, 2000);
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await last.click();
+    await expect(node(page, 'Table: table_name')).toHaveCount(1);
+
+    await page.mouse.move(200, 100);
+    await shapeButton(page, 'Requirements').focus();
+    await expect(shapeButton(page, 'Requirements')).toBeInViewport({ ratio: 1 });
+    await shapeButton(page, 'Image').focus();
+    await expect(shapeButton(page, 'Image')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Add an image' })).toBeVisible();
   });
 
   test('dragging from the palette adds the shape where it is dropped', async ({ page }) => {

@@ -1,25 +1,25 @@
 # System Designer: Low-Level Design
 
-Requirement IDs (R1, N1) refer to the [requirements](specs/diagram-editor.md). Icons, tables, JSON, guides, nested boundaries and publishing are designed in [richer-diagrams.md](specs/richer-diagrams.md). Decision IDs (D1) refer to the [high-level design](high-level-design.md).
+Requirement IDs (R1, N1) refer to the [requirements](specs/diagram-editor.md). Icons, tables, guides, nested boundaries and publishing are designed in [richer-diagrams.md](specs/richer-diagrams.md); requirements, plain shapes, lines, code and images in [more-tools.md](specs/more-tools.md). Decision IDs (D1) refer to the [high-level design](high-level-design.md).
 
 ## Source layout
 ```text
 src/
 ├── domain/
-│   ├── model/        diagram.ts, nodeTypes.ts, iconNames.ts, result.ts
-│   ├── edit/         nodes.ts, details.ts, formatJson.ts, arrows.ts, boundaries.ts, clipboard.ts
+│   ├── model/        diagram.ts, nodeTypes.ts, tools.ts, languages.ts, iconNames.ts, result.ts
+│   ├── edit/         nodes.ts, details.ts, formatJson.ts, arrows.ts, lines.ts, lineEnds.ts, boundaries.ts, clipboard.ts
 │   ├── history/      history.ts
-│   └── ports/        DiagramRepository.ts, BackupCodec.ts, ImageEncoder.ts, SettingsStore.ts
+│   └── ports/        DiagramRepository.ts, BackupCodec.ts, ImageEncoder.ts, ImageImporter.ts, SettingsStore.ts
 ├── data/
 │   ├── repository/   DiagramRepositoryIndexedDb.ts
 │   ├── backup/       BackupCodecJson.ts
-│   ├── image/        ImageEncoderBrowser.ts
+│   ├── image/        ImageEncoderBrowser.ts, ImageImporterBrowser.ts
 │   ├── settings/     SettingsStoreLocal.ts
 │   └── schema.ts     format version and upgrades
 ├── ui/
 │   ├── App.tsx       joins the screens
 │   ├── canvas/       the only place that imports React Flow
-│   ├── shapes/       SVG drawing, arrow routing, text wrapping, SVG export
+│   ├── shapes/       SVG drawing, outlines, arrow routing, text wrapping, SVG export
 │   ├── editor/       EditorViewModel, DocumentSession, toolbar, palette, save warnings
 │   ├── library/      LibraryViewModel, diagram list
 │   ├── export/       ExportViewModel, export dialog
@@ -38,7 +38,8 @@ type DiagramId = string;
 
 type NodeType =
   | 'client' | 'service' | 'database' | 'cache' | 'queue' | 'loadBalancer'
-  | 'objectStorage' | 'externalSystem' | 'icon' | 'table' | 'json' | 'text' | 'boundary';
+  | 'objectStorage' | 'externalSystem' | 'table' | 'format' | 'code' | 'requirements'
+  | 'box' | 'round' | 'cloud' | 'text' | 'boundary' | 'icon' | 'image';
 
 interface Point { readonly x: number; readonly y: number }
 interface Rect extends Point { readonly width: number; readonly height: number }
@@ -49,7 +50,7 @@ interface NodeBase extends Rect {           // absolute canvas position (D2)
   readonly attached: boolean;               // boundary carries the nodes inside; false for other types
   readonly boundaryId: NodeId | null;       // the attached boundary carrying this node, if any
 }
-// DiagramNode is a union by `type`; icon, table and JSON nodes add their own field (D8).
+// DiagramNode is a union by `type`; types with contents of their own add fields (D8).
 
 interface Arrow {
   readonly id: ArrowId;
@@ -63,6 +64,7 @@ interface Arrow {
 interface DiagramContent {
   readonly nodes: readonly DiagramNode[];
   readonly arrows: readonly Arrow[];
+  readonly lines: readonly Line[];          // see more-tools.md
 }
 
 type Result<T, E> =
@@ -76,16 +78,16 @@ Pure functions. An edit that is not allowed, names an unknown ID or changes noth
 
 ```ts
 addNode(c: DiagramContent, node: { id: NodeId; type: NodeType; at: Point }): DiagramContent
-moveNodes(c: DiagramContent, ids: ReadonlySet<NodeId>, delta: Point): DiagramContent
+moveNodes(c: DiagramContent, ids: ReadonlySet<NodeId | LineId>, delta: Point): DiagramContent
 resizeNode(c: DiagramContent, id: NodeId, rect: Rect): DiagramContent
-setLabel(c: DiagramContent, id: NodeId | ArrowId, label: string): DiagramContent
+setLabel(c: DiagramContent, id: NodeId | ArrowId | LineId, label: string): DiagramContent
 canConnect(c: DiagramContent, source: NodeId, target: NodeId): boolean
 setAttached(c: DiagramContent, id: NodeId, attached: boolean): DiagramContent
 connect(c: DiagramContent, arrow: { id: ArrowId; source: NodeId; target: NodeId }): DiagramContent
 styleArrow(c: DiagramContent, id: ArrowId, style: Partial<Pick<Arrow, 'line' | 'direction'>>): DiagramContent
-remove(c: DiagramContent, ids: ReadonlySet<NodeId | ArrowId>): DiagramContent
-copy(c: DiagramContent, ids: ReadonlySet<NodeId>): DiagramContent
-paste(c: DiagramContent, clip: DiagramContent, offset: Point, newId: () => string): { content: DiagramContent; pasted: ReadonlySet<NodeId> }
+remove(c: DiagramContent, ids: ReadonlySet<NodeId | ArrowId | LineId>): DiagramContent
+copy(c: DiagramContent, ids: ReadonlySet<NodeId | LineId>): DiagramContent
+paste(c: DiagramContent, clip: DiagramContent, offset: Point, newId: () => string): { content: DiagramContent; pasted: ReadonlySet<NodeId | LineId> }
 ```
 
 **Connecting.** Not allowed: a node to itself, to or from Text, a node to a boundary drawn around it, or a second arrow with the same source and target. A to B plus B to A is allowed and drawn side by side.
@@ -164,22 +166,22 @@ IndexedDB database `system-designer`, version 1.
 | Object store | Key | Value |
 |---|---|---|
 | `summaries` | `id` | `DiagramSummary` |
-| `contents` | `id` | `{ id, schemaVersion: 3, content }` |
+| `contents` | `id` | `{ id, schemaVersion: 4, content }` |
 
 - Two stores let the list load without reading every diagram.
 - `save` uses one read-write transaction over both: read the revision, stop with `conflict` if it differs, otherwise write with revision + 1. IndexedDB runs such transactions one at a time across tabs, so the check is atomic.
 - After a commit, the ID is sent on the `system-designer` BroadcastChannel.
 
-**Migration and rollback.** Database version 1 creates both stores; there is no earlier data. Content version 2 added `attached`; version 1 content loads with every boundary detached. Content version 3 added nested boundaries and the icon, table and JSON types. Content is upgraded when it is loaded, using `schemaVersion`. Older code refuses newer content and asks for a reload, so a release that raises the version is rolled back by shipping a fix forward, and the JSON backup stays readable throughout.
+**Migration and rollback.** Database version 1 creates both stores; there is no earlier data. Content version 2 added `attached`; version 1 content loads with every boundary detached. Content version 3 added nested boundaries and the icon, table and JSON types. Version 4 added lines, boundary outlines and the other types, and turned JSON into Format. Content is upgraded when it is loaded, using `schemaVersion`. Older code refuses newer content and asks for a reload, so a release that raises the version is rolled back by shipping a fix forward, and the JSON backup stays readable throughout.
 
 ## Backup file
 ```json
-{ "app": "system-designer", "schemaVersion": 3, "name": "Checkout", "content": { "nodes": [], "arrows": [] } }
+{ "app": "system-designer", "schemaVersion": 4, "name": "Checkout", "content": { "nodes": [], "arrows": [], "lines": [] } }
 ```
-Checked in order: size (up to 20 MB, checked by `LibraryViewModel` before the file is read), JSON syntax, `app`, version, structure. Structure means correct types; unique IDs; finite positions within 1,000,000 of the origin; sizes between the type's minimum and 10,000; labels up to 500 characters; at most 5,000 nodes and 10,000 arrows; every arrow joining two different nodes that exist and are not Text, at most once per direction; every `boundaryId` naming an attached boundary, without loops; icon names, columns and JSON text within their limits. Unknown fields are dropped. An opened file always becomes a new diagram with a new diagram ID.
+Checked in order: size (up to 100 MB, checked by `LibraryViewModel` before the file is read), JSON syntax, `app`, version, structure. Structure means correct types; unique IDs; finite positions within 1,000,000 of the origin; sizes between the type's minimum and 10,000; labels up to 500 characters; at most 5,000 nodes, 10,000 arrows and 10,000 lines; every arrow joining two different nodes that exist and are not Text, at most once per direction; every `boundaryId` naming an attached boundary, without loops; line ends stuck only to shapes that exist and are not Text; pictures embedded as PNG or JPEG; icon names, columns, items, languages and text within their limits. Unknown fields are dropped. An opened file always becomes a new diagram with a new diagram ID.
 
 ## ViewModels
-Plain classes with `subscribe` and `getSnapshot`, read through React's `useSyncExternalStore`. Repository, codec, encoder, settings and ID generator arrive through the constructor.
+Plain classes with `subscribe` and `getSnapshot`, read through React's `useSyncExternalStore`. Repository, codec, encoder, importer, settings and ID generator arrive through the constructor.
 
 | Class | Holds |
 |---|---|
@@ -241,7 +243,7 @@ stateDiagram-v2
   - Routes do not avoid other nodes, or arrows that belong to other sides.
 - SVG has no text wrapping, so `wrapText(text, maxWidth, measure)` breaks labels into lines. Text that does not fit ends with an ellipsis; the full label shows in a tooltip.
 - Fonts come from the system stack (Helvetica, Arial, sans-serif), because an SVG drawn as an image cannot load web fonts.
-- `renderSvg(content): RenderedSvg` draws the same components in the light theme with a 20 px margin around all nodes, arrows and arrow labels.
+- `renderSvg(content): RenderedSvg` draws the same components in the light theme with a 20 px margin around all nodes, arrows, lines and their labels.
 - PNG is drawn at 2x and the PDF image at 3x. Scale is reduced so that no side exceeds 8,192 px. PDF pages are capped at 14,400 points a side, the format's customary limit.
 
 ## Security
@@ -265,7 +267,7 @@ The production build sets a content security policy in a `<meta>` tag, so it wor
 | Requirement | Unit | UI |
 |---|---|---|
 | R1 | Node added with type, label and position | Drag from palette; add by keyboard |
-| R2 | Every type has a label, size and icon | Palette shows all ten |
+| R2 | Every type has a label, size and icon | Palette shows all tools in order |
 | R3 | Minimum size | Drag and resize land on the grid |
 | R4 | Label set; unknown ID ignored | Enter saves, Escape cancels, click away saves |
 | R5 | Move, copy and remove several | Shift-click and box-select |
@@ -287,7 +289,7 @@ The production build sets a content security policy in a `<meta>` tag, so it wor
 | R21 | Encode then decode gives equal content | Save, reopen, original still there |
 | R22 | One case per `BackupError` and structure rule | Error shown, list unchanged |
 | R23 | Settings defaults when storage is blocked | System theme, toggle, reload |
-| N1 | | Frame times while dragging, 200 nodes and 300 arrows |
+| N1 | | Frame times while dragging, 200 nodes, 300 arrows and 50 lines stuck to the dragged node |
 | N2 | | Suite runs in Chromium, Firefox and WebKit at 1440 px, and in Chromium at 1024 px |
 | N3 | | No request leaves the origin during a full journey |
 | N4 | | Keyboard-only toolbar journey; axe checks in both themes |
