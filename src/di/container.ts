@@ -9,6 +9,8 @@ import { EditorViewModel } from '../ui/editor/EditorViewModel';
 import { ExportViewModel } from '../ui/export/ExportViewModel';
 import { LibraryViewModel } from '../ui/library/LibraryViewModel';
 import { createFittingSize } from '../ui/shapes/fittingSize';
+import { mermaidColours } from '../ui/shapes/mermaidColours';
+import { LIGHT_PALETTE } from '../ui/shapes/palette';
 import { createBrowserMeasure, type MeasureText } from '../ui/shapes/text';
 import { ThemeViewModel } from '../ui/theme/ThemeViewModel';
 
@@ -34,7 +36,7 @@ export function createContainer(): Container {
     newId,
     createFittingSize(measure),
     new ImageImporterBrowser(),
-    new DiagramDrawerMermaid(),
+    new DiagramDrawerMermaid(mermaidColours(LIGHT_PALETTE)),
   );
   const session = new DocumentSession(editor, repository, settings);
   const library = new LibraryViewModel(session, repository, settings, new BackupCodecJson());

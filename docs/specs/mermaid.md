@@ -20,7 +20,8 @@ Today they need another tool. The app also does not show which version is runnin
 - R82: A new block has the size Mermaid gives it, but at most 640 px on its longest side. Resizing keeps its proportions, and the picture stays sharp at any size.
 - R83: The block has an optional title, edited in the dialog and shown below the picture.
 - R84: A block can be moved, copied, deleted, undone, connected with arrows, saved, backed up and exported to PNG, SVG and PDF, like an image.
-- R85: The picture always has light colours. In the dark theme it is shown on a light card.
+- R85: Flowchart, sequence, class, state, ER, block and requirement drawings have the colours of the app and follow its light and dark theme at once, without loading Mermaid. Exports are light, like everything else in them.
+- R90: Given a drawing of another kind, one whose text names a theme or sets colours, or one saved by version 1.1.0, then it keeps its colours and is shown on a light card in the dark theme. Saving a block from 1.1.0 again gives it the colours of the app.
 - R86: Given that Mermaid cannot be loaded, for example offline, then the dialog says so and can try again. Existing blocks are still shown and exported.
 - R87: Text is limited to 20,000 characters, like code. A drawing over 1.5 million characters is refused with a message.
 
@@ -42,7 +43,7 @@ Today they need another tool. The app also does not show which version is runnin
 - A block is one picture. Arrows connect to the block, not to a box inside it.
 
 ### Out of scope
-Turning Mermaid into shapes or shapes into Mermaid, importing `.mmd` files, choosing a Mermaid theme in the app, dark pictures,
+Turning Mermaid into shapes or shapes into Mermaid, importing `.mmd` files, choosing a Mermaid theme in the app, 
 clickable links inside a drawing, colouring Mermaid text in the dialog, Mermaid as a language of the Code block.
 
 ## High-Level Design
@@ -52,6 +53,7 @@ clickable links inside a drawing, colouring Mermaid text in the dialog, Mermaid 
 | D22: What is stored? | The text and the finished picture | Only the text: every open and export would first load Mermaid and wait for it, fail offline, and could look different after a Mermaid update |
 | D23: Which kind of picture? | SVG | PNG, as for images: a trial with a tall flowchart gave 88 x 1000 px, which cannot be read |
 | D24: How is the SVG shown? | As an image, where browsers run no scripts and load nothing | Placed in the page as markup: a changed backup file could then bring in active content |
+| D26: How does a drawing follow the theme? | Stored once in light colours. For the dark theme, the app puts its colours into the variables that Mermaid writes into each picture | Two stored pictures: twice the size, and a new format version. Drawing again: needs Mermaid whenever a diagram is opened |
 | D25: Can broken text be saved? | No | Yes, as with code: there would be no picture to show |
 
 ```mermaid
@@ -70,7 +72,7 @@ flowchart LR
 | `schema.ts`, `backup/` | data | Format version 6, checks | R84 |
 | `image/ImageEncoderBrowser.ts` | data | Prepares pictures before drawing an export | R84 |
 | `editor/MermaidDialog.tsx`, `editor/DrawingPreview.ts` | ui | Text, preview, messages | R78-R81, R83, R86 |
-| `shapes/PictureShape.tsx` | ui | Draws the picture, on a light card | R82, R83, R85 |
+| `shapes/PictureShape.tsx` | ui | Draws the picture, on a light card when it has its own colours | R82, R83, R85, R90 |
 | `editor/ShapePalette.tsx` | ui | Tool and version line | R77, R88, R89 |
 
 **When something fails**
@@ -113,8 +115,9 @@ interface DiagramDrawer {
 
 ### Drawing
 - `import('mermaid')` runs on the first call. A failed load is not remembered, so the next call tries again.
-- Settings: `startOnLoad: false`, `securityLevel: 'stricter'` and `suppressErrorRendering: true`. Colours and font are those of Mermaid's default theme, which is light and uses system fonts.
+- Settings: `startOnLoad: false`, `securityLevel: 'stricter'` and `suppressErrorRendering: true`. Drawings that follow the app use Mermaid's `base` theme, which has no fixed colours, with the light colours of the app. All others use its default theme.
 - Calls run one after another, because Mermaid keeps its settings and measuring element in the page.
+- A drawing follows the app when its kind is one of those in R85, its text names no theme, and the finished SVG has no fixed colour. It is then marked with `data-colours="app"`, which is all that `recolour` in `ui/shapes/mermaidColours.ts` looks for. The mark is part of the picture, so the format version stays 6.
 - The `viewBox` gives the size, which is written into the SVG as `width` and `height`; browsers disagree on how to scale an SVG without them.
 - `DrawingPreview` waits 300 ms after a key press, and drops a result that is not for the latest text.
 - The finished picture is loaded once before it is accepted, which finds the rare text that gives a damaged one.
@@ -136,7 +139,8 @@ interface DiagramDrawer {
 | R77 | `TOOLS` holds every type once | Order; last tool reachable at 1024 x 600 |
 | R78, R81, R83 | `setDrawing`: one undo, width kept | Add, cancel, edit, title, keyboard only |
 | R79, R80 | Late result dropped | Preview follows typing; message with line number; Save not available |
-| R82, R85 | Size limit, proportions | Resize; light card in the dark theme |
+| R82, R85 | Size limit, proportions | Resize |
+| R85, R90 | Recolouring; light card without the mark | Colours after switching the theme, per kind; own colours kept; light export |
 | R84 | Copy, delete, backup round trip | Reload; PNG and PDF contain the picture even when the browser has not shown it before |
 | R86, R87 | Failed load, then a good one; limits | Blocked download shows the message; an existing block is still shown |
 | R88, R89 | Exports contain no version | Text matches `package.json`; visible while the list scrolls |
@@ -158,7 +162,8 @@ UI tests are in `tests/e2e/`. Other tests sit beside the code.
 |---|---|---|
 | R77 | `domain/model/tools.ts`, `ui/shapes/toolIcons.ts` | `tools.test.ts`, `editor.spec.ts` |
 | R78-R81 | `ui/editor/MermaidDialog.tsx`, `ui/editor/DrawingPreview.ts`, `domain/edit/details.ts` | `DrawingPreview.test.ts`, `EditorViewModel.test.ts`, `edit.test.ts`, `mermaid.spec.ts` |
-| R82, R83, R85 | `domain/edit/nodes.ts`, `ui/shapes/PictureShape.tsx` | `edit.test.ts`, `shapes.test.tsx`, `mermaid.spec.ts` |
+| R85, R90 | `ui/shapes/mermaidColours.ts`, `data/diagram/DiagramDrawerMermaid.ts` | `shapes.test.tsx`, `mermaid.spec.ts` |
+| R82, R83 | `domain/edit/nodes.ts`, `ui/shapes/PictureShape.tsx` | `edit.test.ts`, `shapes.test.tsx`, `mermaid.spec.ts` |
 | R84 | `data/backup/`, `data/image/ImageEncoderBrowser.ts` | `BackupCodecJson.test.ts`, `mermaid.spec.ts` |
 | R86, R87, N3, N7 | `data/diagram/DiagramDrawerMermaid.ts` | `DiagramDrawerMermaid.test.ts`, `mermaid.spec.ts` (failed load, hostile content, load on demand) |
 | R88, R89 | `ui/editor/ShapePalette.tsx` | `quality.spec.ts` |

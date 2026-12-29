@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Mermaid blocks have the colours of the app and follow its light and dark theme
+
 ## 1.1.0
 
 - Mermaid block: a diagram written as text, with a live preview, that can be moved, connected and exported like an image

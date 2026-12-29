@@ -11,9 +11,11 @@ import {
 } from '../../domain/model/diagram';
 import { LOGO_NAMES } from '../../domain/model/iconNames';
 import { NODE_TYPES, type NodeType } from '../../domain/model/nodeTypes';
+import { APP_COLOURS_MARK } from '../../domain/ports/DiagramDrawer';
 import { ArrowShape, ConnectorShape } from './ArrowShape';
 import { createFittingSize } from './fittingSize';
 import { iconLabel, searchIcons } from './iconSet';
+import { recolour } from './mermaidColours';
 import { NodeShape } from './NodeShape';
 import { DARK_PALETTE, LIGHT_PALETTE } from './palette';
 import type { Route } from './routeArrows';
@@ -145,7 +147,7 @@ describe('shapes', () => {
     });
   });
 
-  test('drawings lie on a light card in both themes, with their title below', () => {
+  test('drawings with their own colours lie on a light card in both themes, with their title below', () => {
     const drawing: MermaidNode = {
       id: 'a',
       type: 'mermaid',
@@ -167,6 +169,16 @@ describe('shapes', () => {
       expect(markup).toContain(drawing.source);
       expect(markup).toContain('Orders');
     }
+  });
+
+  test('drawings in the colours of the app follow its theme, without a card', () => {
+    const svg = `<svg${APP_COLOURS_MARK} viewBox="0 0 9 9" style="--_b:var(--mermaid-mainBkg,#fff)"/>`;
+    const source = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    expect(recolour(source, LIGHT_PALETTE)).toBe(source);
+    expect(decodeURIComponent(recolour(source, DARK_PALETTE) ?? '')).toMatch(
+      new RegExp(` style="[^"]*--mermaid-mainBkg:${DARK_PALETTE.surface};[^"]*--_b:var`),
+    );
+    expect(recolour(source.replace('data-colours', 'data-other'), DARK_PALETTE)).toBeNull();
   });
 
   describe('icons', () => {

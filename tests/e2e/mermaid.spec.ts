@@ -130,6 +130,62 @@ test('says when Mermaid cannot be loaded, and can try again', async ({ page }) =
   await expect(save(page)).toBeEnabled();
 });
 
+/** The colour of one point of the picture as shown, given as shares of its size. */
+const colourAt = (page: Page, point: readonly [number, number]): Promise<string> =>
+  block(page)
+    .locator('image')
+    .evaluate(async (element, [x, y]) => {
+      const picture = new Image();
+      picture.src = element.getAttribute('href') ?? '';
+      await picture.decode();
+      const canvas = document.createElement('canvas');
+      const { naturalWidth: width, naturalHeight: height } = picture;
+      Object.assign(canvas, { width, height });
+      const context = canvas.getContext('2d');
+      context?.drawImage(picture, 0, 0);
+      const pixel = context?.getImageData(x * width, y * height, 1, 1).data ?? [];
+      return [...pixel].join();
+    }, point);
+
+const card = (page: Page): Locator => block(page).locator('rect');
+
+// Each point is inside a box of the drawing, beside its text.
+for (const [kind, text, point] of [
+  ['flowchart', 'flowchart LR\n  A[ ]', [0.3, 0.4]],
+  ['class', 'classDiagram\n  class A', [0.25, 0.25]],
+  ['state', 'stateDiagram-v2\n  A', [0.25, 0.4]],
+  ['ER', 'erDiagram\n  A', [0.25, 0.3]],
+  ['block', 'block-beta\n  a', [0.25, 0.3]],
+  ['requirement', 'requirementDiagram\n  element e {\n  type: x\n  }', [0.12, 0.3]],
+  ['sequence', 'sequenceDiagram\n  participant A', [0.35, 0.1]],
+] as const) {
+  test(`a ${kind} drawing follows the theme of the app`, async ({ page }) => {
+    await addBlock(page, text);
+    await expect(card(page)).toHaveCount(0);
+    expect(await colourAt(page, point)).toBe('255,255,255,255');
+    await tool(page, 'Use dark theme').click();
+    await expect.poll(() => colourAt(page, point)).toBe('30,41,59,255');
+    await expect(card(page)).toHaveCount(0);
+  });
+}
+
+for (const [name, text] of [
+  ['another kind', 'pie\n  "A": 1'],
+  ['a style', 'flowchart LR\n  A --> B\n  style A fill:#ff0'],
+  ['a class with a named colour', 'flowchart LR\n  A:::k --> B\n  classDef k fill:gold'],
+  ['a theme', '%%{init: {"theme": "forest"}}%%\nflowchart LR\n  A --> B'],
+  ['a coloured area', 'sequenceDiagram\n  rect rgb(200, 220, 255)\n  A->>B: x\n  end'],
+] as const) {
+  test(`a drawing with ${name} keeps its colours on a light card`, async ({ page }) => {
+    await addBlock(page, text);
+    const light = await sourceOf(page);
+    await tool(page, 'Use dark theme').click();
+    await expect(card(page)).toHaveCount(1);
+    expect(await sourceOf(page)).toBe(light);
+    if (name === 'a theme') expect(light).toContain('#cde498');
+  });
+}
+
 test.describe('hostile content', () => {
   let outside: string[];
 
@@ -184,6 +240,18 @@ test.describe('hostile content', () => {
     await expect(block(page)).toBeVisible();
     await block(page).click();
   });
+});
+
+test('an export made in the dark theme has the light colours', async ({ page }) => {
+  await addBlock(page, 'flowchart LR\n  A --> B');
+  const light = await block(page).locator('image').getAttribute('href');
+  await tool(page, 'Use dark theme').click();
+  await expect(block(page).locator('image')).not.toHaveAttribute('href', light ?? '');
+  await tool(page, 'Export').click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'SVG' }).click();
+  const file = await readFile(await (await downloading).path(), 'utf8');
+  expect(file).toContain(light ?? 'no picture');
 });
 
 for (const format of ['PNG', 'PDF']) {

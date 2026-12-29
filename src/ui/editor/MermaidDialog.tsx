@@ -3,7 +3,8 @@ import type { DrawingContents } from '../../domain/edit/details';
 import { MAX_LABEL_LENGTH, type MermaidNode } from '../../domain/model/diagram';
 import type { DrawError } from '../../domain/ports/DiagramDrawer';
 import { Modal } from '../Modal';
-import type { Palette } from '../shapes/palette';
+import { recolour } from '../shapes/mermaidColours';
+import { LIGHT_PALETTE, type Palette } from '../shapes/palette';
 import { CodeField } from './CodeField';
 import type { DrawingPreview } from './DrawingPreview';
 
@@ -39,7 +40,9 @@ export function MermaidDialog(props: MermaidDialogProps): ReactElement {
   const [preview] = useState(createPreview);
   const { drawing, error } = useSyncExternalStore(preview.subscribe, preview.getSnapshot);
   const hintId = useId();
-  const shown = drawing?.picture.source ?? block?.source;
+  const source = drawing?.picture.source ?? block?.source;
+  const themed = source === undefined ? null : recolour(source, palette);
+  const background = (themed ? palette : LIGHT_PALETTE).canvas;
   const finished = drawing?.text === text && error === null ? drawing : null;
   const save = (): void => {
     if (finished) onSave({ label, ...finished });
@@ -70,8 +73,8 @@ export function MermaidDialog(props: MermaidDialogProps): ReactElement {
             preview.change(next);
           }}
         />
-        <div className="drawing-preview">
-          {shown ? <img src={shown} alt="Preview" /> : !error && 'Loading…'}
+        <div className="drawing-preview" style={source ? { background } : undefined}>
+          {source ? <img src={themed ?? source} alt="Preview" /> : !error && 'Loading…'}
         </div>
       </div>
       <p className="code-status drawing-error" role="status">

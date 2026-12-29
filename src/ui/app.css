@@ -354,9 +354,7 @@ body {
   margin-top: 35px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  /* Drawings have light colours in both themes. */
-  background: #ffffff;
-  color: #475569;
+  color: var(--muted);
 }
 
 .drawing-preview img {

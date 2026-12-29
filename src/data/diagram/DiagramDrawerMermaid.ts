@@ -1,22 +1,23 @@
 import type { Mermaid } from 'mermaid';
 import { MAX_PICTURE_LENGTH, type Picture } from '../../domain/model/diagram';
 import { err, ok, type Result } from '../../domain/model/result';
-import type { DiagramDrawer, DrawError } from '../../domain/ports/DiagramDrawer';
+import {
+  APP_COLOURS_MARK,
+  type DiagramDrawer,
+  type DrawError,
+} from '../../domain/ports/DiagramDrawer';
 
 export const SVG_ADDRESS = 'data:image/svg+xml;charset=utf-8,';
 
 const NO_TYPE = 'Start with a kind of diagram, such as "flowchart LR" or "sequenceDiagram".';
 
-async function loadMermaid(): Promise<Mermaid> {
-  const { default: mermaid } = await import('mermaid');
-  mermaid.initialize({
-    startOnLoad: false,
-    // No scripts, and no links or pictures from other sites. The text cannot change this.
-    securityLevel: 'stricter',
-    suppressErrorRendering: true,
-  });
-  return mermaid;
-}
+/** The kinds that take all their colours from the theme. Others look wrong without their own. */
+const PLAIN_KINDS = /^(flowchart|sequence|class|state|er$|block|requirement)/;
+/** A theme named in the text, whose colours the user wants to see. */
+const NAMES_THEME = /\btheme(Variables|CSS)?["']?\s*:/;
+/** A fixed colour in a tag, such as one set by "style" or "classDef" in the text. */
+const FIXED_COLOUR =
+  /<[^>]*\b(fill|stroke|color)(="|:)\s*(?!none|url|var|inherit|currentColor|transparent|context)[^>]*>/;
 
 /** Gives the picture a definite size: browsers disagree on how to scale one without. */
 export function toPicture(svg: string): Picture | null {
@@ -37,6 +38,9 @@ export class DiagramDrawerMermaid implements DiagramDrawer {
   private previous: Promise<unknown> = Promise.resolve();
   private count = 0;
 
+  /** `colours` are the light colours of the app, by the names of Mermaid's theme variables. */
+  constructor(private readonly colours: Readonly<Record<string, string>>) {}
+
   /** One at a time, because Mermaid measures text on the page and shares its settings. */
   draw(text: string): Promise<Result<Picture, DrawError>> {
     const next = this.previous.then(() => this.drawNow(text));
@@ -45,15 +49,29 @@ export class DiagramDrawerMermaid implements DiagramDrawer {
   }
 
   private async drawNow(text: string): Promise<Result<Picture, DrawError>> {
-    this.mermaid ??= loadMermaid();
+    this.mermaid ??= import('mermaid').then((module) => module.default);
     const mermaid = await this.mermaid.catch(() => null);
     if (!mermaid) {
       this.mermaid = null; // The next call tries again.
       return err({ kind: 'unavailable' });
     }
     try {
+      const inAppColours = PLAIN_KINDS.test(mermaid.detectType(text)) && !NAMES_THEME.test(text);
+      mermaid.initialize({
+        startOnLoad: false,
+        // No scripts, and no links or pictures from other sites. The text cannot change this.
+        securityLevel: 'stricter',
+        suppressErrorRendering: true,
+        ...(inAppColours
+          ? { theme: 'base', themeVariables: this.colours }
+          : { theme: 'default', themeVariables: {} }),
+      });
       const { svg } = await mermaid.render(`mermaid-${this.count++}`, text);
-      const picture = toPicture(svg);
+      const root = svg.indexOf('>');
+      const followsTheme = inAppColours && !FIXED_COLOUR.test(svg.slice(root + 1));
+      const picture = toPicture(
+        followsTheme ? svg.replace('<svg', `<svg${APP_COLOURS_MARK}`) : svg,
+      );
       if (!picture) return invalid('There is nothing to draw yet.');
       if (picture.source.length > MAX_PICTURE_LENGTH) return err({ kind: 'tooLarge' });
       // Finds the rare text that gives a damaged picture, such as one with control characters.

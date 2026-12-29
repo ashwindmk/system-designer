@@ -1,6 +1,7 @@
-import type { ReactElement } from 'react';
+import { type ReactElement, useMemo } from 'react';
 import type { ImageNode, MermaidNode } from '../../domain/model/diagram';
 import { NODE_TYPE_SPECS, type Size } from '../../domain/model/nodeTypes';
+import { recolour } from './mermaidColours';
 import { LIGHT_PALETTE, type Palette } from './palette';
 import { TextLines } from './TextLines';
 import { LINE_HEIGHT, type MeasureText, type WrappedText, wrapText } from './text';
@@ -36,15 +37,20 @@ interface PictureShapeProps {
 export function PictureShape({ node, palette, measure }: PictureShapeProps): ReactElement {
   const { source, label, width, height } = node;
   const { text, pictureHeight } = layOut(node, measure);
+  const isDrawing = node.type === 'mermaid';
+  const themed = useMemo(
+    () => (isDrawing ? recolour(source, palette) : null),
+    [isDrawing, source, palette],
+  );
   return (
     <g>
       {text.truncated && <title>{label}</title>}
-      {node.type === 'mermaid' && (
-        // Drawings have light colours in both themes.
+      {isDrawing && !themed && (
+        // Colours of its own are made for a light background.
         <rect width={width} height={pictureHeight} rx={8} fill={LIGHT_PALETTE.surface} />
       )}
       <image
-        href={source}
+        href={themed ?? source}
         width={width}
         height={pictureHeight}
         preserveAspectRatio="xMidYMid meet"
