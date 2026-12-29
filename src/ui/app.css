@@ -209,6 +209,17 @@ body {
   place-items: center;
 }
 
+/* Its border and padding are outside the box, so that a text wraps in the field as it is drawn. The
+   field grows downwards, away from the buttons above it. */
+.shape[data-type="text"] .shape-label-editor {
+  inset: -5.5px;
+  place-items: start stretch;
+}
+
+.shape[data-type="text"] .label-editor {
+  min-height: 100%;
+}
+
 /* A boundary's title is at its top left, so its editor is too. */
 .shape[data-type="boundary"] .shape-label-editor {
   inset: 3px 40px auto 26px;
@@ -487,6 +498,17 @@ body {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--panel);
+}
+
+.text-style {
+  min-height: 28px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
 }
 
 .outline-buttons .button {

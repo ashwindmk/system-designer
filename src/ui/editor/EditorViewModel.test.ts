@@ -32,6 +32,23 @@ describe('EditorViewModel', () => {
     expect(nodeIds()).toEqual(['id0']);
   });
 
+  test('formats every selected text in one undoable step, and grows a text that is edited', () => {
+    editor.add('text', AT);
+    editor.add('service', AT);
+    editor.add('text', AT);
+    editor.selectAll();
+    editor.setSelectedTextFormats({ style: 'h2', align: 'left' });
+    const heading = { style: 'h2', align: 'left', width: 300, height: 200 };
+    expect(state().content.nodes).toMatchObject([heading, { type: 'service' }, heading]);
+    editor.undo();
+    const plain = { style: 'regular', align: 'center', width: 160, height: 40 };
+    expect(state().content.nodes).toMatchObject([plain, { type: 'service' }, plain]);
+
+    editor.startEditing('id0');
+    editor.finishEditing('Orders');
+    expect(state().content.nodes[0]).toMatchObject({ label: 'Orders', width: 300, height: 200 });
+  });
+
   test('adds an icon only once it is chosen, in one undoable step', () => {
     editor.add('icon', AT);
     expect(state()).toMatchObject({

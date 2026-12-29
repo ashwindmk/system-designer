@@ -13,7 +13,10 @@ import {
   setPictureLabel,
   setRequirements,
   setTable,
+  setText,
+  setTextFormat,
   type TableContents,
+  type TextFormat,
   toggleRequirement,
 } from '../../domain/edit/details';
 import { addLine, moveLineEnd, NEW_LINE_SIZE, styleLine } from '../../domain/edit/lines';
@@ -237,6 +240,16 @@ export class EditorViewModel extends Observable<EditorState> {
     );
   }
 
+  setSelectedTextFormats(format: TextFormat): void {
+    const { selection } = this.getSnapshot();
+    this.apply(
+      [...selection].reduce(
+        (content, id) => setTextFormat(content, id, format, this.fittingSize),
+        this.content,
+      ),
+    );
+  }
+
   deleteSelection(): void {
     this.apply(remove(this.content, this.getSnapshot().selection));
   }
@@ -246,11 +259,17 @@ export class EditorViewModel extends Observable<EditorState> {
   }
 
   finishEditing(label: string): void {
-    this.finish((content, id) =>
-      content.nodes.some((node) => node.id === id && ['icon', 'image'].includes(node.type))
-        ? setPictureLabel(content, id, label, this.fittingSize)
-        : setLabel(content, id, label),
-    );
+    this.finish((content, id) => {
+      switch (content.nodes.find((node) => node.id === id)?.type) {
+        case 'icon':
+        case 'image':
+          return setPictureLabel(content, id, label, this.fittingSize);
+        case 'text':
+          return setText(content, id, label, this.fittingSize);
+        default:
+          return setLabel(content, id, label);
+      }
+    });
   }
 
   finishEditingTable(table: TableContents): void {

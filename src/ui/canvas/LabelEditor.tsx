@@ -1,13 +1,20 @@
-import { type KeyboardEvent, type ReactElement, useEffect, useRef } from 'react';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactElement,
+  useEffect,
+  useRef,
+} from 'react';
 import { MAX_LABEL_LENGTH } from '../../domain/model/diagram';
 
 interface LabelEditorProps {
   readonly label: string;
+  readonly style?: CSSProperties | undefined;
   readonly onFinish: (label: string) => void;
   readonly onCancel: () => void;
 }
 
-export function LabelEditor({ label, onFinish, onCancel }: LabelEditorProps): ReactElement {
+export function LabelEditor({ label, style, onFinish, onCancel }: LabelEditorProps): ReactElement {
   const input = useRef<HTMLTextAreaElement>(null);
   // Removing a focused field can fire blur, which must not save a cancelled edit.
   const closed = useRef(false);
@@ -41,6 +48,7 @@ export function LabelEditor({ label, onFinish, onCancel }: LabelEditorProps): Re
       ref={input}
       className="label-editor nodrag nopan nowheel"
       aria-label="Label"
+      style={style}
       defaultValue={label}
       maxLength={MAX_LABEL_LENGTH}
       rows={2}

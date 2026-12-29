@@ -20,6 +20,7 @@ import { hasContents } from '../../domain/model/nodeTypes';
 import type { EditorState, EditorViewModel } from './EditorViewModel';
 import { IconPicker } from './IconPicker';
 import { SHORTCUTS } from './shortcuts';
+import { TextFormatControls } from './TextFormatControls';
 import { ToolButton } from './ToolButton';
 
 interface ToolbarProps {
@@ -57,6 +58,9 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
   const outlines = content.nodes
     .filter(({ id }) => selection.has(id))
     .flatMap((node) => outlineChoice(node) ?? []);
+  const texts = content.nodes
+    .filter((node) => node.type === 'text')
+    .filter(({ id }) => selection.has(id));
   const lines = content.lines.filter(({ id }) => selection.has(id));
   const all = (matches: (arrow: (typeof arrows)[number]) => boolean): boolean =>
     arrows.every(matches);
@@ -122,6 +126,14 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
                 onClick={() => editor.setSelectedOutlines(outline)}
               />
             ))}
+          </fieldset>
+        )}
+        {texts.length > 0 && (
+          <fieldset className="toolbar-group" aria-label="Text format">
+            <TextFormatControls
+              texts={texts}
+              onChange={(format) => editor.setSelectedTextFormats(format)}
+            />
           </fieldset>
         )}
         {arrows.length > 0 && (

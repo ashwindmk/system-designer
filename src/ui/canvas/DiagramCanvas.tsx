@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { TextFormat } from '../../domain/edit/details';
 import type {
   DiagramContent,
   LineEnd,
@@ -69,6 +70,10 @@ const ALIGN_TOLERANCE = 5;
 const UNALIGNED: Alignment = { delta: { x: 0, y: 0 }, guides: [] };
 const FIT_OPTIONS = { padding: 60, maxZoom: 1 };
 
+/** Clicks on the buttons above a node reach the canvas as clicks on the node. */
+const isOnNodeToolbar = (target: EventTarget): boolean =>
+  target instanceof Element && target.closest('.react-flow__node-toolbar') !== null;
+
 const overlaps = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
@@ -84,6 +89,8 @@ export interface CanvasActions {
   readonly onSetAttached: (id: NodeId, attached: boolean) => void;
   /** Of the selected boundaries and plain shapes. */
   readonly onSetOutline: (outline: Outline) => void;
+  /** Of the selected texts. */
+  readonly onSetTextFormat: (format: TextFormat) => void;
   readonly onToggleItem: (id: NodeId, index: number) => void;
   readonly onMoveLineEnd: (id: LineId, which: 'start' | 'end', to: LineEnd) => void;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
@@ -234,6 +241,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
       onResize: actions.onResize,
       onSetAttached: actions.onSetAttached,
       onSetOutline: actions.onSetOutline,
+      onSetTextFormat: actions.onSetTextFormat,
       onToggleItem: actions.onToggleItem,
       onMoveLineEnd: actions.onMoveLineEnd,
       onFinishEditing: actions.onFinishEditing,
@@ -265,7 +273,9 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
           onNodeClick={(event, node) => {
             if (isAddTextSpot(event.target)) actions.onStartEditing(node.id);
           }}
-          onNodeDoubleClick={(_event, node) => actions.onStartEditing(node.id)}
+          onNodeDoubleClick={(event, node) => {
+            if (!isOnNodeToolbar(event.target)) actions.onStartEditing(node.id);
+          }}
           onEdgeClick={(event, edge) => {
             if (isAddTextSpot(event.target)) actions.onStartEditing(edge.id);
           }}
