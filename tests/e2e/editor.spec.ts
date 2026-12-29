@@ -914,6 +914,33 @@ test('a boundary can be round or a cloud, and still carries its contents', async
   await expect(boundary.locator('ellipse')).toHaveCount(1);
 });
 
+test('a selected boundary has buttons above it that change its shape', async ({ page }) => {
+  await dropShape(page, 'Boundary', { x: 0, y: 0 });
+  await dropShape(page, 'Service', { x: 0, y: 0 });
+  await deselect(page);
+  const boundary = node(page, 'Boundary: Boundary');
+  const buttons = page.getByRole('group', { name: 'Boundary shape' });
+  await expect(buttons).toHaveCount(0);
+
+  await boundary.click({ position: { x: 30, y: 60 } });
+  const [shape, bar] = [await box(boundary), await box(buttons)];
+  expect(bar.y + bar.height).toBeLessThanOrEqual(shape.y);
+  await buttons.getByRole('button', { name: 'Cloud' }).click();
+  await expect(boundary.locator('.shape')).toHaveAttribute('data-outline', 'cloud');
+  await expect(buttons.getByRole('button', { name: 'Cloud' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await buttons.getByRole('button', { name: 'Round' }).click();
+  await expect(boundary.locator('.shape')).toHaveAttribute('data-outline', 'round');
+  await tool(page, 'Undo').click();
+  await expect(boundary.locator('.shape')).toHaveAttribute('data-outline', 'cloud');
+
+  await page.getByRole('button', { name: 'Zoom Out' }).click();
+  await expect.poll(async () => (await box(boundary)).width).toBeLessThan(shape.width - 10);
+  expect((await box(buttons)).height).toBeCloseTo(bar.height, 0);
+});
+
 test('a boundary is renamed at its title', async ({ page }) => {
   await dropShape(page, 'Boundary', { x: 0, y: 0 });
   const boundary = node(page, 'Boundary: Boundary');

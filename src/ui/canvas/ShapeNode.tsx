@@ -8,6 +8,7 @@ import { AttachButton } from './AttachButton';
 import { useCanvasContext } from './CanvasContext';
 import { ItemCheckboxes } from './ItemCheckboxes';
 import { LabelEditor } from './LabelEditor';
+import { OutlineButtons } from './OutlineButtons';
 import type { ShapeFlowNode } from './projection';
 
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left] as const;
@@ -50,10 +51,13 @@ function ShapeNodeView(props: NodeProps<ShapeFlowNode>): ReactElement {
         />
       )}
       {node.type === 'boundary' && (
-        <AttachButton
-          attached={node.attached}
-          onChange={(attached) => onSetAttached(id, attached)}
-        />
+        <>
+          <AttachButton
+            attached={node.attached}
+            onChange={(attached) => onSetAttached(id, attached)}
+          />
+          <OutlineButtons outline={node.outline} onChange={context.onSetOutline} />
+        </>
       )}
       {editing === id && !hasContents(node.type) && (
         <div className="shape-label-editor" data-empty={node.label === ''}>

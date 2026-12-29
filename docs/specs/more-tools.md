@@ -27,7 +27,7 @@ Today those need another tool.
 - R54: Given an arrow to a Round or Cloud, then it ends at the visible outline, not at the rectangle around it.
 
 **Boundary outline**
-- R55: Given a selected boundary, when its outline is changed to Box, Round or Cloud, then only the outline changes; its contents, title and attach button keep working. New boundaries are Box.
+- R55: Given a selected boundary, when its outline is changed to Box, Round or Cloud, then only the outline changes; its contents, title and attach button keep working. New boundaries are Box. The choice is shown with words directly above a boundary that is selected on its own, and in the toolbar.
 - R56: For every outline, a shape is inside a boundary when it lies within the rectangle around that boundary.
 
 **Line**
@@ -237,7 +237,7 @@ interface ImageImporter { read(file: Blob): Promise<Result<Picture, ImportError>
 
 ### Toolbar and palette
 - `ShapePalette` lists `TOOLS`. It already scrolls (R47), and focus scrolls a tool into view.
-- One selected boundary shows Box, Round and Cloud buttons. Selected lines show solid, dashed, and no, one or two arrowheads. "Edit contents" also covers Requirements, Format and Code.
+- Selected boundaries show Box, Round and Cloud buttons. `canvas/OutlineButtons.tsx` shows the same above a boundary that is selected on its own, since the ones in the toolbar were hard to find. Selected lines show solid, dashed, and no, one or two arrowheads. "Edit contents" also covers Requirements, Format and Code.
 
 ### Format version 4
 - `schema.ts` gets one function, `upgradeContent(content, version)`, used by both the repository and the backup reader. To reach version 4: `json` becomes `format` with language `json`; boundaries get the `box` outline; `lines` starts empty.

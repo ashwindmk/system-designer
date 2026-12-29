@@ -27,6 +27,7 @@ import type {
   LineEnd,
   LineId,
   NodeId,
+  Outline,
   Point,
   Rect,
 } from '../../domain/model/diagram';
@@ -81,6 +82,8 @@ export interface CanvasActions {
   readonly onMove: (ids: ReadonlySet<NodeId>, delta: Point) => void;
   readonly onResize: (id: NodeId, rect: Rect) => void;
   readonly onSetAttached: (id: NodeId, attached: boolean) => void;
+  /** Of the selected boundaries. */
+  readonly onSetOutline: (outline: Outline) => void;
   readonly onToggleItem: (id: NodeId, index: number) => void;
   readonly onMoveLineEnd: (id: LineId, which: 'start' | 'end', to: LineEnd) => void;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
@@ -230,6 +233,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
       editing,
       onResize: actions.onResize,
       onSetAttached: actions.onSetAttached,
+      onSetOutline: actions.onSetOutline,
       onToggleItem: actions.onToggleItem,
       onMoveLineEnd: actions.onMoveLineEnd,
       onFinishEditing: actions.onFinishEditing,

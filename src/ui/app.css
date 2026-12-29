@@ -442,6 +442,21 @@ body {
   color: var(--accent-text);
 }
 
+.outline-buttons {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.outline-buttons .button {
+  min-height: 28px;
+  padding: 3px 8px;
+}
+
 .guides {
   position: absolute;
   z-index: 4;

@@ -29,6 +29,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.goto('/');
     await dropShape(page, 'Boundary', { x: -200, y: 0 });
+    await expectAccessible(page);
     await dropShape(page, 'Service', { x: -200, y: 0 });
     await dropShape(page, 'Database', { x: 200, y: 0 });
     await deselect(page);
