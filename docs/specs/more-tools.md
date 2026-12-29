@@ -207,7 +207,7 @@ meetOutline(outline: Outline, rect: Rect, from: Point): Point   // walking strai
 nearestOnOutline(outline: Outline, rect: Rect, to: Point): Point
 ```
 - `CLOUD` is a list of circles that touch all four sides of the unit square. The outline joins them where neighbours cross; stretched circles are ellipses, which SVG arcs draw exactly.
-- `routeArrows` stays as it is. Afterwards, the first and last point of a route move inwards to the outline when the shape is Round or Cloud, or a boundary with that outline.
+- `routeArrows` ends every arrow on the visible outline of its shapes, using `distanceToOutline` for Round, Cloud and boundaries with these outlines.
 - Round and Cloud labels wrap within the largest rectangle that fits inside. A Round or Cloud boundary has its title centred near the top. The attach button stays at the corner of the rectangle, so it is always in the same place.
 
 ### Requirements block
@@ -274,7 +274,7 @@ Each is one commit that leaves every check green.
 | R46, R47 | `domain/model/tools.ts`, `ui/editor/ShapePalette.tsx` | `tools.test.ts`, `editor.spec.ts` |
 | R48 | `domain/edit/nodes.ts`, `domain/edit/clipboard.ts`, `ui/shapes/renderSvg.tsx` | `edit.test.ts`, `lines.test.ts`, `shapes.test.tsx`, `renderSvg.test.ts`, `editor.spec.ts`, `images.spec.ts` |
 | R49-R52 | `domain/edit/details.ts`, `ui/shapes/RequirementsShape.tsx`, `ui/canvas/ItemCheckboxes.tsx`, `ui/editor/RequirementsDialog.tsx` | `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts`, `quality.spec.ts` |
-| R53-R56, R76 | `domain/edit/details.ts`, `ui/canvas/OutlineButtons.tsx`, `ui/shapes/outline.ts`, `ui/shapes/routeDiagram.ts`, `ui/shapes/NodeShape.tsx`, `ui/editor/Toolbar.tsx` | `outline.test.ts`, `edit.test.ts`, `editor.spec.ts` |
+| R53-R56, R76 | `domain/edit/details.ts`, `ui/canvas/OutlineButtons.tsx`, `ui/shapes/outline.ts`, `ui/shapes/routeArrows.ts`, `ui/shapes/NodeShape.tsx`, `ui/editor/Toolbar.tsx` | `outline.test.ts`, `routeArrows.test.ts`, `edit.test.ts`, `editor.spec.ts` |
 | R57-R63 | `domain/edit/lines.ts`, `domain/edit/lineEnds.ts`, `domain/edit/boundaries.ts`, `ui/canvas/LineNode.tsx`, `ui/canvas/stickTo.ts` | `lines.test.ts`, `stickTo.test.ts`, `editor.spec.ts` |
 | R64, R65 | `domain/model/languages.ts`, `domain/edit/details.ts`, `ui/shapes/CodeShape.tsx`, `ui/editor/CodeDialog.tsx` | `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts` |
 | R66-R69 | `data/image/ImageImporterBrowser.ts`, `ui/editor/ImageDialog.tsx`, `ui/editor/EditorViewModel.ts`, `ui/shapes/PictureShape.tsx` | `EditorViewModel.test.ts`, `shapes.test.tsx`, `images.spec.ts`, `quality.spec.ts` |

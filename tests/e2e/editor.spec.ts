@@ -164,6 +164,8 @@ test.describe('arrows', () => {
     const start = await centre(database);
     await dragMouse(page, start, { x: start.x + 50, y: start.y + 150 });
     await expect(line).not.toHaveAttribute('d', before ?? '');
+    // One straight line, although the shapes no longer line up.
+    await expect(line).toHaveAttribute('d', /^M[^L]+L[^L]+$/);
 
     await page.keyboard.press('Delete');
     await expect(database).toHaveCount(0);
@@ -199,7 +201,7 @@ test.describe('arrows', () => {
 
     const a = await centre(node(page, 'Service: Service'));
     const b = await centre(node(page, 'Database: Database'));
-    await page.mouse.dblclick((a.x + b.x) / 2, a.y);
+    await page.mouse.dblclick((a.x + b.x) / 2, (a.y + b.y) / 2);
     await expect(page.getByRole('textbox', { name: 'Label' })).toHaveValue('SQL');
     await page.keyboard.press('Escape');
   });

@@ -7,7 +7,7 @@ import { ArrowShape, arrowLabelRect, ConnectorShape } from './ArrowShape';
 import { boundsOf } from './boundsOf';
 import { NodeShape } from './NodeShape';
 import { LIGHT_PALETTE } from './palette';
-import { routeDiagram } from './routeDiagram';
+import { routeArrows } from './routeArrows';
 import type { MeasureText } from './text';
 
 const MARGIN = 20;
@@ -21,7 +21,7 @@ export function renderSvg(
   measure: MeasureText,
 ): RenderedSvg {
   const rects = rectsOf(nodes);
-  const byArrow = routeDiagram({ nodes, arrows }, rects);
+  const byArrow = routeArrows({ nodes, arrows }, rects);
   const routes = arrows.flatMap((arrow) => {
     const route = byArrow.get(arrow.id);
     return route ? [{ arrow, route }] : [];

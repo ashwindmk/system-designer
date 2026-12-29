@@ -236,11 +236,11 @@ stateDiagram-v2
 - Copy and paste use an in-app clipboard, so they work across diagrams in one tab but not between tabs.
 
 ## Shapes and export
-- `routeArrows(nodes: ReadonlyMap<NodeId, Rect>, arrows: readonly Arrow[]): ReadonlyMap<ArrowId, Route>` returns right-angled routes between facing sides, where `Route` is `{ points: readonly Point[]; labelAt: Point }`. Canvas and export both use it. All arrows are routed together:
-  - Arrows sharing a side are spread up to 20 px apart, in the order of the nodes they lead to.
-  - A side that leads to only one node shifts by up to 30 px to keep its arrows straight.
-  - Arrows that turn do so at different distances, outermost first, so arrows of one side do not cross.
-  - Routes do not avoid other nodes, or arrows that belong to other sides.
+- `routeArrows({ nodes, arrows }, rects: ReadonlyMap<NodeId, Rect>): ReadonlyMap<ArrowId, Route>` returns one straight line per arrow, where `Route` is `{ points: readonly Point[]; labelAt: Point }`. Canvas and export both use it.
+  - An arrow points from the centre of one node to the centre of the other, and is cut off at the visible outline of both.
+  - Arrows between the same two nodes, in either direction, run side by side, up to 20 px apart and closer on small nodes.
+  - An arrow between a node and the boundary around it takes the short way from one outline to the other.
+  - Routes do not avoid other nodes or arrows.
 - SVG has no text wrapping, so `wrapText(text, maxWidth, measure)` breaks labels into lines. Text that does not fit ends with an ellipsis; the full label shows in a tooltip.
 - Fonts come from the system stack (Helvetica, Arial, sans-serif), because an SVG drawn as an image cannot load web fonts.
 - `renderSvg(content): RenderedSvg` draws the same components in the light theme with a 20 px margin around all nodes, arrows, lines and their labels.

@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Editor with common system shapes, attached arrows, boundaries, labels, undo and keyboard shortcuts
-- Arrows sharing a side of a shape are spread out, so each can be followed
+- Arrows are straight, and those between the same two shapes run side by side
 - Boundaries move alone until attached to the shapes inside them, with a button at their top right
 - Boundaries can be placed inside each other, and an attached one carries everything inside it
 - Boundaries are renamed at their title

@@ -62,7 +62,7 @@ describe('projection to React Flow', () => {
       node.id === 'vpc' ? { ...node, position: { x: -200, y: -650 } } : node,
     );
     const after = toFlowEdges(joined, NONE, dragged, before);
-    expect(after[0]?.data?.route.points[0]).toEqual({ x: 80, y: -500 });
+    expect(after[0]?.data?.route.points[0]).toEqual({ x: 48, y: -460 });
     expect(after[1]).toBe(before[1]);
   });
 });
@@ -89,7 +89,7 @@ describe('nested boundaries', () => {
       node.id === 'region' ? { ...node, position: { x: -400, y: -1000 } } : node,
     );
     const [edge] = toFlowEdges(nested, NONE, nodes, []);
-    expect(edge?.data?.route.points[0]).toEqual({ x: 0, y: -560 });
+    expect(edge?.data?.route.points[0]).toEqual({ x: 40, y: -560 });
   });
 
   test('move once, however deep the reported nodes are', () => {

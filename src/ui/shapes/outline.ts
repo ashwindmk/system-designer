@@ -110,6 +110,28 @@ export function meetOutline(
     : { x: from.x, y: rect.y + hit * rect.height };
 }
 
+/** From a point inside a shape to its outline, in the direction of the unit vector `unit`. */
+export function distanceToOutline(outline: Outline, rect: Rect, from: Point, unit: Point): number {
+  const { x, y, width, height } = rect;
+  if (outline !== 'box') {
+    // In the unit square, where the parts of the outline are circles; distances stay the same.
+    const [px, py] = [(from.x - x) / width, (from.y - y) / height];
+    const [dx, dy] = [unit.x / width, unit.y / height];
+    const hits = ARCS[outline].flatMap(({ circle }) => {
+      const [ox, oy] = [px - circle.x, py - circle.y];
+      const a = dx ** 2 + dy ** 2;
+      const b = ox * dx + oy * dy;
+      const root = Math.sqrt(b ** 2 - a * (ox ** 2 + oy ** 2 - circle.r ** 2));
+      return Number.isNaN(root) ? [] : [(root - b) / a];
+    });
+    const furthest = Math.max(...hits);
+    if (furthest > 0) return furthest;
+  }
+  const toSide = (at: number, start: number, end: number, speed: number): number =>
+    speed === 0 ? Number.POSITIVE_INFINITY : ((speed > 0 ? end : start) - at) / speed;
+  return Math.min(toSide(from.x, x, x + width, unit.x), toSide(from.y, y, y + height, unit.y));
+}
+
 /** Whether a point is inside the outline, not just inside the rectangle around it. */
 export function isWithin(outline: Outline, rect: Rect, at: Point): boolean {
   const { x, y, width, height } = rect;

@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { connect } from '../../domain/edit/arrows';
-import { addNode } from '../../domain/edit/nodes';
-import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
 import { cloudPath, isWithin, LABEL_SHARE, meetOutline, nearestOnOutline } from './outline';
-import { routeDiagram } from './routeDiagram';
 
 const RECT = { x: 100, y: 50, width: 400, height: 200 };
 const SHARES = Array.from({ length: 19 }, (_, index) => (index + 1) / 20);
@@ -85,26 +81,6 @@ describe('outlines', () => {
       const { top, bottom } = meetings(type, across);
       expect(top.y).toBeLessThanOrEqual(150 - height * 100 + 1);
       expect(bottom.y).toBeGreaterThanOrEqual(150 + height * 100 - 1);
-    }
-  });
-
-  test('arrows are lengthened to round shapes only', () => {
-    const nodes = [
-      { id: 'a', type: 'round', at: { x: 0, y: 0 } } as const,
-      { id: 'b', type: 'service', at: { x: 400, y: 200 } } as const,
-      { id: 'c', type: 'service', at: { x: 400, y: -200 } } as const,
-    ].reduce<DiagramContent>(addNode, EMPTY_CONTENT);
-    const content = [
-      { id: 'ab', source: 'a', target: 'b' },
-      { id: 'ac', source: 'a', target: 'c' },
-    ].reduce(connect, nodes);
-    const routes = routeDiagram(content, new Map(content.nodes.map((node) => [node.id, node])));
-    for (const id of ['ab', 'ac']) {
-      const points = routes.get(id)?.points ?? [];
-      const [start, end] = [points[0] ?? { x: 0, y: 0 }, points.at(-1)];
-      expect((start.x / 80) ** 2 + (start.y / 40) ** 2).toBeCloseTo(1, 6);
-      expect(start.y).not.toBe(0);
-      expect(end?.x).toBe(320);
     }
   });
 });

@@ -13,8 +13,7 @@ import type {
 } from '../../domain/model/diagram';
 import { NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
 import { iconLabel } from '../shapes/iconSet';
-import type { Route } from '../shapes/routeArrows';
-import { routeDiagram } from '../shapes/routeDiagram';
+import { type Route, routeArrows } from '../shapes/routeArrows';
 
 export type ShapeFlowNode = Node<{ readonly node: DiagramNode }, 'shape'>;
 /** The box around a line, with some room; `start` and `end` are relative to its corner. */
@@ -218,7 +217,7 @@ export function toFlowEdges(
   previous: readonly FlowEdge[],
 ): FlowEdge[] {
   const labels = new Map(nodes.map((node) => [node.id, nameOf(node)]));
-  const routes = routeDiagram({ nodes, arrows }, liveRects(flowNodes));
+  const routes = routeArrows({ nodes, arrows }, liveRects(flowNodes));
   const previousById = new Map(previous.map((edge) => [edge.id, edge]));
   return arrows.flatMap((arrow) => {
     const route = routes.get(arrow.id);

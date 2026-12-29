@@ -19,7 +19,7 @@ They need a small tool that makes a clean, labelled architecture diagram in minu
 
 **Arrows**
 - R7: Given two nodes, when the user drags from the edge handle of one to the other, then an arrow connects them. Dropping on empty canvas creates nothing.
-- R8: Given a connected node, when it moves or resizes, then its arrows stay attached.
+- R8: Given a connected node, when it moves or resizes, then its arrows stay attached. Arrows are straight lines in any direction.
 - R9: Given a selected arrow, when its style is changed, then it shows as solid (synchronous) or dashed (asynchronous), and one-way or two-way.
 - R24: Every arrow has a label, empty at first. Given an arrow without text, when it is hovered or selected, then an "Add text" spot appears on it, and clicking the spot edits the label. The spot never appears in exports.
 - R10: Given a connected node, when it is deleted, then its arrows are deleted too, and one undo restores all of them.
