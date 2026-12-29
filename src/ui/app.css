@@ -599,6 +599,7 @@ select:focus-visible,
 }
 
 .palette .button {
+  gap: 10px;
   cursor: grab;
 }
 

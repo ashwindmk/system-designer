@@ -4,12 +4,11 @@ import {
   Circle,
   Cloud,
   CodeXml,
-  Columns3,
   Database,
   Globe,
   Image as ImageIcon,
   ListChecks,
-  type LucideIcon,
+  type LucideProps,
   Monitor,
   Network,
   Server,
@@ -21,14 +20,16 @@ import {
   Type,
   Zap,
 } from 'lucide-react';
+import type { ComponentType } from 'react';
 import type { Tool } from '../../domain/model/tools';
+import { QueueIcon } from './QueueIcon';
 
-export const TOOL_ICONS: Readonly<Record<Tool, LucideIcon>> = {
+export const TOOL_ICONS: Readonly<Record<Tool, ComponentType<LucideProps>>> = {
   client: Monitor,
   service: Server,
   database: Database,
   cache: Zap,
-  queue: Columns3,
+  queue: QueueIcon,
   loadBalancer: Network,
   objectStorage: Archive,
   externalSystem: Globe,
