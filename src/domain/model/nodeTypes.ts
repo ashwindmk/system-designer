@@ -94,19 +94,19 @@ export const NODE_TYPE_SPECS: Readonly<Record<NodeType, NodeTypeSpec>> = {
   },
   box: {
     label: 'Box',
-    initialLabel: 'Box',
+    initialLabel: 'Shape',
     size: { width: 160, height: 80 },
     minSize: { width: 40, height: 40 },
   },
   round: {
     label: 'Round',
-    initialLabel: 'Round',
+    initialLabel: 'Shape',
     size: { width: 160, height: 80 },
     minSize: { width: 40, height: 40 },
   },
   cloud: {
     label: 'Cloud',
-    initialLabel: 'Cloud',
+    initialLabel: 'Shape',
     size: { width: 180, height: 110 },
     minSize: { width: 80, height: 60 },
   },

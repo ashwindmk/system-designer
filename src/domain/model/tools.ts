@@ -3,12 +3,10 @@ import { NODE_TYPE_SPECS, type NodeType } from './nodeTypes';
 /** Every node type, and lines, which are not nodes. */
 export type Tool = NodeType | 'line';
 
-/** What the palette offers, in its order. */
+/** What the palette offers, in its order. A box can be changed to a round or a cloud later. */
 export const TOOLS = [
   'requirements',
   'box',
-  'round',
-  'cloud',
   'boundary',
   'line',
   'text',
@@ -27,5 +25,7 @@ export const TOOLS = [
   'image',
 ] as const satisfies readonly Tool[];
 
-export const toolLabel = (tool: Tool): string =>
-  tool === 'line' ? 'Line' : NODE_TYPE_SPECS[tool].label;
+export function toolLabel(tool: Tool): string {
+  if (tool === 'line') return 'Line';
+  return tool === 'box' ? 'Shape' : NODE_TYPE_SPECS[tool].label;
+}

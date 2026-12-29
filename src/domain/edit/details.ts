@@ -11,12 +11,13 @@ import {
   MAX_LABEL_LENGTH,
   type NodeId,
   type Outline,
+  outlineChoice,
   type RequirementsNode,
   type TableNode,
 } from '../model/diagram';
 import type { IconName } from '../model/iconNames';
 import { CODE_LANGUAGES, FORMAT_LANGUAGES, type Language } from '../model/languages';
-import type { Size } from '../model/nodeTypes';
+import { NODE_TYPE_SPECS, type Size } from '../model/nodeTypes';
 import { assignBoundaries } from './boundaries';
 import { formatJson } from './formatJson';
 
@@ -32,11 +33,24 @@ export function setIcon(content: DiagramContent, id: NodeId, icon: IconName): Di
   return { ...content, nodes: content.nodes.map((node) => (node === current ? next : node)) };
 }
 
+/** Changes the outline of a boundary, or turns a box, round or cloud into another of these. */
 export function setOutline(content: DiagramContent, id: NodeId, outline: Outline): DiagramContent {
   const current = content.nodes.find((node) => node.id === id);
-  if (current?.type !== 'boundary' || current.outline === outline) return content;
-  const next = { ...current, outline };
-  return { ...content, nodes: content.nodes.map((node) => (node === current ? next : node)) };
+  if (!current || [null, outline].includes(outlineChoice(current))) return content;
+  if (current.type === 'boundary') {
+    const next = { ...current, outline };
+    return { ...content, nodes: content.nodes.map((node) => (node === current ? next : node)) };
+  }
+  const { minSize } = NODE_TYPE_SPECS[outline];
+  const width = Math.max(current.width, minSize.width);
+  const height = Math.max(current.height, minSize.height);
+  const next: DiagramNode = { ...current, type: outline, width, height };
+  const nodes = content.nodes.map((node) => (node === current ? next : node));
+  const hasGrown = width > current.width || height > current.height;
+  return {
+    ...content,
+    nodes: hasGrown ? assignBoundaries(nodes, (node) => node === next) : nodes,
+  };
 }
 
 /** Makes room for the text, or removes that room, around an icon or image that stays as it is. */

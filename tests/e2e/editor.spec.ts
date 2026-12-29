@@ -25,9 +25,7 @@ test.describe('shapes', () => {
   test('palette offers every tool in order', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Shapes' }).getByRole('button')).toHaveText([
       'Requirements',
-      'Box',
-      'Round',
-      'Cloud',
+      'Shape',
       'Boundary',
       'Line',
       'Text',
@@ -864,14 +862,20 @@ test.describe('alignment guides', () => {
   });
 });
 
+/** Of the selected boundary or plain shape. */
+const changeShape = (page: Page, name: string): Promise<void> =>
+  page.getByRole('group', { name: 'Change shape' }).getByRole('button', { name }).click();
+
 test('an arrow ends on the outline of a round shape and a cloud', async ({ page }) => {
-  await dropShape(page, 'Round', { x: -250, y: 0 });
-  await dropShape(page, 'Cloud', { x: 200, y: 200 });
-  await dropShape(page, 'Box', { x: 200, y: -200 });
+  await dropShape(page, 'Shape', { x: -250, y: 0 });
+  await changeShape(page, 'Round');
+  await dropShape(page, 'Shape', { x: 200, y: 200 });
+  await changeShape(page, 'Cloud');
+  await dropShape(page, 'Shape', { x: 200, y: -200 });
   await deselect(page);
-  const [round, cloud] = [node(page, 'Round: Round'), node(page, 'Cloud: Cloud')];
+  const [round, cloud] = [node(page, 'Round: Shape'), node(page, 'Cloud: Shape')];
   await connect(page, round, cloud);
-  await connect(page, round, node(page, 'Box: Box'));
+  await connect(page, round, node(page, 'Box: Shape'));
   await expect(arrows(page)).toHaveCount(2);
 
   // Both leave off centre, where the oval lies inside its rectangle.
@@ -919,7 +923,7 @@ test('a selected boundary has buttons above it that change its shape', async ({ 
   await dropShape(page, 'Service', { x: 0, y: 0 });
   await deselect(page);
   const boundary = node(page, 'Boundary: Boundary');
-  const buttons = page.getByRole('group', { name: 'Boundary shape' });
+  const buttons = page.getByRole('group', { name: 'Change shape' });
   await expect(buttons).toHaveCount(0);
 
   await boundary.click({ position: { x: 30, y: 60 } });
@@ -939,6 +943,29 @@ test('a selected boundary has buttons above it that change its shape', async ({ 
   await page.getByRole('button', { name: 'Zoom Out' }).click();
   await expect.poll(async () => (await box(boundary)).width).toBeLessThan(shape.width - 10);
   expect((await box(buttons)).height).toBeCloseTo(bar.height, 0);
+});
+
+test('a plain shape changes between box, round and cloud, also several at once', async ({
+  page,
+}) => {
+  await dropShape(page, 'Shape', { x: -200, y: 0 });
+  await rename(page, node(page, 'Box: Shape'), 'Start');
+  await node(page, 'Box: Start').click();
+  await changeShape(page, 'Cloud');
+  await expect(node(page, 'Cloud: Start')).toBeVisible();
+  await tool(page, 'Undo').click();
+  await expect(node(page, 'Box: Start')).toBeVisible();
+
+  await dropShape(page, 'Shape', { x: 200, y: 0 });
+  await page.keyboard.press(`${MOD}+a`);
+  await expect(page.getByRole('group', { name: 'Change shape' })).toHaveCount(0);
+  await tool(page, 'Round outline').click();
+  await expect(node(page, 'Round: Start')).toBeVisible();
+  await expect(node(page, 'Round: Shape')).toBeVisible();
+
+  await deselect(page);
+  await dropShape(page, 'Service', { x: 0, y: 200 });
+  await expect(page.getByRole('group', { name: 'Change shape' })).toHaveCount(0);
 });
 
 test('a boundary is renamed at its title', async ({ page }) => {

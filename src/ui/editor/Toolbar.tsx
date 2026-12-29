@@ -15,6 +15,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { type ReactElement, type ReactNode, useState } from 'react';
+import { outlineChoice } from '../../domain/model/diagram';
 import { hasContents } from '../../domain/model/nodeTypes';
 import type { EditorState, EditorViewModel } from './EditorViewModel';
 import { IconPicker } from './IconPicker';
@@ -53,9 +54,9 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
   const [selected, another] = content.nodes.filter(({ id }) => selection.has(id));
   const editable = !another && selected && hasContents(selected.type) ? selected : null;
   const arrows = content.arrows.filter(({ id }) => selection.has(id));
-  const boundaries = content.nodes.flatMap((node) =>
-    node.type === 'boundary' && selection.has(node.id) ? [node] : [],
-  );
+  const outlines = content.nodes
+    .filter(({ id }) => selection.has(id))
+    .flatMap((node) => outlineChoice(node) ?? []);
   const lines = content.lines.filter(({ id }) => selection.has(id));
   const all = (matches: (arrow: (typeof arrows)[number]) => boolean): boolean =>
     arrows.every(matches);
@@ -110,14 +111,14 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
             />
           </div>
         )}
-        {boundaries.length > 0 && (
-          <fieldset className="toolbar-group" aria-label="Boundary outline">
+        {outlines.length > 0 && (
+          <fieldset className="toolbar-group" aria-label="Outline">
             {OUTLINE_BUTTONS.map(({ outline, icon, label }) => (
               <ToolButton
                 key={outline}
                 icon={icon}
                 label={label}
-                pressed={boundaries.every((boundary) => boundary.outline === outline)}
+                pressed={outlines.every((current) => current === outline)}
                 onClick={() => editor.setSelectedOutlines(outline)}
               />
             ))}

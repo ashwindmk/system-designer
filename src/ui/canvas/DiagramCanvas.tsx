@@ -82,7 +82,7 @@ export interface CanvasActions {
   readonly onMove: (ids: ReadonlySet<NodeId>, delta: Point) => void;
   readonly onResize: (id: NodeId, rect: Rect) => void;
   readonly onSetAttached: (id: NodeId, attached: boolean) => void;
-  /** Of the selected boundaries. */
+  /** Of the selected boundaries and plain shapes. */
   readonly onSetOutline: (outline: Outline) => void;
   readonly onToggleItem: (id: NodeId, index: number) => void;
   readonly onMoveLineEnd: (id: LineId, which: 'start' | 'end', to: LineEnd) => void;

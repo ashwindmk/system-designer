@@ -15,7 +15,7 @@
 - Code shape for samples in seven languages
 - Format and Code shapes are coloured by their language, on the canvas, in exports and while editing
 - Requirements shape: a numbered list whose items can be ticked on the canvas
-- Box, Round and Cloud shapes, and the same three outlines for boundaries, chosen above a selected boundary or in the toolbar
+- Plain shape that can be a box, round or cloud, and the same choice for boundaries, made above the selected shape or in the toolbar
 - Lines that can be drawn anywhere and stick to shapes, with optional arrowheads and text
 - Image shape for PNG, JPG, WebP and SVG files, which are redrawn so that nothing else in the file is kept
 - The list of shapes has a new order, starting with requirements

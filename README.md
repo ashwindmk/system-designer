@@ -15,6 +15,7 @@ Everything stays in your browser. There is no account, server or tracking.
 - Arrows that stay attached: solid for synchronous, dashed for asynchronous, one-way or two-way
 - Free lines, solid or dashed, with or without arrowheads, whose ends stick to a shape when dropped on one
 - Boundaries, such as a subnet in a VPC in a region, that move alone or carry their contents, drawn as a box, oval or cloud
+- Plain shapes that can be a box, oval or cloud
 - Database tables with columns, types and keys
 - Payloads in JSON, HTML, Protobuf or GraphQL, and code in JavaScript, TypeScript, Java, Kotlin, Swift, Go or Python, coloured by language
 - Pictures from PNG, JPG, WebP and SVG files

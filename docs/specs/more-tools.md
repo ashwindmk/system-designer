@@ -12,7 +12,7 @@ Today those need another tool.
 ### Functional
 
 **Palette**
-- R46: The palette offers exactly these 20 tools, in this order: Requirements, Box, Round, Cloud, Boundary, Line, Text, Icon, Client, Load Balancer, Cache, Service, Database, Queue, Object Storage, External System, Format, Code, Table, Image. This replaces the list in R2.
+- R46: The palette offers exactly these 18 tools, in this order: Requirements, Shape, Boundary, Line, Text, Icon, Client, Load Balancer, Cache, Service, Database, Queue, Object Storage, External System, Format, Code, Table, Image. This replaces the list in R2.
 - R47: Given a window too short for all tools, then the palette scrolls, and every tool is reachable by mouse and keyboard.
 - R48: Every new tool can be moved, copied, deleted, undone, saved, backed up and exported like existing shapes. All except Line can also be resized and connected with arrows.
 
@@ -24,10 +24,11 @@ Today those need another tool.
 
 **Box, Round and Cloud**
 - R53: Given a Box, Round or Cloud, then it shows a centred label and no icon. Round is an oval, and a circle when its width equals its height.
+- R76: The Shape tool adds a Box labelled "Shape". Given a selected Box, Round or Cloud, when another of the three is chosen, as for a boundary (R55), then only its shape changes; its text, arrows and lines stay. It grows if it is smaller than the new shape allows.
 - R54: Given an arrow to a Round or Cloud, then it ends at the visible outline, not at the rectangle around it.
 
 **Boundary outline**
-- R55: Given a selected boundary, when its outline is changed to Box, Round or Cloud, then only the outline changes; its contents, title and attach button keep working. New boundaries are Box. The choice is shown with words directly above a boundary that is selected on its own, and in the toolbar.
+- R55: Given a selected boundary, when its outline is changed to Box, Round or Cloud, then only the outline changes; its contents, title and attach button keep working. New boundaries are Box. The choice is shown with words directly above a boundary or plain shape that is selected on its own, and in the toolbar.
 - R56: For every outline, a shape is inside a boundary when it lies within the rectangle around that boundary.
 
 **Line**
@@ -115,7 +116,7 @@ Dependencies still point inward. No library and no external service is added (N6
 
 ### Model
 ```ts
-const TOOLS = [ /* the 20 tools in the order of R46 */ ] as const;
+const TOOLS = [ /* the 18 tools in the order of R46 */ ] as const;
 type Tool = NodeType | 'line';
 
 type Outline = 'box' | 'round' | 'cloud';
@@ -148,9 +149,9 @@ interface DiagramContent { /* nodes, arrows */ readonly lines: readonly Line[] }
 | Type | Starts as | Size | Minimum |
 |---|---|---|---|
 | Requirements | "Requirements", one item "First requirement" | 320 x 80 | 160 x 60 |
-| Box | "Box" | 160 x 80 | 40 x 40 |
-| Round | "Round" | 160 x 80 | 40 x 40 |
-| Cloud | "Cloud" | 180 x 110 | 80 x 60 |
+| Box | "Shape" | 160 x 80 | 40 x 40 |
+| Round (from Box) | "Shape" | 160 x 80 | 40 x 40 |
+| Cloud (from Box) | "Shape" | 160 x 80 | 80 x 60 |
 | Format, Code | "Payload" / "Code", a short sample | 240 x 100 | 120 x 60 |
 | Image | No label, proportions of the file | At most 320 on the longest side | 40 x 40 |
 | Line | Level, no label | 160 long | |
@@ -237,7 +238,7 @@ interface ImageImporter { read(file: Blob): Promise<Result<Picture, ImportError>
 
 ### Toolbar and palette
 - `ShapePalette` lists `TOOLS`. It already scrolls (R47), and focus scrolls a tool into view.
-- Selected boundaries show Box, Round and Cloud buttons. `canvas/OutlineButtons.tsx` shows the same above a boundary that is selected on its own, since the ones in the toolbar were hard to find. Selected lines show solid, dashed, and no, one or two arrowheads. "Edit contents" also covers Requirements, Format and Code.
+- Selected boundaries and plain shapes show Box, Round and Cloud buttons. Box, Round and Cloud stay separate node types, so saved diagrams are unchanged; `setOutline` swaps the type. `canvas/OutlineButtons.tsx` shows the same above a node that is selected on its own, since the ones in the toolbar were hard to find. Selected lines show solid, dashed, and no, one or two arrowheads. "Edit contents" also covers Requirements, Format and Code.
 
 ### Format version 4
 - `schema.ts` gets one function, `upgradeContent(content, version)`, used by both the repository and the backup reader. To reach version 4: `json` becomes `format` with language `json`; boundaries get the `box` outline; `lines` starts empty.
@@ -248,7 +249,7 @@ interface ImageImporter { read(file: Blob): Promise<Result<Picture, ImportError>
 ### Tests
 | Requirement | Unit | UI |
 |---|---|---|
-| R46, R47 | `TOOLS` holds every node type and Line once | Order; last tool reachable by mouse and keyboard at 1024 x 600 |
+| R46, R47 | `TOOLS` holds Line and every node type once, except Round and Cloud | Order; last tool reachable by mouse and keyboard at 1024 x 600 |
 | R48 | Add, copy, delete, backup round trip and drawing per type | Drop, connect, undo and export each new tool |
 | R49-R52 | `setRequirements`, `toggleRequirement`, `layOutItems` | Edit, reorder, cancel; tick on canvas; one undo |
 | R53-R56 | `outline.ts`: points lie on the outline, all sides, extreme sizes; membership by rectangle | Arrow ends on the outline; change a boundary's outline |
@@ -273,7 +274,7 @@ Each is one commit that leaves every check green.
 | R46, R47 | `domain/model/tools.ts`, `ui/editor/ShapePalette.tsx` | `tools.test.ts`, `editor.spec.ts` |
 | R48 | `domain/edit/nodes.ts`, `domain/edit/clipboard.ts`, `ui/shapes/renderSvg.tsx` | `edit.test.ts`, `lines.test.ts`, `shapes.test.tsx`, `renderSvg.test.ts`, `editor.spec.ts`, `images.spec.ts` |
 | R49-R52 | `domain/edit/details.ts`, `ui/shapes/RequirementsShape.tsx`, `ui/canvas/ItemCheckboxes.tsx`, `ui/editor/RequirementsDialog.tsx` | `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts`, `quality.spec.ts` |
-| R53-R56 | `ui/shapes/outline.ts`, `ui/shapes/routeDiagram.ts`, `ui/shapes/NodeShape.tsx`, `ui/editor/Toolbar.tsx` | `outline.test.ts`, `edit.test.ts`, `editor.spec.ts` |
+| R53-R56, R76 | `domain/edit/details.ts`, `ui/canvas/OutlineButtons.tsx`, `ui/shapes/outline.ts`, `ui/shapes/routeDiagram.ts`, `ui/shapes/NodeShape.tsx`, `ui/editor/Toolbar.tsx` | `outline.test.ts`, `edit.test.ts`, `editor.spec.ts` |
 | R57-R63 | `domain/edit/lines.ts`, `domain/edit/lineEnds.ts`, `domain/edit/boundaries.ts`, `ui/canvas/LineNode.tsx`, `ui/canvas/stickTo.ts` | `lines.test.ts`, `stickTo.test.ts`, `editor.spec.ts` |
 | R64, R65 | `domain/model/languages.ts`, `domain/edit/details.ts`, `ui/shapes/CodeShape.tsx`, `ui/editor/CodeDialog.tsx` | `edit.test.ts`, `contentBlock.test.tsx`, `editor.spec.ts` |
 | R66-R69 | `data/image/ImageImporterBrowser.ts`, `ui/editor/ImageDialog.tsx`, `ui/editor/EditorViewModel.ts`, `ui/shapes/PictureShape.tsx` | `EditorViewModel.test.ts`, `shapes.test.tsx`, `images.spec.ts`, `quality.spec.ts` |

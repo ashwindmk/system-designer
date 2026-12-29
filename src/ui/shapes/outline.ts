@@ -1,4 +1,10 @@
-import type { DiagramNode, Outline, Point, Rect } from '../../domain/model/diagram';
+import {
+  type DiagramNode,
+  type Outline,
+  outlineChoice,
+  type Point,
+  type Rect,
+} from '../../domain/model/diagram';
 import type { Size } from '../../domain/model/nodeTypes';
 
 /** In a unit square that is stretched to the size of the shape, which turns it into an ellipse. */
@@ -26,10 +32,7 @@ export const LABEL_SHARE: Readonly<Record<Outline, Size>> = {
   cloud: { width: 0.7, height: 0.6 },
 };
 
-export function outlineOf(node: DiagramNode): Outline {
-  if (node.type === 'round' || node.type === 'cloud') return node.type;
-  return node.type === 'boundary' ? node.outline : 'box';
-}
+export const outlineOf = (node: DiagramNode): Outline => outlineChoice(node) ?? 'box';
 
 /** Where two overlapping circles cross, on the side away from the middle of the shape. */
 function outerCrossing(a: Circle, b: Circle): Point {

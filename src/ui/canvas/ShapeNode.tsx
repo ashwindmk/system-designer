@@ -1,6 +1,6 @@
 import { Handle, type NodeProps, NodeResizer, Position } from '@xyflow/react';
 import { memo, type ReactElement } from 'react';
-import { MAX_NODE_SIZE } from '../../domain/model/diagram';
+import { MAX_NODE_SIZE, outlineChoice } from '../../domain/model/diagram';
 import { hasContents, NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
 import { NodeShape } from '../shapes/NodeShape';
 import { outlineOf } from '../shapes/outline';
@@ -20,6 +20,7 @@ function ShapeNodeView(props: NodeProps<ShapeFlowNode>): ReactElement {
   const { palette, measure, editing, onResize, onSetAttached, onToggleItem } = context;
   const width = props.width ?? node.width;
   const height = props.height ?? node.height;
+  const outline = outlineChoice(node);
   const { minSize } = NODE_TYPE_SPECS[node.type];
 
   return (
@@ -51,14 +52,12 @@ function ShapeNodeView(props: NodeProps<ShapeFlowNode>): ReactElement {
         />
       )}
       {node.type === 'boundary' && (
-        <>
-          <AttachButton
-            attached={node.attached}
-            onChange={(attached) => onSetAttached(id, attached)}
-          />
-          <OutlineButtons outline={node.outline} onChange={context.onSetOutline} />
-        </>
+        <AttachButton
+          attached={node.attached}
+          onChange={(attached) => onSetAttached(id, attached)}
+        />
       )}
+      {outline && <OutlineButtons outline={outline} onChange={context.onSetOutline} />}
       {editing === id && !hasContents(node.type) && (
         <div className="shape-label-editor" data-empty={node.label === ''}>
           <LabelEditor

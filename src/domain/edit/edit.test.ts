@@ -348,6 +348,25 @@ describe('format and code blocks', () => {
   });
 });
 
+describe('plain shapes', () => {
+  test('become a box, round or cloud and keep everything else', () => {
+    const content = build(['a', 'box', 0, 0], ['b', 'service', 300, 0]);
+    const joined = connect(content, { id: 'arrow', source: 'a', target: 'b' });
+    const cloud = setOutline(joined, 'a', 'cloud');
+    expect(get(cloud, 'a')).toEqual({ ...get(joined, 'a'), type: 'cloud' });
+    expect(cloud.arrows).toBe(joined.arrows);
+    expect(get(setOutline(cloud, 'a', 'box'), 'a')).toEqual(get(joined, 'a'));
+    expect(setOutline(cloud, 'a', 'cloud')).toBe(cloud);
+    expect(setOutline(joined, 'b', 'round')).toBe(joined);
+  });
+
+  test('grow when they are too small for the new shape', () => {
+    const small = resizeNode(build(['a', 'box', 0, 0]), 'a', { x: 0, y: 0, width: 40, height: 40 });
+    expect(get(setOutline(small, 'a', 'round'), 'a')).toMatchObject({ width: 40, height: 40 });
+    expect(get(setOutline(small, 'a', 'cloud'), 'a')).toMatchObject({ width: 80, height: 60 });
+  });
+});
+
 describe('boundaries', () => {
   // Boundary 'vpc' covers x -200..200 and y -150..150.
   const detached = build(
