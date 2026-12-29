@@ -3,6 +3,7 @@ import type { CodeNode, FormatNode } from '../../domain/model/diagram';
 import { LANGUAGE_LABELS } from '../../domain/model/languages';
 import type { Size } from '../../domain/model/nodeTypes';
 import { fitContent, HEADER_HEIGHT, PADDING, TITLE_GAP, visibleRows } from './contentBlock';
+import { highlight, type Token } from './highlight';
 import type { Palette } from './palette';
 import { TextLines } from './TextLines';
 import { cutText, LINE_HEIGHT, type MeasureText } from './text';
@@ -29,14 +30,37 @@ interface CodeLinesProps {
   readonly measure: MeasureText;
 }
 
+/** The parts of a line, shortened together to the given width. */
+function cutTokens(
+  tokens: readonly Token[],
+  maxWidth: number,
+  measure: MeasureText,
+): readonly Token[] {
+  const line = tokens.map(({ text }) => text).join('');
+  const cut = cutText(line, maxWidth, measure, 'mono');
+  if (cut === line) return tokens;
+  let room = cut.length;
+  const kept = tokens.flatMap(({ kind, text }) => {
+    const part = text.slice(0, Math.max(0, room - 1));
+    room -= part.length;
+    return part === '' ? [] : [{ kind, text: part }];
+  });
+  return [...kept, { kind: 'plain', text: cut.slice(-1) }];
+}
+
 /** The text below the title. */
 export function CodeLines({ node, palette, measure }: CodeLinesProps): ReactElement {
-  const { width, height, text } = node;
+  const { width, height, language, text } = node;
   const lines = linesOf(text);
   const { shown, hidden } = visibleRows(lines.length, height, LINE_HEIGHT);
-  const visible = lines
-    .slice(0, shown)
-    .map((line) => cutText(line, width - 2 * PADDING, measure, 'mono'));
+  const visible = highlight(lines.slice(0, shown).join('\n'), language).map((line) =>
+    cutTokens(line, width - 2 * PADDING, measure).map(({ kind, text: part }, index) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: parts have no identity and no state
+      <tspan key={index} fill={palette.code[kind]}>
+        {part}
+      </tspan>
+    )),
+  );
   return (
     <>
       <TextLines

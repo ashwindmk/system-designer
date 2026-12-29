@@ -680,7 +680,7 @@ test.describe('requirements', () => {
 test.describe('format and code blocks', () => {
   const dialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Edit format' });
   const lines = (page: Page, name: string): Locator =>
-    node(page, `Format: ${name}`).locator('tspan');
+    node(page, `Format: ${name}`).locator('text > tspan');
 
   test('valid JSON is tidied and the block grows, in one undoable step', async ({ page }) => {
     await dropShape(page, 'Format', { x: 0, y: 0 });
@@ -718,7 +718,7 @@ test.describe('format and code blocks', () => {
     await edit.getByRole('textbox', { name: 'Content' }).fill('def get(id):\n    return {"a":1}');
     await expect(edit.getByRole('status')).toHaveText('');
     await edit.getByRole('button', { name: 'Save' }).click();
-    await expect(block.locator('tspan')).toHaveText([
+    await expect(block.locator('text > tspan')).toHaveText([
       'Code',
       'Python',
       'def get(id):',

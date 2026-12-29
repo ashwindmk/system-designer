@@ -1,4 +1,5 @@
 import type { Tool } from '../../domain/model/tools';
+import type { TokenKind } from './highlight';
 
 export interface Palette {
   readonly canvas: string;
@@ -12,6 +13,7 @@ export interface Palette {
   /** Behind logos with dark parts. */
   readonly logoTile: string;
   readonly icons: Readonly<Record<Tool, string>>;
+  readonly code: Readonly<Record<TokenKind, string>>;
 }
 
 export const LIGHT_PALETTE: Palette = {
@@ -46,6 +48,14 @@ export const LIGHT_PALETTE: Palette = {
     text: '#475569',
     boundary: '#475569',
   },
+  code: {
+    plain: '#0f172a',
+    comment: '#64748b',
+    string: '#047857',
+    number: '#b45309',
+    keyword: '#7e22ce',
+    name: '#0369a1',
+  },
 };
 
 export const DARK_PALETTE: Palette = {
@@ -79,5 +89,13 @@ export const DARK_PALETTE: Palette = {
     line: '#cbd5e1',
     text: '#cbd5e1',
     boundary: '#cbd5e1',
+  },
+  code: {
+    plain: '#f1f5f9',
+    comment: '#94a3b8',
+    string: '#6ee7b7',
+    number: '#fcd34d',
+    keyword: '#d8b4fe',
+    name: '#7dd3fc',
   },
 };

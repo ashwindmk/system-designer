@@ -12,7 +12,7 @@ Format and Code blocks show all text in one colour, so longer samples are hard t
 - R71: Given a Format or Code block, then its text is coloured by the rules of its language: comments, text in quotes, numbers, keywords, and names (JSON keys, HTML tags and attributes, and types in the other languages). Everything else keeps the normal text colour.
 - R72: Given the editor of a block, then its text is coloured in the same way while typing, and changes at once when another language is chosen.
 - R73: Given text that is incomplete or not valid in its language, then it is still shown in full, exactly as typed. Only its colours may be wrong. A quote that is not closed colours its own line at most, unless the language allows it to span lines.
-- R74: Exports show the same colours as the canvas, in the light and the dark theme.
+- R74: Exports are coloured too, always in the colours of the light theme, like everything else in them.
 - R75: Highlighting changes no text, size or line of a block, and nothing is stored: existing diagrams are coloured when opened.
 
 ### Non-functional
@@ -62,7 +62,7 @@ highlight(text: string, language: Language): readonly (readonly Token[])[]   // 
 | R71 | One sample per language with every kind; keyword inside a comment and inside quotes | |
 | R72 | | Type, change the language, scroll; field and layer line up in three engines |
 | R73, R75 | Joined parts equal the text for all samples, each cut off at every character; 20,000 characters finish quickly | |
-| R74, N4 | Exported SVG has the colours of its theme; contrast of every colour | Export viewed; axe on the dialog |
+| R74, N4 | Contrast of every colour | Exported SVG has the light colours, also from the dark theme; export viewed; axe on the dialog |
 | N1 | | Speed test |
 
 ### Tasks

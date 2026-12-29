@@ -81,3 +81,18 @@ test('PNG, SVG and PDF contain the whole diagram in light colours', async ({ pag
   expect(pageWidth).toBeCloseTo(width * 0.75, 0);
   expect(pageHeight).toBeCloseTo(height * 0.75, 0);
 });
+
+test('code is exported in the light colours, also from the dark theme', async ({ page }) => {
+  await tool(page, 'Use dark theme').click();
+  await dropShape(page, 'Format', { x: 0, y: 0 });
+  const key = node(page, 'Format: Payload').getByText('"id"');
+  const shown = await key.getAttribute('fill');
+  await tool(page, 'Use light theme').click();
+  await expect(key).not.toHaveAttribute('fill', shown ?? '');
+  const light = await key.getAttribute('fill');
+  await tool(page, 'Use dark theme').click();
+  await tool(page, 'Export').click();
+  const text = (await exportAs(page, 'SVG image')).data.toString();
+  expect(text).toContain(`<tspan fill="${light}">&quot;id&quot;</tspan>`);
+  expect(text).not.toContain(`fill="${shown}"`);
+});

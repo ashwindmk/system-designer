@@ -1,8 +1,8 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { FONT_SIZE, FONTS, type Font, LINE_HEIGHT } from './text';
 
 interface TextLinesProps {
-  readonly lines: readonly string[];
+  readonly lines: readonly ReactNode[];
   readonly x: number;
   /** Vertical centre of the whole block. */
   readonly y: number;

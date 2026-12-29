@@ -115,6 +115,7 @@ describe('requirements', () => {
 });
 
 describe('format blocks', () => {
+  const textOf = (markup: string): string => markup.replaceAll(/<[^>]*>/g, '');
   const json = (text: string): FormatNode => {
     const { columns: _columns, ...base } = table([]);
     return { ...base, type: 'format', language: 'json', label: 'Payload', text };
@@ -124,8 +125,17 @@ describe('format blocks', () => {
     const markup = draw({ ...json('{\n  "a": 1,\n\t"b": 2\n}'), height: 200 });
     expect(markup).toContain('>Payload<');
     expect(markup).toContain('>JSON<');
-    expect(markup).toContain('\u00a0\u00a0&quot;a&quot;:\u00a01,');
-    expect(markup).toContain('\u00a0\u00a0&quot;b&quot;:\u00a02');
+    expect(textOf(markup)).toContain('\u00a0\u00a0&quot;a&quot;:\u00a01,');
+    expect(textOf(markup)).toContain('\u00a0\u00a0&quot;b&quot;:\u00a02');
+  });
+
+  test('are coloured, also when a line is cut', () => {
+    const { name, string } = LIGHT_PALETTE.code;
+    // 22 characters fit, of which the last is the ellipsis.
+    const markup = draw({ ...json(`{"a": "${'x'.repeat(50)}"}`), width: 174, height: 200 });
+    expect(markup).toContain(`<tspan fill="${name}">&quot;a&quot;</tspan>`);
+    expect(markup).toContain(`<tspan fill="${string}">&quot;${'x'.repeat(14)}</tspan>`);
+    expect(textOf(markup)).toContain(`${'x'.repeat(14)}…`);
   });
 
   test('at their fitting size show every line, up to 60', () => {
