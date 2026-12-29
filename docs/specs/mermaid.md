@@ -127,7 +127,7 @@ Before drawing, `ImageEncoderBrowser` decodes each picture in the diagram. SVG e
 - Older tabs ask for a reload (R45). Rollback is a fix forward, because older code cannot read version 6.
 
 ### Version line
-Vite puts the version from `package.json` into the build as a constant. `CHANGELOG.md` gets the headings 1.0.0, for what is published now, and 1.1.0.
+`ShapePalette.tsx` imports only the version from `package.json`, so nothing else of that file is in the build. `CHANGELOG.md` gets the headings 1.0.0, for what is published now, and 1.1.0.
 
 ### Tests
 | Requirement | Unit | UI |

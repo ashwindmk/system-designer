@@ -580,15 +580,30 @@ select:focus-visible,
   outline-offset: 1px;
 }
 
-.palette {
+.sidebar {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   width: 200px;
-  padding: 8px;
-  overflow-y: auto;
   border-right: 1px solid var(--border);
   background: var(--panel);
+}
+
+.palette {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.version {
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
 }
 
 .palette h2 {

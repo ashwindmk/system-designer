@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { arrows, connect, deselect, dropShape, node, shapeButton, tool } from './helpers';
@@ -126,6 +127,18 @@ test('nothing leaves the browser and nothing is logged as an error', async ({ pa
     ),
   );
   expect(blocked).toBe(true);
+});
+
+test('the version stays in view below the shapes', async ({ page }) => {
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.goto('/');
+  const line = page.getByRole('contentinfo');
+  await expect(line).toHaveText(`v${version} · © 2026 Ashwin Dinesh`);
+  await expect(line).toBeInViewport({ ratio: 1 });
+  await shapeButton(page, 'Image').focus();
+  await expect(shapeButton(page, 'Image')).toBeInViewport({ ratio: 1 });
+  await expect(line).toBeInViewport({ ratio: 1 });
 });
 
 test('the app has icons that load', async ({ page }) => {

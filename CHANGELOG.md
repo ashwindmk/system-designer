@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
+
+- The version is shown below the list of shapes
+
+## 1.0.0
 
 - Editor with common system shapes, attached arrows, boundaries, labels, undo and keyboard shortcuts
 - Arrows are straight, and those between the same two shapes run side by side
