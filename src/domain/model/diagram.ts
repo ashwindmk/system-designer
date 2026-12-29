@@ -1,8 +1,10 @@
 import type { IconName } from './iconNames';
+import type { CodeLanguage, FormatLanguage } from './languages';
 import type { NodeType } from './nodeTypes';
 
 export type NodeId = string;
 export type ArrowId = string;
+export type LineId = string;
 export type DiagramId = string;
 
 export interface Point {
@@ -25,7 +27,14 @@ interface NodeBase extends Rect {
   readonly boundaryId: NodeId | null;
 }
 
-type PlainNode = NodeBase & { readonly type: Exclude<NodeType, 'icon' | 'table' | 'json'> };
+type PlainNode = NodeBase & {
+  readonly type: Exclude<NodeType, 'icon' | 'table' | 'format' | 'code' | 'boundary'>;
+};
+
+export const OUTLINES = ['box', 'round', 'cloud'] as const;
+export type Outline = (typeof OUTLINES)[number];
+export type BoundaryNode = NodeBase & { readonly type: 'boundary'; readonly outline: Outline };
+
 export type IconNode = NodeBase & { readonly type: 'icon'; readonly icon: IconName };
 
 export const COLUMN_KEYS = ['none', 'primary', 'foreign', 'both'] as const;
@@ -40,10 +49,19 @@ export interface Column {
 
 export type TableNode = NodeBase & { readonly type: 'table'; readonly columns: readonly Column[] };
 
-/** `text` is usually JSON, but may be anything, such as a shortened example. */
-export type JsonNode = NodeBase & { readonly type: 'json'; readonly text: string };
+/** `text` may be anything, such as a shortened example that is not valid in its language. */
+export type FormatNode = NodeBase & {
+  readonly type: 'format';
+  readonly language: FormatLanguage;
+  readonly text: string;
+};
+export type CodeNode = NodeBase & {
+  readonly type: 'code';
+  readonly language: CodeLanguage;
+  readonly text: string;
+};
 
-export type DiagramNode = PlainNode | IconNode | TableNode | JsonNode;
+export type DiagramNode = PlainNode | BoundaryNode | IconNode | TableNode | FormatNode | CodeNode;
 
 export type ArrowLine = 'solid' | 'dashed';
 export type ArrowDirection = 'oneWay' | 'twoWay';
@@ -57,16 +75,42 @@ export interface Arrow {
   readonly direction: ArrowDirection;
 }
 
+/** A free point, or a place on a shape as a share of its width and height. */
+export type LineEnd =
+  | { readonly kind: 'free'; readonly x: number; readonly y: number }
+  | {
+      readonly kind: 'stuck';
+      readonly nodeId: NodeId;
+      readonly across: number;
+      readonly down: number;
+    };
+
+export const LINE_HEADS = ['none', 'end', 'both'] as const;
+export type LineHeads = (typeof LINE_HEADS)[number];
+
+/** Unlike an arrow, a line needs no shapes at its ends. */
+export interface Line {
+  readonly id: LineId;
+  readonly start: LineEnd;
+  readonly end: LineEnd;
+  readonly label: string;
+  readonly line: ArrowLine;
+  readonly heads: LineHeads;
+  /** The attached boundary that carries this line. */
+  readonly boundaryId: NodeId | null;
+}
+
 export interface DiagramContent {
   readonly nodes: readonly DiagramNode[];
   readonly arrows: readonly Arrow[];
+  readonly lines: readonly Line[];
 }
 
-export const EMPTY_CONTENT: DiagramContent = { nodes: [], arrows: [] };
+export const EMPTY_CONTENT: DiagramContent = { nodes: [], arrows: [], lines: [] };
 
 export const GRID = 10;
 export const MAX_LABEL_LENGTH = 500;
-export const MAX_JSON_LENGTH = 20_000;
+export const MAX_CODE_LENGTH = 20_000;
 export const MAX_COLUMNS = 200;
 export const MAX_COLUMN_TEXT = 100;
 export const MAX_NODE_SIZE = 10_000;

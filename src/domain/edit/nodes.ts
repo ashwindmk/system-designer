@@ -33,8 +33,12 @@ function createNode(id: NodeId, type: NodeType, at: Point): DiagramNode {
       return { ...base, type, icon: 'user' };
     case 'table':
       return { ...base, type, columns: [{ name: 'id', dataType: 'uuid', key: 'primary' }] };
-    case 'json':
-      return { ...base, type, text: '{\n  "id": 1\n}' };
+    case 'format':
+      return { ...base, type, language: 'json', text: '{\n  "id": 1\n}' };
+    case 'code':
+      return { ...base, type, language: 'javascript', text: 'function getUser(id) {\n  // ...\n}' };
+    case 'boundary':
+      return { ...base, type, outline: 'box' };
     default:
       return { ...base, type };
   }
@@ -110,7 +114,7 @@ export function setLabel(
 
   const relabel = <T extends { readonly id: string; readonly label: string }>(item: T): T =>
     item.id === id ? { ...item, label: next } : item;
-  return { nodes: content.nodes.map(relabel), arrows: content.arrows.map(relabel) };
+  return { ...content, nodes: content.nodes.map(relabel), arrows: content.arrows.map(relabel) };
 }
 
 /** Removes nodes and arrows, plus every arrow attached to a removed node. */
@@ -126,5 +130,5 @@ export function remove(
   if (!changed) return content;
   const isReleased = ({ boundaryId }: DiagramNode): boolean =>
     boundaryId !== null && ids.has(boundaryId);
-  return { nodes: assignBoundaries(nodes, isReleased), arrows };
+  return { ...content, nodes: assignBoundaries(nodes, isReleased), arrows };
 }

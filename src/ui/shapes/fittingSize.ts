@@ -1,6 +1,6 @@
 import type { FittingSize } from '../../domain/edit/details';
+import { fitCode } from './CodeShape';
 import { fitIcon } from './IconShape';
-import { fitJson } from './JsonShape';
 import { fitTable } from './TableShape';
 import type { MeasureText } from './text';
 
@@ -12,8 +12,9 @@ export const createFittingSize =
         return before.type === 'icon' ? fitIcon(node, before, measure) : node;
       case 'table':
         return fitTable(node, measure);
-      case 'json':
-        return fitJson(node, measure);
+      case 'format':
+      case 'code':
+        return fitCode(node, measure);
       default:
         return node;
     }

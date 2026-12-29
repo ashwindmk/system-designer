@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react';
 import type { DiagramNode } from '../../domain/model/diagram';
-import { HEADER_HEIGHT, PADDING } from './contentBlock';
+import { LANGUAGE_LABELS } from '../../domain/model/languages';
+import { CodeLines } from './CodeShape';
+import { HEADER_HEIGHT, PADDING, TITLE_GAP } from './contentBlock';
 import { IconShape } from './IconShape';
-import { JsonLines } from './JsonShape';
 import { NODE_ICONS } from './nodeIcons';
 import type { Palette } from './palette';
 import { TableRows } from './TableShape';
@@ -37,8 +38,10 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
 
   if (type === 'icon') return <IconShape node={node} palette={palette} measure={measure} />;
 
-  if (type === 'table' || type === 'json') {
-    const title = cutText(label, width - 2 * PADDING, measure, 'bold');
+  if (type === 'table' || type === 'format' || type === 'code') {
+    const language = type === 'table' ? '' : LANGUAGE_LABELS[node.language];
+    const languageRoom = language === '' ? 0 : measure(language) + TITLE_GAP;
+    const title = cutText(label, width - 2 * PADDING - languageRoom, measure, 'bold');
     return (
       <g>
         {title !== label && <title>{label}</title>}
@@ -60,6 +63,15 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
           anchor="start"
           font="bold"
         />
+        {language && (
+          <TextLines
+            lines={[language]}
+            x={width - PADDING}
+            y={HEADER_HEIGHT / 2}
+            color={palette.mutedText}
+            anchor="end"
+          />
+        )}
         <path
           d={`M0.75 ${HEADER_HEIGHT - 1}H${width - 0.75}`}
           stroke={palette.outline}
@@ -68,7 +80,7 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
         {type === 'table' ? (
           <TableRows node={node} palette={palette} measure={measure} />
         ) : (
-          <JsonLines node={node} palette={palette} measure={measure} />
+          <CodeLines node={node} palette={palette} measure={measure} />
         )}
       </g>
     );

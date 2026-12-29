@@ -2,9 +2,9 @@ import { type ReactElement, type ReactNode, useMemo, useRef, useSyncExternalStor
 import { type CanvasActions, type CanvasHandle, DiagramCanvas } from '../canvas/DiagramCanvas';
 import type { Palette } from '../shapes/palette';
 import type { MeasureText } from '../shapes/text';
+import { CodeDialog } from './CodeDialog';
 import type { EditorViewModel } from './EditorViewModel';
 import { IconPicker } from './IconPicker';
-import { JsonDialog } from './JsonDialog';
 import { ShapePalette } from './ShapePalette';
 import { useShortcuts } from './shortcuts';
 import { TableDialog } from './TableDialog';
@@ -74,10 +74,10 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
           onClose={() => editor.cancelAddingIcon()}
         />
       )}
-      {edited?.type === 'json' && (
-        <JsonDialog
-          json={edited}
-          onSave={(json) => editor.finishEditingJson(json)}
+      {(edited?.type === 'format' || edited?.type === 'code') && (
+        <CodeDialog
+          block={edited}
+          onSave={(code) => editor.finishEditingCode(code)}
           onCancel={() => editor.cancelEditing()}
         />
       )}

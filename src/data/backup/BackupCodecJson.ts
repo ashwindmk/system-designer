@@ -4,17 +4,19 @@ import {
   type Column,
   type DiagramContent,
   type DiagramNode,
+  MAX_CODE_LENGTH,
   MAX_COLUMN_TEXT,
   MAX_COLUMNS,
-  MAX_JSON_LENGTH,
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
+  OUTLINES,
 } from '../../domain/model/diagram';
 import { ICON_NAMES } from '../../domain/model/iconNames';
+import { CODE_LANGUAGES, FORMAT_LANGUAGES } from '../../domain/model/languages';
 import { NODE_TYPE_SPECS, NODE_TYPES } from '../../domain/model/nodeTypes';
 import { err, ok, type Result } from '../../domain/model/result';
 import type { Backup, BackupCodec, BackupError } from '../../domain/ports/BackupCodec';
-import { nestBoundaries, SCHEMA_VERSION, upgradeNodeFromV1 } from '../schema';
+import { type Fields, nestBoundaries, SCHEMA_VERSION, upgradeNode } from '../schema';
 
 const APP = 'system-designer';
 const MAX_NAME_LENGTH = 200;
@@ -22,8 +24,6 @@ const MAX_ID_LENGTH = 100;
 const MAX_POSITION = 1_000_000;
 const MAX_NODES = 5_000;
 const MAX_ARROWS = 10_000;
-
-type Fields = Readonly<Record<string, unknown>>;
 
 /** Thrown and caught only inside this file, to leave nested parsing at the first wrong value. */
 class InvalidValue extends Error {
@@ -81,8 +81,7 @@ function parseColumn(value: unknown, path: string): Column {
 }
 
 function parseNode(value: unknown, version: number, path: string): DiagramNode {
-  const original = fields(value, path);
-  const node = version === 1 ? upgradeNodeFromV1(original) : original;
+  const node = upgradeNode(fields(value, path), version);
   const type = oneOf(node.type, NODE_TYPES, `${path}.type`);
   const { minSize } = NODE_TYPE_SPECS[type];
   const { attached } = node;
@@ -108,8 +107,22 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
         columns: columns.map((column, index) => parseColumn(column, `${path}.columns[${index}]`)),
       };
     }
-    case 'json':
-      return { ...base, type, text: text(node.text, MAX_JSON_LENGTH, `${path}.text`) };
+    case 'format':
+      return {
+        ...base,
+        type,
+        language: oneOf(node.language, FORMAT_LANGUAGES, `${path}.language`),
+        text: text(node.text, MAX_CODE_LENGTH, `${path}.text`),
+      };
+    case 'code':
+      return {
+        ...base,
+        type,
+        language: oneOf(node.language, CODE_LANGUAGES, `${path}.language`),
+        text: text(node.text, MAX_CODE_LENGTH, `${path}.text`),
+      };
+    case 'boundary':
+      return { ...base, type, outline: oneOf(node.outline, OUTLINES, `${path}.outline`) };
     default:
       return { ...base, type };
   }
@@ -136,7 +149,7 @@ function parseContent(value: unknown, version: number): DiagramContent {
     parseArrow(arrow, `arrows[${index}]`),
   );
   checkReferences(nodes, arrows);
-  return nestBoundaries({ nodes, arrows }, version);
+  return nestBoundaries({ nodes, arrows, lines: [] }, version);
 }
 
 function checkReferences(nodes: readonly DiagramNode[], arrows: readonly Arrow[]): void {

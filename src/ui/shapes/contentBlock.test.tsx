@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
-import type { Column, DiagramNode, JsonNode, TableNode } from '../../domain/model/diagram';
+import type { Column, DiagramNode, FormatNode, TableNode } from '../../domain/model/diagram';
 import { visibleRows } from './contentBlock';
 import { createFittingSize } from './fittingSize';
 import { NodeShape } from './NodeShape';
@@ -75,15 +75,16 @@ describe('tables', () => {
   });
 });
 
-describe('json blocks', () => {
-  const json = (text: string): JsonNode => {
+describe('format blocks', () => {
+  const json = (text: string): FormatNode => {
     const { columns: _columns, ...base } = table([]);
-    return { ...base, type: 'json', label: 'Payload', text };
+    return { ...base, type: 'format', language: 'json', label: 'Payload', text };
   };
 
   test('keep their indentation, also for tabs', () => {
     const markup = draw({ ...json('{\n  "a": 1,\n\t"b": 2\n}'), height: 200 });
     expect(markup).toContain('>Payload<');
+    expect(markup).toContain('>JSON<');
     expect(markup).toContain('\u00a0\u00a0&quot;a&quot;:\u00a01,');
     expect(markup).toContain('\u00a0\u00a0&quot;b&quot;:\u00a02');
   });

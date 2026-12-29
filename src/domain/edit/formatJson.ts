@@ -1,4 +1,4 @@
-import { MAX_JSON_LENGTH } from '../model/diagram';
+import { MAX_CODE_LENGTH } from '../model/diagram';
 
 export interface FormattedJson {
   readonly text: string;
@@ -43,5 +43,5 @@ export function formatJson(text: string): FormattedJson {
     return { text, problem: error instanceof Error ? error.message : String(error) };
   }
   const indented = indent(text);
-  return { text: indented.length <= MAX_JSON_LENGTH ? indented : text, problem: null };
+  return { text: indented.length <= MAX_CODE_LENGTH ? indented : text, problem: null };
 }

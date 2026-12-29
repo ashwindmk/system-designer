@@ -33,7 +33,8 @@ test.describe('shapes', () => {
       'Object Storage',
       'External System',
       'Table',
-      'JSON',
+      'Format',
+      'Code',
       'Text',
       'Boundary',
       'Icon',
@@ -428,43 +429,64 @@ test.describe('tables', () => {
   });
 });
 
-test.describe('JSON blocks', () => {
-  const dialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Edit JSON' });
-  const lines = (page: Page, name: string): Locator => node(page, `JSON: ${name}`).locator('tspan');
+test.describe('format and code blocks', () => {
+  const dialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Edit format' });
+  const lines = (page: Page, name: string): Locator =>
+    node(page, `Format: ${name}`).locator('tspan');
 
   test('valid JSON is tidied and the block grows, in one undoable step', async ({ page }) => {
-    await dropShape(page, 'JSON', { x: 0, y: 0 });
-    const before = await box(node(page, 'JSON: Payload'));
-    await node(page, 'JSON: Payload').dblclick();
+    await dropShape(page, 'Format', { x: 0, y: 0 });
+    const before = await box(node(page, 'Format: Payload'));
+    await node(page, 'Format: Payload').dblclick();
     await dialog(page).getByLabel('Title').fill('Order');
     await dialog(page)
-      .getByRole('textbox', { name: 'JSON' })
+      .getByRole('textbox', { name: 'Content' })
       .fill('{"id":12345678901234567890,"items":[1,2,3],"paid":true}');
     await dialog(page).getByRole('button', { name: 'Save' }).click();
-    await expect(lines(page, 'Order')).toHaveCount(10);
-    await expect(lines(page, 'Order').nth(2)).toContainText('12345678901234567890');
-    expect((await box(node(page, 'JSON: Order'))).height).toBeGreaterThan(before.height);
+    await expect(lines(page, 'Order')).toHaveCount(11);
+    await expect(lines(page, 'Order').nth(3)).toContainText('12345678901234567890');
+    expect((await box(node(page, 'Format: Order'))).height).toBeGreaterThan(before.height);
     await tool(page, 'Undo').click();
-    expect((await box(node(page, 'JSON: Payload'))).height).toBeCloseTo(before.height, 0);
+    expect((await box(node(page, 'Format: Payload'))).height).toBeCloseTo(before.height, 0);
   });
 
   test('invalid JSON is explained and kept as typed', async ({ page }) => {
-    await dropShape(page, 'JSON', { x: 0, y: 0 });
+    await dropShape(page, 'Format', { x: 0, y: 0 });
     await tool(page, 'Edit contents').click();
-    const field = dialog(page).getByRole('textbox', { name: 'JSON' });
+    const field = dialog(page).getByRole('textbox', { name: 'Content' });
     await field.fill('{ "id": 1, ... }');
     await expect(dialog(page).getByText('Not valid JSON, kept as typed')).toBeVisible();
     await page.keyboard.press('ControlOrMeta+Enter');
-    await expect(lines(page, 'Payload').nth(1)).toHaveText('{ "id": 1, ... }');
+    await expect(lines(page, 'Payload').nth(2)).toHaveText('{ "id": 1, ... }');
+  });
+
+  test('the language can be changed, and only JSON is tidied', async ({ page }) => {
+    await dropShape(page, 'Code', { x: 0, y: 0 });
+    const block = node(page, 'Code: Code');
+    await expect(block).toContainText('JavaScript');
+    await block.dblclick();
+    const edit = page.getByRole('dialog', { name: 'Edit code' });
+    await edit.getByLabel('Language').selectOption('Python');
+    await edit.getByRole('textbox', { name: 'Content' }).fill('def get(id):\n    return {"a":1}');
+    await expect(edit.getByRole('status')).toHaveText('');
+    await edit.getByRole('button', { name: 'Save' }).click();
+    await expect(block.locator('tspan')).toHaveText([
+      'Code',
+      'Python',
+      'def get(id):',
+      'return {"a":1}',
+    ]);
+    await tool(page, 'Undo').click();
+    await expect(block).toContainText('JavaScript');
   });
 
   test('Enter and Tab type, Shift+Tab leaves the field and Escape cancels', async ({
     page,
     browserName,
   }) => {
-    await dropShape(page, 'JSON', { x: 0, y: 0 });
+    await dropShape(page, 'Format', { x: 0, y: 0 });
     await tool(page, 'Edit contents').click();
-    const field = dialog(page).getByRole('textbox', { name: 'JSON' });
+    const field = dialog(page).getByRole('textbox', { name: 'Content' });
     await field.fill('');
     await page.keyboard.type('[');
     await page.keyboard.press('Enter');
@@ -472,10 +494,10 @@ test.describe('JSON blocks', () => {
     await page.keyboard.type('1');
     await expect(field).toHaveValue('[\n  1');
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
-    await expect(dialog(page).getByLabel('Title')).toBeFocused();
+    await expect(dialog(page).getByLabel('Language')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog(page)).toHaveCount(0);
-    await expect(lines(page, 'Payload').nth(2)).toContainText('"id": 1');
+    await expect(lines(page, 'Payload').nth(3)).toContainText('"id": 1');
   });
 });
 

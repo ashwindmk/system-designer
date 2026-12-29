@@ -59,7 +59,7 @@ test('a diagram from a newer version of the app asks for a reload', async ({ pag
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('newer version of the app');
   await expect(node(page, 'Service: Orders')).toHaveCount(0);
-  await setVersion(3);
+  await setVersion(4);
   await page.getByRole('button', { name: 'Reload' }).click();
   await expect(node(page, 'Service: Orders')).toBeVisible();
 });

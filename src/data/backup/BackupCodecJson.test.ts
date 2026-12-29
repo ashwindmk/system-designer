@@ -58,6 +58,19 @@ describe('BackupCodecJson', () => {
     expect(result).toEqual({ ok: true, value: { name: 'Checkout', content: detached } });
   });
 
+  test('opens a version 3 file with JSON as a format, and boxes around boundaries', () => {
+    const result = decodeWith((file, nodes) => {
+      file.schemaVersion = 3;
+      for (const node of nodes) {
+        if (node.type === 'boundary') delete node.outline;
+        if (node.type !== 'format') continue;
+        node.type = 'json';
+        delete node.language;
+      }
+    });
+    expect(result).toEqual({ ok: true, value: { name: 'Checkout', content } });
+  });
+
   const nested = [
     { id: 'inner', type: 'boundary', at: { x: 0, y: 0 } } as const,
     { id: 'outer', type: 'boundary', at: { x: 0, y: 0 } } as const,
@@ -94,8 +107,8 @@ describe('BackupCodecJson', () => {
   });
 
   test('rejects a file from a newer version', () => {
-    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 4 }));
-    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 4 } });
+    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 5 }));
+    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 5 } });
   });
 
   test.each(['null', '[]', '"text"', '3'])('rejects %s as a file', (source) => {
@@ -158,9 +171,14 @@ describe('BackupCodecJson', () => {
     expect(problemIn('icon', { icon: 'toString' })).toMatch(/\.icon$/);
   });
 
-  test('rejects JSON text that is missing or too long', () => {
-    expect(problemIn('json', { text: undefined })).toMatch(/\.text$/);
-    expect(problemIn('json', { text: ' '.repeat(20_001) })).toMatch(/\.text$/);
+  test.each(['format', 'code'])('rejects a %s block with wrong text or language', (type) => {
+    expect(problemIn(type, { text: undefined })).toMatch(/\.text$/);
+    expect(problemIn(type, { text: ' '.repeat(20_001) })).toMatch(/\.text$/);
+    expect(problemIn(type, { language: type === 'code' ? 'json' : 'go' })).toMatch(/\.language$/);
+  });
+
+  test('rejects an unknown outline', () => {
+    expect(problemIn('boundary', { outline: 'star' })).toMatch(/\.outline$/);
   });
 
   test.each([

@@ -5,6 +5,8 @@ import type { Size } from '../../domain/model/nodeTypes';
 
 export const HEADER_HEIGHT = 32;
 export const PADDING = 10;
+/** Between a title and what is written at its right. */
+export const TITLE_GAP = 12;
 const BOTTOM_PADDING = 6;
 /** A block does not grow beyond these by itself. */
 const MAX_FIT_WIDTH = 600;

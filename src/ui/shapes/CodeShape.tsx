@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react';
-import type { JsonNode } from '../../domain/model/diagram';
+import type { CodeNode, FormatNode } from '../../domain/model/diagram';
+import { LANGUAGE_LABELS } from '../../domain/model/languages';
 import type { Size } from '../../domain/model/nodeTypes';
-import { fitContent, HEADER_HEIGHT, PADDING, visibleRows } from './contentBlock';
+import { fitContent, HEADER_HEIGHT, PADDING, TITLE_GAP, visibleRows } from './contentBlock';
 import type { Palette } from './palette';
 import { TextLines } from './TextLines';
 import { cutText, LINE_HEIGHT, type MeasureText } from './text';
@@ -10,22 +11,26 @@ import { cutText, LINE_HEIGHT, type MeasureText } from './text';
 const linesOf = (text: string): readonly string[] =>
   text.split('\n').map((line) => line.replaceAll('\t', '  ').replaceAll(' ', '\u00a0'));
 
-export function fitJson({ label, text }: JsonNode, measure: MeasureText): Size {
+export function fitCode(
+  { label, language, text }: CodeNode | FormatNode,
+  measure: MeasureText,
+): Size {
   const lines = linesOf(text);
   const widths = lines.map((line) => measure(line, 'mono'));
   // A loop, because a text can have more lines than a function can take arguments.
-  const widest = widths.reduce((a, b) => Math.max(a, b), measure(label, 'bold'));
+  const title = measure(label, 'bold') + TITLE_GAP + measure(LANGUAGE_LABELS[language]);
+  const widest = widths.reduce((a, b) => Math.max(a, b), title);
   return fitContent([widest], lines.length, LINE_HEIGHT);
 }
 
-interface JsonLinesProps {
-  readonly node: JsonNode;
+interface CodeLinesProps {
+  readonly node: CodeNode | FormatNode;
   readonly palette: Palette;
   readonly measure: MeasureText;
 }
 
 /** The text below the title. */
-export function JsonLines({ node, palette, measure }: JsonLinesProps): ReactElement {
+export function CodeLines({ node, palette, measure }: CodeLinesProps): ReactElement {
   const { width, height, text } = node;
   const lines = linesOf(text);
   const { shown, hidden } = visibleRows(lines.length, height, LINE_HEIGHT);

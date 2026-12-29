@@ -1,16 +1,18 @@
 import {
+  type CodeNode,
   type Column,
   type DiagramContent,
   type DiagramNode,
-  type JsonNode,
+  type FormatNode,
+  MAX_CODE_LENGTH,
   MAX_COLUMN_TEXT,
   MAX_COLUMNS,
-  MAX_JSON_LENGTH,
   MAX_LABEL_LENGTH,
   type NodeId,
   type TableNode,
 } from '../model/diagram';
 import type { IconName } from '../model/iconNames';
+import { CODE_LANGUAGES, FORMAT_LANGUAGES, type Language } from '../model/languages';
 import type { Size } from '../model/nodeTypes';
 import { assignBoundaries } from './boundaries';
 import { formatJson } from './formatJson';
@@ -94,22 +96,42 @@ export function setTable(
   return isUnchanged ? content : replaceAndGrow(content, current, next, fittingSize);
 }
 
-export type JsonContents = Pick<JsonNode, 'label' | 'text'>;
+export interface CodeContents {
+  readonly label: string;
+  readonly language: Language;
+  readonly text: string;
+}
 
-/** Valid JSON is tidied; other text is kept as typed. */
-export function setJson(
+/** The node in the given language, or null when that belongs to the other type. */
+function inLanguage(node: FormatNode | CodeNode, language: Language): FormatNode | CodeNode | null {
+  if (node.type === 'format') {
+    const match = FORMAT_LANGUAGES.find((option) => option === language);
+    return match ? { ...node, language: match } : null;
+  }
+  const match = CODE_LANGUAGES.find((option) => option === language);
+  return match ? { ...node, language: match } : null;
+}
+
+/** Changes a Format or Code block. Valid JSON is tidied; other text is kept as typed. */
+export function setCode(
   content: DiagramContent,
   id: NodeId,
-  { label, text }: JsonContents,
+  { label, language, text }: CodeContents,
   fittingSize: FittingSize,
 ): DiagramContent {
   const current = content.nodes.find((node) => node.id === id);
-  if (current?.type !== 'json') return content;
-  const next: JsonNode = {
-    ...current,
+  if (current?.type !== 'format' && current?.type !== 'code') return content;
+  const translated = inLanguage(current, language);
+  if (!translated) return content;
+  const cut = text.slice(0, MAX_CODE_LENGTH);
+  const next = {
+    ...translated,
     label: label.trim().slice(0, MAX_LABEL_LENGTH),
-    text: formatJson(text.slice(0, MAX_JSON_LENGTH)).text,
+    text: language === 'json' ? formatJson(cut).text : cut,
   };
-  const isUnchanged = next.label === current.label && next.text === current.text;
+  const isUnchanged =
+    next.label === current.label &&
+    next.language === current.language &&
+    next.text === current.text;
   return isUnchanged ? content : replaceAndGrow(content, current, next, fittingSize);
 }

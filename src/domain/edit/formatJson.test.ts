@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_JSON_LENGTH } from '../model/diagram';
+import { MAX_CODE_LENGTH } from '../model/diagram';
 import { formatJson } from './formatJson';
 
 describe('formatting JSON', () => {
@@ -50,7 +50,7 @@ describe('formatting JSON', () => {
 
   test('keeps deeply nested text that would become too long', () => {
     const deep = '['.repeat(1000) + ']'.repeat(1000);
-    expect(deep.length).toBeLessThan(MAX_JSON_LENGTH);
+    expect(deep.length).toBeLessThan(MAX_CODE_LENGTH);
     expect(formatJson(deep)).toEqual({ text: deep, problem: null });
   });
 });

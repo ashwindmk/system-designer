@@ -42,7 +42,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await tool(page, 'Edit contents').click();
     await expectAccessible(page);
     await page.keyboard.press('Escape');
-    await dropShape(page, 'JSON', { x: -200, y: 230 });
+    await dropShape(page, 'Format', { x: -200, y: 230 });
     await tool(page, 'Edit contents').click();
     await expectAccessible(page);
     await page.keyboard.press('Escape');

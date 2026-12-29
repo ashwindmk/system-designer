@@ -1,6 +1,7 @@
 import {
   Archive,
   Braces,
+  CodeXml,
   Database,
   Globe,
   type LucideIcon,
@@ -27,7 +28,8 @@ export const NODE_ICONS: Readonly<Record<NodeType, LucideIcon>> = {
   externalSystem: Globe,
   icon: Shapes,
   table: Table2,
-  json: Braces,
+  format: Braces,
+  code: CodeXml,
   text: Type,
   boundary: SquareDashed,
 };

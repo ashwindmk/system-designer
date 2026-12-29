@@ -64,11 +64,31 @@ describe('DiagramRepositoryIndexedDb', () => {
     ]);
   });
 
+  test('loads a version 3 diagram with JSON as a format, and without lines', async () => {
+    const tab = openTab();
+    const { id } = unwrap(await tab.create('Old', EMPTY_CONTENT));
+    const base = { label: '', x: 0, y: 0, width: 200, height: 90, attached: false };
+    const json = { ...base, id: 'a', boundaryId: null, type: 'json', text: '{}' };
+    const boundary = { ...base, id: 'b', boundaryId: null, type: 'boundary' };
+    const database = await openDB('system-designer');
+    const content = { nodes: [json, boundary], arrows: [] };
+    await database.put('contents', { id, schemaVersion: 3, content });
+    database.close();
+    expect(unwrap(await tab.load(id)).content).toEqual({
+      nodes: [
+        { ...json, type: 'format', language: 'json' },
+        { ...boundary, outline: 'box' },
+      ],
+      arrows: [],
+      lines: [],
+    });
+  });
+
   test('refuses a diagram saved by a newer version', async () => {
     const tab = openTab();
     const { id } = unwrap(await tab.create('New', EMPTY_CONTENT));
     const database = await openDB('system-designer');
-    await database.put('contents', { id, schemaVersion: 4, content: { shapes: [] } });
+    await database.put('contents', { id, schemaVersion: 5, content: { shapes: [] } });
     database.close();
     expect(await tab.load(id)).toEqual({ ok: false, error: { kind: 'newerVersion' } });
   });

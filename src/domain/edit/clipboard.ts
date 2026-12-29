@@ -7,6 +7,7 @@ export function copy(content: DiagramContent, ids: ReadonlySet<NodeId>): Diagram
   return {
     nodes: content.nodes.filter((node) => copied.has(node.id)),
     arrows: content.arrows.filter((arrow) => copied.has(arrow.source) && copied.has(arrow.target)),
+    lines: [],
   };
 }
 
@@ -36,6 +37,7 @@ export function paste(
   const loose = new Set(nodes.filter((node) => node.boundaryId === null).map((node) => node.id));
   return {
     content: {
+      ...content,
       nodes: assignBoundaries([...content.nodes, ...nodes], ({ id }) => loose.has(id)),
       arrows: [...content.arrows, ...arrows],
     },

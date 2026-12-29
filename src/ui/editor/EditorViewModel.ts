@@ -2,11 +2,11 @@ import { connect, styleArrow } from '../../domain/edit/arrows';
 import { setAttached } from '../../domain/edit/boundaries';
 import { copy, paste } from '../../domain/edit/clipboard';
 import {
+  type CodeContents,
   type FittingSize,
-  type JsonContents,
+  setCode,
   setIcon,
   setIconLabel,
-  setJson,
   setTable,
   type TableContents,
 } from '../../domain/edit/details';
@@ -172,8 +172,8 @@ export class EditorViewModel extends Observable<EditorState> {
     this.finish((content, id) => setTable(content, id, table, this.fittingSize));
   }
 
-  finishEditingJson(json: JsonContents): void {
-    this.finish((content, id) => setJson(content, id, json, this.fittingSize));
+  finishEditingCode(code: CodeContents): void {
+    this.finish((content, id) => setCode(content, id, code, this.fittingSize));
   }
 
   cancelEditing(): void {

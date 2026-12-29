@@ -6,11 +6,12 @@ import {
   MAX_LABEL_LENGTH,
   type Point,
 } from '../model/diagram';
+import type { Language } from '../model/languages';
 import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
 import { canConnect, connect, styleArrow } from './arrows';
 import { setAttached } from './boundaries';
 import { copy, paste } from './clipboard';
-import { setIcon, setIconLabel, setJson, setTable } from './details';
+import { setCode, setIcon, setIconLabel, setTable } from './details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
 type Spec = readonly [id: string, type: NodeType, x: number, y: number];
@@ -222,29 +223,46 @@ describe('tables', () => {
   });
 });
 
-describe('json blocks', () => {
-  const content = build(['a', 'json', 0, 0], ['b', 'service', 300, 0]);
+describe('format and code blocks', () => {
+  const content = build(['a', 'format', 0, 0], ['c', 'code', 0, 300], ['b', 'service', 300, 0]);
   const small = () => ({ width: 10, height: 10 });
+  const block = (language: Language, text: string, label = 'Order') => ({ label, language, text });
 
-  test('are tidied and grow to fit', () => {
-    const json = { label: ' Order ', text: '{"id":2}' };
+  test('tidy JSON and grow to fit', () => {
+    const json = block('json', '{"id":2}', ' Order ');
     const node = get(
-      setJson(content, 'a', json, () => ({ width: 10, height: 500 })),
+      setCode(content, 'a', json, () => ({ width: 10, height: 500 })),
       'a',
     );
     expect(node).toMatchObject({
       label: 'Order',
       text: '{\n  "id": 2\n}',
-      width: NODE_TYPE_SPECS.json.size.width,
+      width: NODE_TYPE_SPECS.format.size.width,
       height: 500,
     });
   });
 
+  test('keep every other language as typed', () => {
+    const text = '{"id":2}\n\t x ';
+    expect(get(setCode(content, 'a', block('graphql', text), small), 'a')).toMatchObject({
+      language: 'graphql',
+      text,
+    });
+    expect(get(setCode(content, 'c', block('python', text), small), 'c')).toMatchObject({
+      language: 'python',
+      text,
+    });
+  });
+
+  test('refuse a language of the other type', () => {
+    expect(setCode(content, 'a', block('python', ''), small)).toBe(content);
+    expect(setCode(content, 'c', block('json', ''), small)).toBe(content);
+  });
+
   test('return the same object when only the spacing differs, or for other nodes', () => {
-    const same = { label: 'Payload', text: '{"id":1}' };
-    expect(setJson(content, 'a', same, small)).toBe(content);
-    expect(setJson(content, 'b', { label: 'x', text: '' }, small)).toBe(content);
-    expect(setJson(content, 'missing', { label: 'x', text: '' }, small)).toBe(content);
+    expect(setCode(content, 'a', block('json', '{"id":1}', 'Payload'), small)).toBe(content);
+    expect(setCode(content, 'b', block('json', ''), small)).toBe(content);
+    expect(setCode(content, 'missing', block('json', ''), small)).toBe(content);
   });
 });
 

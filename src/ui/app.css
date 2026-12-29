@@ -215,6 +215,7 @@ body {
 
 .field input,
 .field textarea,
+.field select,
 .column-list input,
 .column-list select {
   min-width: 0;
@@ -227,7 +228,7 @@ body {
   font-size: 14px;
 }
 
-.field .json-text {
+.field .code-text {
   font:
     13px / 18px Menlo,
     Consolas,
@@ -236,7 +237,7 @@ body {
   white-space: pre;
 }
 
-.json-status {
+.code-status {
   margin: 6px 0 0;
   font-size: 12px;
   color: var(--muted);
