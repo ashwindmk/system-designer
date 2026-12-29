@@ -20,6 +20,7 @@ Everything stays in your browser. There is no account, server or tracking.
 - Plain shapes that can be a box, oval or cloud
 - Database tables with columns, types and keys
 - Payloads in JSON, HTML, Protobuf or GraphQL, and code in JavaScript, TypeScript, Java, Kotlin, Swift, Go or Python, coloured by language
+- Mermaid diagrams, written as text with a live preview
 - Pictures from PNG, JPG, WebP and SVG files
 - Guides that line shapes up as you drag
 - Several diagrams, saved automatically in the browser
@@ -40,7 +41,7 @@ Diagrams are stored in this browser, on this device. The online version and a lo
 | Edit a label | Double-click; Enter saves, Escape cancels |
 | Add or remove the text of an icon or image | Double-click it |
 | Tick a requirement | Click its checkbox |
-| Edit requirements, a table, a format or code | Double-click, or the pencil button; Ctrl/Cmd + Enter saves, Escape cancels |
+| Edit requirements, a table, a format, code or Mermaid | Double-click, or the pencil button; Ctrl/Cmd + Enter saves, Escape cancels |
 | Select several | Drag a box on empty canvas, or Shift-click |
 | Place freely, without guides, grid or sticking | Hold Alt/Option while dragging |
 | Pan | Scroll, or hold Space and drag |

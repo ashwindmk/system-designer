@@ -2,6 +2,7 @@
 
 ## 1.1.0
 
+- Mermaid block: a diagram written as text, with a live preview, that can be moved, connected and exported like an image
 - The version is shown below the list of shapes
 
 ## 1.0.0

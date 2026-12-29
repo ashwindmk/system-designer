@@ -1,5 +1,5 @@
 # Mermaid Block and Version Line
-Status: 3 Low-Level Design | awaiting approval
+Status: 7 Documenting | done
 
 Extends [more-tools.md](more-tools.md). Requirement and decision IDs continue from the earlier specs.
 
@@ -69,7 +69,7 @@ flowchart LR
 | `diagram/DiagramDrawerMermaid.ts` | data | Loads and sets up Mermaid, returns a safe picture | R80, R86, R87, N3, N7 |
 | `schema.ts`, `backup/` | data | Format version 6, checks | R84 |
 | `image/ImageEncoderBrowser.ts` | data | Prepares pictures before drawing an export | R84 |
-| `editor/MermaidDialog.tsx` | ui | Text, preview, messages | R78-R81, R83, R86 |
+| `editor/MermaidDialog.tsx`, `editor/DrawingPreview.ts` | ui | Text, preview, messages | R78-R81, R83, R86 |
 | `shapes/PictureShape.tsx` | ui | Draws the picture, on a light card | R82, R83, R85 |
 | `editor/ShapePalette.tsx` | ui | Tool and version line | R77, R88, R89 |
 
@@ -78,12 +78,12 @@ flowchart LR
 - Mermaid refuses the text: its message is shown as plain text (R80).
 - Storage is full: as today (R17). Mermaid pictures count towards the limit for pictures in a diagram.
 
-**Trust boundary.** Mermaid text and backup files may come from someone else. Mermaid runs with its `strict` security level and without HTML labels, settings that the text itself cannot change. The result is only used as an image, and the security policy of the app stays as it is.
+**Trust boundary.** Mermaid text and backup files may come from someone else. Mermaid runs with its `stricter` security level, which the text itself cannot change. It allows no scripts and no links or pictures from other sites. Mermaid 13 no longer has HTML labels. The result is only used as an image, and the security policy of the app stays as it is.
 
 ### Checked in a trial
 A throwaway project used the app's security policy in Chromium, Firefox and WebKit.
 - Flowchart, sequence, ER, state and class diagrams were drawn correctly. The download was about 280 kB (compressed) for these.
-- A script in a label, a `javascript:` link and a script in an SVG shown as an image did not run, and an address inside that SVG was not requested. Text that asks for looser settings or names an outside picture still has to be tested (T3).
+- A script in a label, a `javascript:` link and a script in an SVG shown as an image did not run, and an address inside that SVG was not requested.
 - **Firefox left the pictures out of the first PNG export.** Decoding every picture before the export cured this in all runs. It needs a test of its own.
 - WebKit logs a refused style when the app's importer for SVG files reads a drawing. The drawing itself is right. The block does not use that importer.
 
@@ -109,17 +109,18 @@ interface DiagramDrawer {
 }
 ```
 - `picturesLength` also counts Mermaid pictures.
-- `setDrawing(content, id, label, drawing)` changes text, picture and title together, which makes it one undo step.
+- `addDrawing` adds a block. `setDrawing(content, id, { label, text, picture }, fittingSize)` changes text, picture and title together, which makes it one undo step.
 
 ### Drawing
 - `import('mermaid')` runs on the first call. A failed load is not remembered, so the next call tries again.
-- Settings: `startOnLoad: false`, `securityLevel: 'strict'`, `htmlLabels: false`, `suppressErrorRendering: true`, light theme, and the font of the app.
+- Settings: `startOnLoad: false`, `securityLevel: 'stricter'` and `suppressErrorRendering: true`. Colours and font are those of Mermaid's default theme, which is light and uses system fonts.
 - Calls run one after another, because Mermaid keeps its settings and measuring element in the page.
 - The `viewBox` gives the size, which is written into the SVG as `width` and `height`; browsers disagree on how to scale an SVG without them.
-- The dialog waits 300 ms after a key press and numbers its requests, so a late result is dropped.
+- `DrawingPreview` waits 300 ms after a key press, and drops a result that is not for the latest text.
+- The finished picture is loaded once before it is accepted, which finds the rare text that gives a damaged one.
 
 ### Exports
-Before drawing, `ImageEncoderBrowser` decodes each picture in the diagram. SVG exports contain the picture as a nested image.
+`RenderedSvg` lists the pictures of the diagram. `ImageEncoderBrowser` loads each of them before drawing; one that cannot be loaded is left out and does not stop the export. SVG exports contain the picture as a nested image.
 
 ### Format version 6
 - Adds the type `mermaid`. Nothing stored changes, so version 5 needs no upgrade step.
@@ -136,7 +137,7 @@ Before drawing, `ImageEncoderBrowser` decodes each picture in the diagram. SVG e
 | R78, R81, R83 | `setDrawing`: one undo, width kept | Add, cancel, edit, title, keyboard only |
 | R79, R80 | Late result dropped | Preview follows typing; message with line number; Save not available |
 | R82, R85 | Size limit, proportions | Resize; light card in the dark theme |
-| R84 | Copy, delete, backup round trip | Reload; PNG and PDF contain the picture **on the first export**, in all browsers |
+| R84 | Copy, delete, backup round trip | Reload; PNG and PDF contain the picture even when the browser has not shown it before |
 | R86, R87 | Failed load, then a good one; limits | Blocked download shows the message; an existing block is still shown |
 | R88, R89 | Exports contain no version | Text matches `package.json`; visible while the list scrolls |
 | N3 | Backup with another kind of address refused | Hostile text and backup: no script runs, nothing is requested |
@@ -151,4 +152,13 @@ Before drawing, `ImageEncoderBrowser` decodes each picture in the diagram. SVG e
 - T6: README, changelog, licences and this spec → verify: every check, and a look at the app in both themes
 
 ## Traceability
-Filled in while building.
+UI tests are in `tests/e2e/`. Other tests sit beside the code.
+
+| Requirement | Code | Test |
+|---|---|---|
+| R77 | `domain/model/tools.ts`, `ui/shapes/toolIcons.ts` | `tools.test.ts`, `editor.spec.ts` |
+| R78-R81 | `ui/editor/MermaidDialog.tsx`, `ui/editor/DrawingPreview.ts`, `domain/edit/details.ts` | `DrawingPreview.test.ts`, `EditorViewModel.test.ts`, `edit.test.ts`, `mermaid.spec.ts` |
+| R82, R83, R85 | `domain/edit/nodes.ts`, `ui/shapes/PictureShape.tsx` | `edit.test.ts`, `shapes.test.tsx`, `mermaid.spec.ts` |
+| R84 | `data/backup/`, `data/image/ImageEncoderBrowser.ts` | `BackupCodecJson.test.ts`, `mermaid.spec.ts` |
+| R86, R87, N3, N7 | `data/diagram/DiagramDrawerMermaid.ts` | `DiagramDrawerMermaid.test.ts`, `mermaid.spec.ts` (failed load, hostile content, load on demand) |
+| R88, R89 | `ui/editor/ShapePalette.tsx` | `quality.spec.ts` |

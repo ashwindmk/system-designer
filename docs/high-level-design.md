@@ -14,7 +14,7 @@ Requirement IDs (R1, N1) refer to the [requirements](specs/diagram-editor.md). L
 It gives up full control of canvas interaction. React Flow is confined to `ui/canvas`, so replacing it would not touch rules, storage or files.
 
 ## Stack
-TypeScript (strict), React, Vite, `@xyflow/react`, `idb`, `jspdf` (loaded only on PDF export), `lucide-react` icons.
+TypeScript (strict), React, Vite, `@xyflow/react`, `idb`, `jspdf` (loaded only on PDF export), `mermaid` (loaded only by its dialog), `lucide-react` icons.
 Tests: Vitest, `fake-indexeddb`, Playwright. Output is static files; any static host works.
 
 ## Components

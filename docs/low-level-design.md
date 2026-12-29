@@ -39,7 +39,7 @@ type DiagramId = string;
 type NodeType =
   | 'client' | 'service' | 'database' | 'distributedDatabase' | 'cache' | 'distributedCache'
   | 'queue' | 'loadBalancer'
-  | 'objectStorage' | 'externalSystem' | 'table' | 'format' | 'code' | 'requirements'
+  | 'objectStorage' | 'externalSystem' | 'table' | 'format' | 'code' | 'mermaid' | 'requirements'
   | 'box' | 'round' | 'cloud' | 'text' | 'boundary' | 'icon' | 'image';
 
 interface Point { readonly x: number; readonly y: number }
@@ -167,17 +167,17 @@ IndexedDB database `system-designer`, version 1.
 | Object store | Key | Value |
 |---|---|---|
 | `summaries` | `id` | `DiagramSummary` |
-| `contents` | `id` | `{ id, schemaVersion: 5, content }` |
+| `contents` | `id` | `{ id, schemaVersion: 6, content }` |
 
 - Two stores let the list load without reading every diagram.
 - `save` uses one read-write transaction over both: read the revision, stop with `conflict` if it differs, otherwise write with revision + 1. IndexedDB runs such transactions one at a time across tabs, so the check is atomic.
 - After a commit, the ID is sent on the `system-designer` BroadcastChannel.
 
-**Migration and rollback.** Database version 1 creates both stores; there is no earlier data. Content version 2 added `attached`; version 1 content loads with every boundary detached. Content version 3 added nested boundaries and the icon, table and JSON types. Version 4 added lines, boundary outlines and the other types, and turned JSON into Format. Version 5 added the distributed cache and database. Content is upgraded when it is loaded, using `schemaVersion`. Older code refuses newer content and asks for a reload, so a release that raises the version is rolled back by shipping a fix forward, and the JSON backup stays readable throughout.
+**Migration and rollback.** Database version 1 creates both stores; there is no earlier data. Content version 2 added `attached`; version 1 content loads with every boundary detached. Content version 3 added nested boundaries and the icon, table and JSON types. Version 4 added lines, boundary outlines and the other types, and turned JSON into Format. Version 5 added the distributed cache and database, and version 6 the Mermaid block. Content is upgraded when it is loaded, using `schemaVersion`. Older code refuses newer content and asks for a reload, so a release that raises the version is rolled back by shipping a fix forward, and the JSON backup stays readable throughout.
 
 ## Backup file
 ```json
-{ "app": "system-designer", "schemaVersion": 5, "name": "Checkout", "content": { "nodes": [], "arrows": [], "lines": [] } }
+{ "app": "system-designer", "schemaVersion": 6, "name": "Checkout", "content": { "nodes": [], "arrows": [], "lines": [] } }
 ```
 Checked in order: size (up to 100 MB, checked by `LibraryViewModel` before the file is read), JSON syntax, `app`, version, structure. Structure means correct types; unique IDs; finite positions within 1,000,000 of the origin; sizes between the type's minimum and 10,000; labels up to 500 characters; at most 5,000 nodes, 10,000 arrows and 10,000 lines; every arrow joining two different nodes that exist and are not Text, at most once per direction; every `boundaryId` naming an attached boundary, without loops; line ends stuck only to shapes that exist and are not Text; pictures embedded as PNG or JPEG; icon names, columns, items, languages and text within their limits. Unknown fields are dropped. An opened file always becomes a new diagram with a new diagram ID.
 
@@ -253,7 +253,7 @@ The production build sets a content security policy in a `<meta>` tag, so it wor
 ## Dependencies
 | Runtime | Development |
 |---|---|
-| `react`, `react-dom`, `@xyflow/react`, `idb`, `jspdf`, `lucide-react` | `typescript`, `vite`, `@vitejs/plugin-react`, `@types/react`, `@types/react-dom`, `@types/node`, `vitest`, `fake-indexeddb`, `@playwright/test`, `@axe-core/playwright`, `@biomejs/biome` (lint, format and layer import rules) |
+| `react`, `react-dom`, `@xyflow/react`, `idb`, `jspdf`, `lucide-react`, `mermaid` | `typescript`, `vite`, `@vitejs/plugin-react`, `@types/react`, `@types/react-dom`, `@types/node`, `vitest`, `fake-indexeddb`, `@playwright/test`, `@axe-core/playwright`, `@biomejs/biome` (lint, format and layer import rules) |
 
 ## Commands
 | Purpose | Command |
