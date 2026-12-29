@@ -26,7 +26,7 @@ Today they need another tool. The app also does not show which version is runnin
 - R87: Text is limited to 20,000 characters, like code. A drawing over 1.5 million characters is refused with a message.
 
 **Version line**
-- R88: A line below the list of shapes shows the version and the copyright: `v1.1.0 · © 2026 Ashwin Dinesh`. It stays visible while the list scrolls.
+- R88: A line below the list of shapes shows the version and the copyright: `2026.12.29 · © 2026 Ashwin Dinesh`. It stays visible while the list scrolls.
 - R89: The version is the one in `package.json`. The line is never part of an export.
 
 ### Non-functional
@@ -39,7 +39,7 @@ Today they need another tool. The app also does not show which version is runnin
 
 ### Assumptions
 - "Version" means the version of this app, not of Mermaid.
-- The version already published counts as 1.0.0. This feature makes it 1.1.0.
+- The version already published counts as 1.0.0. This feature makes it 1.1.0. Later versions are release dates, as yyyy.mm.dd.
 - A block is one picture. Arrows connect to the block, not to a box inside it.
 
 ### Out of scope
@@ -131,7 +131,7 @@ interface DiagramDrawer {
 - Older tabs ask for a reload (R45). Rollback is a fix forward, because older code cannot read version 6.
 
 ### Version line
-`ShapePalette.tsx` imports only the version from `package.json`, so nothing else of that file is in the build. `CHANGELOG.md` gets the headings 1.0.0, for what is published now, and 1.1.0.
+`ShapePalette.tsx` imports only the version from `package.json`, so nothing else of that file is in the build. It adds the leading zeros that npm does not allow, as in 2027.1.5. `CHANGELOG.md` gets the headings 1.0.0, for what is published now, and 1.1.0.
 
 ### Tests
 | Requirement | Unit | UI |

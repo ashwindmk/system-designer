@@ -138,10 +138,12 @@ test('nothing leaves the browser and nothing is logged as an error', async ({ pa
 
 test('the version stays in view below the shapes', async ({ page }) => {
   const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+  const [year, month, day] = version.split('.');
+  const release = [year, month.padStart(2, '0'), day.padStart(2, '0')].join('.');
   await page.setViewportSize({ width: 1024, height: 600 });
   await page.goto('/');
   const line = page.getByRole('contentinfo');
-  await expect(line).toHaveText(`v${version} · © 2026 Ashwin Dinesh`);
+  await expect(line).toHaveText(`${release} · © 2026 Ashwin Dinesh`);
   await expect(line).toBeInViewport({ ratio: 1 });
   await shapeButton(page, 'Image').focus();
   await expect(shapeButton(page, 'Image')).toBeInViewport({ ratio: 1 });

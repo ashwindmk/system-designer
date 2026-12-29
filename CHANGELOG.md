@@ -1,13 +1,13 @@
 # Changelog
 
-## 1.3.0
+A version is the date of its release, as yyyy.mm.dd, and holds everything finished since the one before.
+In `package.json` the month and day have no leading zero, because npm does not allow one.
+
+## 2026.12.29
 
 - A text can be regular or one of five headings, and aligned left, centre or right
 - The box of a text grows to show all of it
 - Quick clicks on the buttons above a shape no longer start editing its label
-
-## 1.2.0
-
 - Mermaid blocks have the colours of the app and follow its light and dark theme
 
 ## 1.1.0
