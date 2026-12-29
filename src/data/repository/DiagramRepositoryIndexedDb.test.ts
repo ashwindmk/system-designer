@@ -88,7 +88,7 @@ describe('DiagramRepositoryIndexedDb', () => {
     const tab = openTab();
     const { id } = unwrap(await tab.create('New', EMPTY_CONTENT));
     const database = await openDB('system-designer');
-    await database.put('contents', { id, schemaVersion: 6, content: { shapes: [] } });
+    await database.put('contents', { id, schemaVersion: 7, content: { shapes: [] } });
     database.close();
     expect(await tab.load(id)).toEqual({ ok: false, error: { kind: 'newerVersion' } });
   });

@@ -7,7 +7,8 @@ import type { Palette } from '../shapes/palette';
 interface CodeFieldProps {
   readonly label: string;
   readonly text: string;
-  readonly language: Language;
+  /** Null for text without colours. */
+  readonly language: Language | null;
   readonly palette: Palette;
   readonly hintId: string;
   readonly onChange: (text: string) => void;
@@ -19,6 +20,11 @@ function indentWithTab(event: KeyboardEvent): void {
   // Deprecated, but the only way to insert text that the field's own undo knows about.
   document.execCommand('insertText', false, '  ');
 }
+
+const linesOf = (text: string, language: Language | null): ReturnType<typeof highlight> =>
+  language
+    ? highlight(text, language)
+    : text.split('\n').map((line) => [{ kind: 'plain', text: line }]);
 
 /** A text field cannot colour its text, so its letters are invisible and lie on a coloured copy. */
 export function CodeField(props: CodeFieldProps): ReactElement {
@@ -41,7 +47,7 @@ export function CodeField(props: CodeFieldProps): ReactElement {
       <div className="code-field">
         <div className="code-colours" aria-hidden="true">
           <pre ref={copy}>
-            {highlight(text, language).map((line, row) => (
+            {linesOf(text, language).map((line, row) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: lines have no identity and no state
               <div key={row}>
                 {line.map(({ kind, text: part }, index) => (

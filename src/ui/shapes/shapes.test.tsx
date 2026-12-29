@@ -7,6 +7,7 @@ import {
   type IconNode,
   type ImageNode,
   type Line,
+  type MermaidNode,
 } from '../../domain/model/diagram';
 import { LOGO_NAMES } from '../../domain/model/iconNames';
 import { NODE_TYPES, type NodeType } from '../../domain/model/nodeTypes';
@@ -98,7 +99,7 @@ describe('icon search', () => {
 });
 
 describe('shapes', () => {
-  test.each(NODE_TYPES.filter((type) => type !== 'image'))(
+  test.each(NODE_TYPES.filter((type) => type !== 'image' && type !== 'mermaid'))(
     '%s draws its label in both palettes',
     (type) => {
       const [node] = addNode(EMPTY_CONTENT, { id: 'a', type, at: { x: 0, y: 0 } }).nodes;
@@ -142,6 +143,30 @@ describe('shapes', () => {
       expect(draw(labelled)).toContain('Login page');
       expect(relabel(labelled, '')).toEqual(image);
     });
+  });
+
+  test('drawings lie on a light card in both themes, with their title below', () => {
+    const drawing: MermaidNode = {
+      id: 'a',
+      type: 'mermaid',
+      text: 'pie',
+      source: 'data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E',
+      label: '',
+      ...{ x: 0, y: 0, width: 200, height: 100 },
+      attached: false,
+      boundaryId: null,
+    };
+    const titled = { ...drawing, label: 'Orders' };
+    const size = createFittingSize(measure)(titled, drawing);
+    expect(size).toEqual({ width: 200, height: 118 });
+    for (const palette of [LIGHT_PALETTE, DARK_PALETTE]) {
+      const markup = renderToStaticMarkup(
+        <NodeShape node={{ ...titled, ...size }} palette={palette} measure={measure} />,
+      );
+      expect(markup).toContain(`<rect width="200" height="100" rx="8" fill="#ffffff"`);
+      expect(markup).toContain(drawing.source);
+      expect(markup).toContain('Orders');
+    }
   });
 
   describe('icons', () => {

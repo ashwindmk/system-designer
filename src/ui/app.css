@@ -332,6 +332,45 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Text and picture side by side need more room. */
+.modal:has(.drawing-editor) {
+  width: 960px;
+}
+
+.drawing-editor {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.drawing-editor .field {
+  grid-template-rows: auto 1fr;
+}
+
+.drawing-preview {
+  display: grid;
+  place-items: center;
+  height: 340px;
+  margin-top: 32px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  /* Drawings have light colours in both themes. */
+  background: #ffffff;
+  color: #475569;
+}
+
+.drawing-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.drawing-error {
+  font-family: Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  color: var(--danger);
+}
+
 .row-list {
   max-height: 45vh;
   margin: 12px 0 0;

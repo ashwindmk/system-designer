@@ -23,6 +23,7 @@ export const TOOLS = [
   'externalSystem',
   'format',
   'code',
+  'mermaid',
   'table',
   'image',
 ] as const satisfies readonly Tool[];

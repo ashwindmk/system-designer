@@ -42,6 +42,7 @@ test.describe('shapes', () => {
       'External System',
       'Format',
       'Code',
+      'Mermaid',
       'Table',
       'Image',
     ]);

@@ -8,6 +8,7 @@ import { CodeDialog } from './CodeDialog';
 import type { EditorViewModel } from './EditorViewModel';
 import { IconPicker } from './IconPicker';
 import { ImageDialog } from './ImageDialog';
+import { MermaidDialog } from './MermaidDialog';
 import { RequirementsDialog } from './RequirementsDialog';
 import { ShapePalette } from './ShapePalette';
 import { useShortcuts } from './shortcuts';
@@ -85,6 +86,15 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
         <ImageDialog
           onChoose={(file) => editor.addImage(file)}
           onClose={() => editor.cancelAdding()}
+        />
+      )}
+      {(state.adding?.type === 'mermaid' || edited?.type === 'mermaid') && (
+        <MermaidDialog
+          block={edited?.type === 'mermaid' ? edited : null}
+          palette={palette}
+          createPreview={editor.createPreview}
+          onSave={(drawing) => editor.saveDrawing(drawing)}
+          onCancel={() => (edited ? editor.cancelEditing() : editor.cancelAdding())}
         />
       )}
       {state.tooManyPictures && (

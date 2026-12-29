@@ -3,9 +3,11 @@ import { setAttached } from '../../domain/edit/boundaries';
 import { copy, paste } from '../../domain/edit/clipboard';
 import {
   type CodeContents,
+  type DrawingContents,
   type FittingSize,
   type RequirementsContents,
   setCode,
+  setDrawing,
   setIcon,
   setOutline,
   setPictureLabel,
@@ -16,6 +18,7 @@ import {
 } from '../../domain/edit/details';
 import { addLine, moveLineEnd, NEW_LINE_SIZE, styleLine } from '../../domain/edit/lines';
 import {
+  addDrawing,
   addImage,
   addNode,
   moveNodes,
@@ -45,16 +48,18 @@ import {
 import type { IconName } from '../../domain/model/iconNames';
 import { NODE_TYPE_SPECS, type Size } from '../../domain/model/nodeTypes';
 import type { Tool } from '../../domain/model/tools';
+import type { DiagramDrawer } from '../../domain/ports/DiagramDrawer';
 import type { ImageImporter, ImportError } from '../../domain/ports/ImageImporter';
 import { Observable } from '../Observable';
+import { DrawingPreview } from './DrawingPreview';
 
 export interface EditorState {
   readonly content: DiagramContent;
   readonly selection: ReadonlySet<NodeId | ArrowId | LineId>;
   /** Node, arrow or line whose label or contents are being edited. */
   readonly editing: NodeId | ArrowId | LineId | null;
-  /** An icon or image goes to `at` once the user has chosen one. */
-  readonly adding: { readonly type: 'icon' | 'image'; readonly at: Point } | null;
+  /** An icon, image or drawing goes to `at` once the user has chosen or written one. */
+  readonly adding: { readonly type: 'icon' | 'image' | 'mermaid'; readonly at: Point } | null;
   /** Whether an edit was refused because the diagram would hold too many pictures. */
   readonly tooManyPictures: boolean;
   readonly canUndo: boolean;
@@ -79,6 +84,7 @@ export class EditorViewModel extends Observable<EditorState> {
     private readonly newId: () => string,
     private readonly fittingSize: FittingSize,
     private readonly importer: ImageImporter,
+    private readonly drawer: DiagramDrawer,
   ) {
     super({
       content: EMPTY_CONTENT,
@@ -113,9 +119,9 @@ export class EditorViewModel extends Observable<EditorState> {
     };
   }
 
-  /** Icons and images are added by `addIcon` and `addImage`, after the user has chosen one. */
+  /** Icons, images and drawings are added by `addIcon`, `addImage` and `saveDrawing` later. */
   add(tool: Tool, at: Point): void {
-    if (tool === 'icon' || tool === 'image') {
+    if (tool === 'icon' || tool === 'image' || tool === 'mermaid') {
       this.setState({ adding: { type: tool, at } });
       return;
     }
@@ -145,10 +151,26 @@ export class EditorViewModel extends Observable<EditorState> {
     if (!result.ok) return result.error;
     const picture = result.value;
     const id = this.newId();
-    const at = this.freeSpot(adding.at, sizeForPicture(picture));
+    const at = this.freeSpot(adding.at, sizeForPicture('image', picture));
     this.setState({ adding: null });
     this.apply(addImage(this.content, { id, at, picture }), new Set([id]));
     return null;
+  }
+
+  readonly createPreview = (): DrawingPreview => new DrawingPreview(this.drawer);
+
+  /** Adds a drawing, or changes the one being edited. */
+  saveDrawing(contents: DrawingContents): void {
+    const { adding } = this.getSnapshot();
+    if (adding?.type !== 'mermaid') {
+      this.finish((content, id) => setDrawing(content, id, contents, this.fittingSize));
+      return;
+    }
+    const id = this.newId();
+    const at = this.freeSpot(adding.at, sizeForPicture('mermaid', contents.picture));
+    this.setState({ adding: null });
+    const added = addDrawing(this.content, { id, at, drawing: contents });
+    this.apply(setDrawing(added, id, contents, this.fittingSize), new Set([id]));
   }
 
   cancelAdding(): void {

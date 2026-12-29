@@ -12,6 +12,7 @@ export const NODE_TYPES = [
   'table',
   'format',
   'code',
+  'mermaid',
   'requirements',
   'box',
   'round',
@@ -26,7 +27,7 @@ export type NodeType = (typeof NODE_TYPES)[number];
 
 /** Whether a type holds more than a label, which is edited in a dialog. */
 export const hasContents = (type: NodeType): boolean =>
-  ['requirements', 'table', 'format', 'code'].includes(type);
+  ['requirements', 'table', 'format', 'code', 'mermaid'].includes(type);
 
 export interface Size {
   readonly width: number;
@@ -89,6 +90,13 @@ export const NODE_TYPE_SPECS: Readonly<Record<NodeType, NodeTypeSpec>> = {
     initialLabel: 'Code',
     size: { width: 240, height: 100 },
     minSize: { width: 120, height: 60 },
+  },
+  mermaid: {
+    label: 'Mermaid',
+    initialLabel: '',
+    // The largest size of a new drawing, which has the proportions of its picture.
+    size: { width: 640, height: 640 },
+    minSize: { width: 40, height: 40 },
   },
   requirements: {
     label: 'Requirements',

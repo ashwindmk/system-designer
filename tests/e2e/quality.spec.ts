@@ -43,6 +43,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await dropShape(page, 'Image', { x: 0, y: 0 });
     await expectAccessible(page);
     await page.keyboard.press('Escape');
+    await dropShape(page, 'Mermaid', { x: 0, y: 0 });
+    await expect(page.getByAltText('Preview')).toBeVisible();
+    await expectAccessible(page);
+    await page.keyboard.press('Escape');
     await dropShape(page, 'Table', { x: 150, y: 200 });
     await tool(page, 'Edit contents').click();
     await expectAccessible(page);

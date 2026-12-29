@@ -30,7 +30,7 @@ interface NodeBase extends Rect {
 type PlainNode = NodeBase & {
   readonly type: Exclude<
     NodeType,
-    'requirements' | 'icon' | 'image' | 'table' | 'format' | 'code' | 'boundary'
+    'requirements' | 'icon' | 'image' | 'table' | 'format' | 'code' | 'mermaid' | 'boundary'
   >;
 };
 
@@ -46,14 +46,22 @@ export function outlineChoice(node: DiagramNode): Outline | null {
 
 export type IconNode = NodeBase & { readonly type: 'icon'; readonly icon: IconName };
 
-/** `source` is a data address that holds the whole picture, as PNG or JPEG. */
+/** `source` is a data address that holds the whole picture. */
 export interface Picture {
   readonly source: string;
   readonly width: number;
   readonly height: number;
 }
 
+/** The picture is a PNG or JPEG. */
 export type ImageNode = NodeBase & { readonly type: 'image'; readonly source: string };
+
+/** The picture is an SVG drawn from `text`, kept so that showing it needs no Mermaid. */
+export type MermaidNode = NodeBase & {
+  readonly type: 'mermaid';
+  readonly text: string;
+  readonly source: string;
+};
 
 export interface Requirement {
   readonly text: string;
@@ -97,7 +105,8 @@ export type DiagramNode =
   | ImageNode
   | TableNode
   | FormatNode
-  | CodeNode;
+  | CodeNode
+  | MermaidNode;
 
 export type ArrowLine = 'solid' | 'dashed';
 export type ArrowDirection = 'oneWay' | 'twoWay';
@@ -161,6 +170,6 @@ export const MAX_PICTURE_LENGTH = 1_500_000;
 export const MAX_PICTURES_LENGTH = 50 * 1024 * 1024;
 
 export const picturesLength = ({ nodes }: DiagramContent): number =>
-  nodes.reduce((sum, node) => sum + (node.type === 'image' ? node.source.length : 0), 0);
+  nodes.reduce((sum, node) => sum + ('source' in node ? node.source.length : 0), 0);
 
 export const snap = (value: number): number => Math.round(value / GRID) * GRID;

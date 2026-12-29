@@ -9,9 +9,12 @@ import {
   MAX_COLUMNS,
   MAX_ITEMS,
   MAX_LABEL_LENGTH,
+  MAX_NODE_SIZE,
+  type MermaidNode,
   type NodeId,
   type Outline,
   outlineChoice,
+  type Picture,
   type RequirementsNode,
   type TableNode,
 } from '../model/diagram';
@@ -23,7 +26,7 @@ import { formatJson } from './formatJson';
 
 // Like every edit, these return the same object when they change nothing.
 
-/** The size that shows all of a node's content; icons and images also keep the picture size of `before`. */
+/** The size that shows all of a node's content; those with a picture keep its size from `before`. */
 export type FittingSize = (node: DiagramNode, before: DiagramNode) => Size;
 
 export function setIcon(content: DiagramContent, id: NodeId, icon: IconName): DiagramContent {
@@ -68,6 +71,42 @@ export function setPictureLabel(
   const next = { ...labelled, x: current.x + (current.width - width) / 2, width, height };
   const nodes = content.nodes.map((node) => (node === current ? next : node));
   return { ...content, nodes: assignBoundaries(nodes, (node) => node.id === id) };
+}
+
+/** A text, and the picture drawn from it. */
+export interface Drawing {
+  readonly text: string;
+  readonly picture: Picture;
+}
+
+export type DrawingContents = Drawing & Pick<MermaidNode, 'label'>;
+
+/** Keeps the width; the height follows the proportions of the picture and the title. */
+export function setDrawing(
+  content: DiagramContent,
+  id: NodeId,
+  { label, text, picture }: DrawingContents,
+  fittingSize: FittingSize,
+): DiagramContent {
+  const current = content.nodes.find((node) => node.id === id);
+  if (current?.type !== 'mermaid') return content;
+  const { width } = current;
+  const next: MermaidNode = {
+    ...current,
+    label: label.trim().slice(0, MAX_LABEL_LENGTH),
+    text,
+    source: picture.source,
+  };
+  if (next.label === current.label && text === current.text && next.source === current.source) {
+    return content;
+  }
+  const { minSize } = NODE_TYPE_SPECS.mermaid;
+  const pictureHeight = Math.round((width * picture.height) / picture.width);
+  const untitled = { ...next, label: '', height: Math.max(minSize.height, pictureHeight) };
+  const height = Math.min(MAX_NODE_SIZE, fittingSize(next, untitled).height);
+  const resized = { ...next, height };
+  const nodes = content.nodes.map((node) => (node === current ? resized : node));
+  return { ...content, nodes: assignBoundaries(nodes, (node) => node === resized) };
 }
 
 /** Replaces a node, growing it when its new content needs more room. */

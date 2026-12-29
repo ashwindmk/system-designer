@@ -5,6 +5,7 @@ import {
   EMPTY_CONTENT,
   MAX_LABEL_LENGTH,
   type Point,
+  picturesLength,
 } from '../model/diagram';
 import type { Language } from '../model/languages';
 import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
@@ -13,6 +14,7 @@ import { setAttached } from './boundaries';
 import { copy, paste } from './clipboard';
 import {
   setCode,
+  setDrawing,
   setIcon,
   setOutline,
   setPictureLabel,
@@ -20,9 +22,14 @@ import {
   setTable,
   toggleRequirement,
 } from './details';
-import { addImage, addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
+import { addDrawing, addImage, addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
-type Spec = readonly [id: string, type: Exclude<NodeType, 'image'>, x: number, y: number];
+type Spec = readonly [
+  id: string,
+  type: Exclude<NodeType, 'image' | 'mermaid'>,
+  x: number,
+  y: number,
+];
 
 const build = (...specs: Spec[]): DiagramContent =>
   specs.reduce<DiagramContent>(
@@ -49,7 +56,7 @@ const counter = (): (() => string) => {
 };
 
 describe('adding nodes', () => {
-  test.each(NODE_TYPES.filter((type) => type !== 'image'))(
+  test.each(NODE_TYPES.filter((type) => type !== 'image' && type !== 'mermaid'))(
     '%s gets its default label and size, centred on the grid',
     (type) => {
       const node = get(build(['a', type, 203, 198]), 'a');
@@ -231,6 +238,49 @@ describe('images', () => {
     const picture = { source: 'data:image/png;base64,AAAA', width: 100, height: 100 };
     const after = addImage(boundary, { id: 'a', at: { x: 0, y: 0 }, picture });
     expect(get(after, 'a').boundaryId).toBe('b');
+  });
+});
+
+describe('drawings', () => {
+  const picture = (width: number, height: number) => ({ source: `${width}`, width, height });
+  const add = (width: number, height: number): DiagramContent =>
+    addDrawing(EMPTY_CONTENT, {
+      id: 'a',
+      at: { x: 0, y: 0 },
+      drawing: { text: 'flowchart', picture: picture(width, height) },
+    });
+  const keepSize = (_node: DiagramNode, before: DiagramNode) => before;
+
+  test.each([
+    ['large ones are reduced', 1280, 320, 640, 160],
+    ['tall ones too', 320, 1280, 160, 640],
+    ['small ones keep their size', 200, 90, 200, 90],
+  ])('keep their proportions: %s', (_case, width, height, shownWidth, shownHeight) => {
+    expect(get(add(width, height), 'a')).toMatchObject({
+      type: 'mermaid',
+      text: 'flowchart',
+      width: shownWidth,
+      height: shownHeight,
+    });
+  });
+
+  test('keep their place and width when changed, and follow the new proportions', () => {
+    const before = add(200, 100);
+    const contents = { label: ' Login ', text: 'pie', picture: picture(400, 100) };
+    const after = get(setDrawing(before, 'a', contents, keepSize), 'a');
+    const { x, y } = get(before, 'a');
+    expect(after).toMatchObject({ label: 'Login', text: 'pie', source: '400', x, y });
+    expect(after).toMatchObject({ width: 200, height: 50 });
+  });
+
+  test('stay the same object when nothing changes', () => {
+    const before = add(200, 100);
+    const contents = { label: '', text: 'flowchart', picture: picture(200, 100) };
+    expect(setDrawing(before, 'a', contents, keepSize)).toBe(before);
+  });
+
+  test('count as pictures', () => {
+    expect(picturesLength(add(200, 100))).toBe(3);
   });
 });
 

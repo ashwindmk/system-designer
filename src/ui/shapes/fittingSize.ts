@@ -13,7 +13,8 @@ export const createFittingSize =
       case 'icon':
         return before.type === 'icon' ? fitIcon(node, before, measure) : node;
       case 'image':
-        return before.type === 'image' ? fitPicture(node, before, measure) : node;
+      case 'mermaid':
+        return before.type === node.type ? fitPicture(node, before, measure) : node;
       case 'requirements':
         return fitRequirements(node, measure);
       case 'table':

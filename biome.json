@@ -84,7 +84,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/data/**", "**/di/**", "@xyflow/**", "idb", "jspdf"],
+                    "group": ["**/data/**", "**/di/**", "@xyflow/**", "idb", "jspdf", "mermaid"],
                     "message": "ui imports domain; React Flow stays in ui/canvas."
                   }
                 ]
@@ -104,7 +104,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/data/**", "**/di/**", "idb", "jspdf"],
+                    "group": ["**/data/**", "**/di/**", "idb", "jspdf", "mermaid"],
                     "message": "ui imports only domain and the UI framework."
                   }
                 ]

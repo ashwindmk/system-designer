@@ -14,6 +14,7 @@ import {
 } from '../model/diagram';
 import { NODE_TYPE_SPECS, type NodeType, type Size } from '../model/nodeTypes';
 import { assignBoundaries, assignLines, withContents } from './boundaries';
+import type { Drawing } from './details';
 import { loosen, rectsOf } from './lineEnds';
 import { moveLine } from './lines';
 
@@ -22,8 +23,8 @@ import { moveLine } from './lines';
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
 
-/** An image needs a picture, so it has its own function. */
-type PlainlyAdded = Exclude<NodeType, 'image'>;
+/** These need a picture, so they have their own functions. */
+type PlainlyAdded = Exclude<NodeType, 'image' | 'mermaid'>;
 
 function createNode(id: NodeId, type: PlainlyAdded, at: Point): DiagramNode {
   const { initialLabel, size } = NODE_TYPE_SPECS[type];
@@ -67,9 +68,9 @@ const insert = (content: DiagramContent, node: DiagramNode): DiagramContent => (
   nodes: assignBoundaries([...content.nodes, node], (added) => added === node),
 });
 
-/** The size of a new image: that of its picture, reduced to fit. */
-export function sizeForPicture({ width, height }: Picture): Size {
-  const { size, minSize } = NODE_TYPE_SPECS.image;
+/** The size of a new image or drawing: that of its picture, reduced to fit. */
+export function sizeForPicture(type: 'image' | 'mermaid', { width, height }: Picture): Size {
+  const { size, minSize } = NODE_TYPE_SPECS[type];
   const scale = Math.min(1, size.width / width, size.height / height);
   return {
     width: Math.max(minSize.width, Math.round(width * scale)),
@@ -82,18 +83,32 @@ export function addImage(
   content: DiagramContent,
   { id, at, picture }: { readonly id: NodeId; readonly at: Point; readonly picture: Picture },
 ): DiagramContent {
-  const size = sizeForPicture(picture);
-  return insert(content, {
+  const { source } = picture;
+  return insert(content, { ...pictureNode('image', id, at, picture), type: 'image', source });
+}
+
+/** Adds a drawing without a title, centred on `at`. */
+export function addDrawing(
+  content: DiagramContent,
+  { id, at, drawing }: { readonly id: NodeId; readonly at: Point; readonly drawing: Drawing },
+): DiagramContent {
+  const { text, picture } = drawing;
+  const { source } = picture;
+  const base = pictureNode('mermaid', id, at, picture);
+  return insert(content, { ...base, type: 'mermaid', text, source });
+}
+
+function pictureNode(type: 'image' | 'mermaid', id: NodeId, at: Point, picture: Picture) {
+  const size = sizeForPicture(type, picture);
+  return {
     id,
-    type: 'image',
     label: '',
-    source: picture.source,
     x: snap(at.x - size.width / 2),
     y: snap(at.y - size.height / 2),
     ...size,
     attached: false,
     boundaryId: null,
-  });
+  };
 }
 
 /** Moves nodes and lines, with everything that boundaries among them carry. */

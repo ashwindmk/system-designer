@@ -1,4 +1,5 @@
 import { BackupCodecJson } from '../data/backup/BackupCodecJson';
+import { DiagramDrawerMermaid } from '../data/diagram/DiagramDrawerMermaid';
 import { ImageEncoderBrowser } from '../data/image/ImageEncoderBrowser';
 import { ImageImporterBrowser } from '../data/image/ImageImporterBrowser';
 import { DiagramRepositoryIndexedDb } from '../data/repository/DiagramRepositoryIndexedDb';
@@ -29,7 +30,12 @@ export function createContainer(): Container {
     Date.now,
   );
   const measure = createBrowserMeasure();
-  const editor = new EditorViewModel(newId, createFittingSize(measure), new ImageImporterBrowser());
+  const editor = new EditorViewModel(
+    newId,
+    createFittingSize(measure),
+    new ImageImporterBrowser(),
+    new DiagramDrawerMermaid(),
+  );
   const session = new DocumentSession(editor, repository, settings);
   const library = new LibraryViewModel(session, repository, settings, new BackupCodecJson());
   const exporter = new ExportViewModel(session, new ImageEncoderBrowser(), measure);

@@ -32,6 +32,8 @@ const MAX_NODES = 5_000;
 const MAX_ARROWS = 10_000;
 const MAX_LINES = 10_000;
 /** Never an address elsewhere, which would tell that server who opens the file. */
+/** Exactly what `encodeURIComponent` gives. It is only ever shown as an image, so it cannot run. */
+const DRAWING_SOURCE = /^data:image\/svg\+xml;charset=utf-8,[\w%.!~*'()-]+$/;
 const PICTURE_SOURCE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /** Thrown and caught only inside this file, to leave nested parsing at the first wrong value. */
@@ -118,6 +120,11 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
       const source = text(node.source, MAX_PICTURE_LENGTH, `${path}.source`);
       check(PICTURE_SOURCE.test(source), `${path}.source`);
       return { ...base, type, source };
+    }
+    case 'mermaid': {
+      const source = text(node.source, MAX_PICTURE_LENGTH, `${path}.source`);
+      check(DRAWING_SOURCE.test(source), `${path}.source`);
+      return { ...base, type, text: text(node.text, MAX_CODE_LENGTH, `${path}.text`), source };
     }
     case 'requirements': {
       const items = list(node.items, MAX_ITEMS, `${path}.items`);

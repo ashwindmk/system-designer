@@ -18,6 +18,7 @@ import {
   SquareDashed,
   Table2,
   Type,
+  Workflow,
   Zap,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
@@ -41,6 +42,7 @@ export const TOOL_ICONS: Readonly<Record<Tool, ComponentType<LucideProps>>> = {
   table: Table2,
   format: Braces,
   code: CodeXml,
+  mermaid: Workflow,
   requirements: ListChecks,
   box: Square,
   round: Circle,

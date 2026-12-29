@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { connect } from '../../domain/edit/arrows';
 import { setAttached } from '../../domain/edit/boundaries';
 import { addLine, moveLineEnd } from '../../domain/edit/lines';
-import { addImage, addNode, moveNodes, resizeNode } from '../../domain/edit/nodes';
+import { addDrawing, addImage, addNode, moveNodes, resizeNode } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
 import { NODE_TYPES } from '../../domain/model/nodeTypes';
 import { BackupCodecJson } from './BackupCodecJson';
@@ -10,8 +10,13 @@ import { BackupCodecJson } from './BackupCodecJson';
 const codec = new BackupCodecJson();
 
 const PICTURE = { source: 'data:image/png;base64,iVBORw0KGgo=', width: 100, height: 50 };
+const DRAWN = `data:image/svg+xml;charset=utf-8,${encodeURIComponent("<svg>('~!*.-_)</svg>")}`;
 const allTypes = NODE_TYPES.reduce<DiagramContent>((content, type, index) => {
   const at = { x: index * 60, y: 0 };
+  if (type === 'mermaid') {
+    const picture = { ...PICTURE, source: DRAWN };
+    return addDrawing(content, { id: type, at, drawing: { text: 'pie', picture } });
+  }
   return type === 'image'
     ? addImage(content, { id: type, at, picture: PICTURE })
     : addNode(content, { id: type, type, at });
@@ -118,8 +123,8 @@ describe('BackupCodecJson', () => {
   });
 
   test('rejects a file from a newer version', () => {
-    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 6 }));
-    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 6 } });
+    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 7 }));
+    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 7 } });
   });
 
   test.each(['null', '[]', '"text"', '3'])('rejects %s as a file', (source) => {
@@ -183,6 +188,21 @@ describe('BackupCodecJson', () => {
       const { nodes } = file.content as { nodes: Json[] };
       Object.assign(nodes[index] ?? {}, { source });
     });
+    const path = `nodes[${index}].source`;
+    expect(result).toEqual({ ok: false, error: { kind: 'invalid', path } });
+  });
+
+  test.each([
+    'https://example.com/a.svg',
+    'data:text/html;charset=utf-8,%3Csvg%3E',
+    'data:image/svg+xml;charset=utf-8,<svg>',
+    'data:image/svg+xml;charset=utf-8,%3Csvg%3E" onload="x',
+    'data:image/svg+xml;charset=utf-8,',
+    PICTURE.source,
+    null,
+  ])('rejects a drawing that is not an embedded SVG: %s', (source) => {
+    const index = content.nodes.findIndex(({ type }) => type === 'mermaid');
+    const result = decodeWith((_file, nodes) => Object.assign(nodes[index] ?? {}, { source }));
     const path = `nodes[${index}].source`;
     expect(result).toEqual({ ok: false, error: { kind: 'invalid', path } });
   });

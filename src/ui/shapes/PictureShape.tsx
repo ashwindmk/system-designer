@@ -1,15 +1,17 @@
 import type { ReactElement } from 'react';
-import type { ImageNode } from '../../domain/model/diagram';
+import type { ImageNode, MermaidNode } from '../../domain/model/diagram';
 import { NODE_TYPE_SPECS, type Size } from '../../domain/model/nodeTypes';
-import type { Palette } from './palette';
+import { LIGHT_PALETTE, type Palette } from './palette';
 import { TextLines } from './TextLines';
 import { LINE_HEIGHT, type MeasureText, type WrappedText, wrapText } from './text';
+
+type PictureNode = ImageNode | MermaidNode;
 
 const MAX_LINES = 3;
 
 /** The text is at the bottom, and the picture fills the rest. */
 function layOut(
-  { label, width, height }: ImageNode,
+  { label, width, height }: PictureNode,
   measure: MeasureText,
 ): { readonly text: WrappedText; readonly pictureHeight: number } {
   const lines = Math.floor((height - NODE_TYPE_SPECS.image.minSize.height) / LINE_HEIGHT);
@@ -18,7 +20,7 @@ function layOut(
 }
 
 /** Room for a picture as large as `before` has, with the text of `node` below it. */
-export function fitPicture(node: ImageNode, before: ImageNode, measure: MeasureText): Size {
+export function fitPicture(node: PictureNode, before: PictureNode, measure: MeasureText): Size {
   const { width } = before;
   const { lines } = wrapText(node.label, width, MAX_LINES, measure);
   const { pictureHeight } = layOut(before, measure);
@@ -26,7 +28,7 @@ export function fitPicture(node: ImageNode, before: ImageNode, measure: MeasureT
 }
 
 interface PictureShapeProps {
-  readonly node: ImageNode;
+  readonly node: PictureNode;
   readonly palette: Palette;
   readonly measure: MeasureText;
 }
@@ -37,6 +39,10 @@ export function PictureShape({ node, palette, measure }: PictureShapeProps): Rea
   return (
     <g>
       {text.truncated && <title>{label}</title>}
+      {node.type === 'mermaid' && (
+        // Drawings have light colours in both themes.
+        <rect width={width} height={pictureHeight} rx={8} fill={LIGHT_PALETTE.surface} />
+      )}
       <image
         href={source}
         width={width}

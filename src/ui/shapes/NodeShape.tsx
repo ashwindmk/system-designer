@@ -69,7 +69,8 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
   }
 
   if (type === 'icon') return <IconShape node={node} palette={palette} measure={measure} />;
-  if (type === 'image') return <PictureShape node={node} palette={palette} measure={measure} />;
+  if (type === 'image' || type === 'mermaid')
+    return <PictureShape node={node} palette={palette} measure={measure} />;
 
   if (type === 'requirements' || type === 'table' || type === 'format' || type === 'code') {
     const language = 'language' in node ? LANGUAGE_LABELS[node.language] : '';

@@ -18,6 +18,7 @@ describe('EditorViewModel', () => {
       () => `id${next++}`,
       () => ({ width: 300, height: 200 }),
       { read: () => imported },
+      { draw: () => Promise.reject(new Error('Not used')) },
     );
   });
 
@@ -74,6 +75,26 @@ describe('EditorViewModel', () => {
     editor.paste();
     expect(state().content.lines).toHaveLength(2);
     expect(state().selection.size).toBe(2);
+  });
+
+  test('adds and changes a drawing in one undo step each', () => {
+    const drawing = (text: string) => ({
+      label: 'Login',
+      text,
+      picture: { source: text, width: 10, height: 5 },
+    });
+    editor.add('mermaid', AT);
+    expect(state()).toMatchObject({ content: EMPTY_CONTENT, adding: { type: 'mermaid' } });
+    editor.saveDrawing(drawing('pie'));
+    expect(state().adding).toBeNull();
+    expect(state().content.nodes).toMatchObject([{ type: 'mermaid', text: 'pie', label: 'Login' }]);
+    editor.startEditing('id0');
+    editor.saveDrawing(drawing('gantt'));
+    expect(state()).toMatchObject({ editing: null, content: { nodes: [{ text: 'gantt' }] } });
+    editor.undo();
+    expect(state().content.nodes).toMatchObject([{ text: 'pie' }]);
+    editor.undo();
+    expect(state()).toMatchObject({ content: EMPTY_CONTENT, canUndo: false });
   });
 
   describe('adding an image', () => {
