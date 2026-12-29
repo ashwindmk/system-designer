@@ -4,6 +4,9 @@ import {
   type Column,
   type DiagramContent,
   type DiagramNode,
+  LINE_HEADS,
+  type Line,
+  type LineEnd,
   MAX_CODE_LENGTH,
   MAX_COLUMN_TEXT,
   MAX_COLUMNS,
@@ -26,6 +29,7 @@ const MAX_ID_LENGTH = 100;
 const MAX_POSITION = 1_000_000;
 const MAX_NODES = 5_000;
 const MAX_ARROWS = 10_000;
+const MAX_LINES = 10_000;
 
 /** Thrown and caught only inside this file, to leave nested parsing at the first wrong value. */
 class InvalidValue extends Error {
@@ -156,6 +160,37 @@ function parseArrow(value: unknown, path: string): Arrow {
   };
 }
 
+function parseLineEnd(value: unknown, path: string): LineEnd {
+  const end = fields(value, path);
+  const kind = oneOf(end.kind, ['free', 'stuck'], `${path}.kind`);
+  if (kind === 'free') {
+    return {
+      kind,
+      x: number(end.x, -MAX_POSITION, MAX_POSITION, `${path}.x`),
+      y: number(end.y, -MAX_POSITION, MAX_POSITION, `${path}.y`),
+    };
+  }
+  return {
+    kind,
+    nodeId: id(end.nodeId, `${path}.nodeId`),
+    across: number(end.across, 0, 1, `${path}.across`),
+    down: number(end.down, 0, 1, `${path}.down`),
+  };
+}
+
+function parseLine(value: unknown, path: string): Line {
+  const line = fields(value, path);
+  return {
+    id: id(line.id, `${path}.id`),
+    start: parseLineEnd(line.start, `${path}.start`),
+    end: parseLineEnd(line.end, `${path}.end`),
+    label: text(line.label, MAX_LABEL_LENGTH, `${path}.label`),
+    line: oneOf(line.line, ['solid', 'dashed'], `${path}.line`),
+    heads: oneOf(line.heads, LINE_HEADS, `${path}.heads`),
+    boundaryId: line.boundaryId === null ? null : id(line.boundaryId, `${path}.boundaryId`),
+  };
+}
+
 function parseContent(value: unknown, version: number): DiagramContent {
   const content = fields(value, 'content');
   const nodes = list(content.nodes, MAX_NODES, 'nodes').map((node, index) =>
@@ -164,11 +199,16 @@ function parseContent(value: unknown, version: number): DiagramContent {
   const arrows = list(content.arrows, MAX_ARROWS, 'arrows').map((arrow, index) =>
     parseArrow(arrow, `arrows[${index}]`),
   );
-  checkReferences(nodes, arrows);
-  return nestBoundaries({ nodes, arrows, lines: [] }, version);
+  // Files from before version 4 have no lines.
+  const lines = list(version < 4 ? [] : content.lines, MAX_LINES, 'lines').map((line, index) =>
+    parseLine(line, `lines[${index}]`),
+  );
+  const result = { nodes, arrows, lines };
+  checkReferences(result);
+  return nestBoundaries(result, version);
 }
 
-function checkReferences(nodes: readonly DiagramNode[], arrows: readonly Arrow[]): void {
+function checkReferences({ nodes, arrows, lines }: DiagramContent): void {
   const seen = new Set<string>();
   const checkUnique = (value: string, path: string): void => {
     check(!seen.has(value), path);
@@ -199,6 +239,19 @@ function checkReferences(nodes: readonly DiagramNode[], arrows: readonly Arrow[]
     const pair = JSON.stringify([arrow.source, arrow.target]);
     check(!pairs.has(pair), path);
     pairs.add(pair);
+  });
+
+  lines.forEach((line, index) => {
+    const path = `lines[${index}]`;
+    checkUnique(line.id, `${path}.id`);
+    for (const which of ['start', 'end'] as const) {
+      const end = line[which];
+      if (end.kind === 'free') continue;
+      const node = byId.get(end.nodeId);
+      check(node !== undefined && node.type !== 'text', `${path}.${which}.nodeId`);
+    }
+    const { boundaryId } = line;
+    check(boundaryId === null || byId.get(boundaryId)?.attached === true, `${path}.boundaryId`);
   });
 }
 

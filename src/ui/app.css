@@ -155,6 +155,34 @@ body {
   pointer-events: stroke;
 }
 
+.line-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.line-shape g {
+  pointer-events: all;
+}
+
+.line-shape .stick-target {
+  pointer-events: none;
+}
+
+.line-end {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  pointer-events: all;
+  cursor: crosshair;
+  touch-action: none;
+  transform: translate(-50%, -50%);
+}
+
 .canvas .react-flow__controls {
   overflow: hidden;
   border: 1px solid var(--border);
@@ -365,7 +393,7 @@ body {
 
 .guides {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   width: 1px;
   height: 1px;
   overflow: visible;
@@ -382,6 +410,9 @@ body {
   opacity: 0;
 }
 
+.react-flow__node:hover .add-text-spot,
+.react-flow__node.selected .add-text-spot,
+.react-flow__node:focus-visible .add-text-spot,
 .react-flow__edge:hover .add-text-spot,
 .react-flow__edge.selected .add-text-spot,
 .react-flow__edge:focus-visible .add-text-spot {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { connect } from '../../domain/edit/arrows';
+import { addLine } from '../../domain/edit/lines';
 import { addNode, setLabel } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
 import { DARK_PALETTE } from './palette';
@@ -38,6 +39,14 @@ describe('renderSvg', () => {
     const { markup } = renderSvg(setLabel(content, 'arrow', 'SQL'), measure);
     const order = ['Boundary', 'SQL', 'Service'].map((label) => markup.indexOf(label));
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  test('contains lines, also when there is nothing else, and draws them last', () => {
+    const alone = addLine(EMPTY_CONTENT, { id: 'line', at: { x: 0, y: 0 } });
+    expect(renderSvg(alone, measure)).toMatchObject({ width: 200, height: 40 });
+    const over = setLabel(addLine(content, { id: 'line', at: { x: 0, y: 0 } }), 'line', 'Sync');
+    const { markup } = renderSvg(over, measure);
+    expect(markup.indexOf('Sync')).toBeGreaterThan(markup.indexOf('Service'));
   });
 
   test('escapes labels and drops characters that XML forbids', () => {

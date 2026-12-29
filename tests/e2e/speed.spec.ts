@@ -4,7 +4,9 @@ import { centre } from './helpers';
 const COLUMNS = 20;
 const NODES = 200;
 const ARROWS = 300;
+const LINES = 50;
 const MIN_FPS = 50;
+const DRAGGED = 'n90';
 
 /** A backup file with nodes in a grid, joined to their right and lower neighbours. */
 function largeDiagram(): string {
@@ -16,6 +18,7 @@ function largeDiagram(): string {
     y: Math.floor(index / COLUMNS) * 180,
     width: 160,
     height: 80,
+    attached: false,
     boundaryId: null,
   }));
   const pairs = nodes.flatMap((_, index) => [
@@ -30,11 +33,23 @@ function largeDiagram(): string {
     line: 'solid',
     direction: 'oneWay',
   }));
-  const content = { nodes, arrows };
-  return JSON.stringify({ app: 'system-designer', schemaVersion: 1, name: 'Large', content });
+  // Every line is stuck to the dragged shape at one end, which is the most work for the canvas.
+  const lines = nodes.slice(0, LINES).map(({ id }) => ({
+    id: `l${id}`,
+    start: { kind: 'stuck', nodeId: id, across: 0.5, down: 1 },
+    end: { kind: 'stuck', nodeId: DRAGGED, across: 0, down: 0.5 },
+    label: '',
+    line: 'solid',
+    heads: 'none',
+    boundaryId: null,
+  }));
+  const content = { nodes, arrows, lines };
+  return JSON.stringify({ app: 'system-designer', schemaVersion: 4, name: 'Large', content });
 }
 
-test(`dragging among ${NODES} nodes and ${ARROWS} arrows stays smooth`, async ({ page }) => {
+test(`dragging among ${NODES} nodes, ${ARROWS} arrows and ${LINES} lines stays smooth`, async ({
+  page,
+}) => {
   await page.goto('/');
   await page.getByTitle('All diagrams').click();
   await page.getByLabel('Backup file').setInputFiles({
@@ -43,7 +58,7 @@ test(`dragging among ${NODES} nodes and ${ARROWS} arrows stays smooth`, async ({
     buffer: Buffer.from(largeDiagram()),
   });
   await expect(page.locator('.react-flow__edge')).toHaveCount(ARROWS);
-  await expect(page.locator('.react-flow__node')).toHaveCount(NODES);
+  await expect(page.locator('.react-flow__node')).toHaveCount(NODES + LINES);
 
   const { x, y } = await centre(page.getByRole('group', { name: 'Service: Service 90' }));
   await page.mouse.move(x, y);

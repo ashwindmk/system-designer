@@ -14,6 +14,7 @@ import {
   type TableContents,
   toggleRequirement,
 } from '../../domain/edit/details';
+import { addLine, moveLineEnd, NEW_LINE_SIZE, styleLine } from '../../domain/edit/lines';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from '../../domain/edit/nodes';
 import { type History, record, redo, startHistory, undo } from '../../domain/history/history';
 import {
@@ -21,6 +22,10 @@ import {
   type ArrowId,
   type DiagramContent,
   EMPTY_CONTENT,
+  isEmpty,
+  type Line,
+  type LineEnd,
+  type LineId,
   type NodeId,
   type Outline,
   type Point,
@@ -28,14 +33,15 @@ import {
   snap,
 } from '../../domain/model/diagram';
 import type { IconName } from '../../domain/model/iconNames';
-import { NODE_TYPE_SPECS, type NodeType } from '../../domain/model/nodeTypes';
+import { NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
+import type { Tool } from '../../domain/model/tools';
 import { Observable } from '../Observable';
 
 export interface EditorState {
   readonly content: DiagramContent;
-  readonly selection: ReadonlySet<NodeId | ArrowId>;
-  /** Node or arrow whose label or contents are being edited. */
-  readonly editing: NodeId | ArrowId | null;
+  readonly selection: ReadonlySet<NodeId | ArrowId | LineId>;
+  /** Node, arrow or line whose label or contents are being edited. */
+  readonly editing: NodeId | ArrowId | LineId | null;
   /** Where an icon goes once the user has chosen one. */
   readonly iconSpot: Point | null;
   readonly canUndo: boolean;
@@ -43,7 +49,7 @@ export interface EditorState {
 }
 
 export interface SelectionChange {
-  readonly id: NodeId | ArrowId;
+  readonly id: NodeId | ArrowId | LineId;
   readonly selected: boolean;
 }
 
@@ -92,13 +98,17 @@ export class EditorViewModel extends Observable<EditorState> {
   }
 
   /** Icons are added by `addIcon`, after the user has chosen one. */
-  add(type: NodeType, at: Point): void {
-    if (type === 'icon') {
+  add(tool: Tool, at: Point): void {
+    if (tool === 'icon') {
       this.setState({ iconSpot: at });
       return;
     }
     const id = this.newId();
-    this.apply(addNode(this.content, { id, type, at }), new Set([id]));
+    const next =
+      tool === 'line'
+        ? addLine(this.content, { id, at })
+        : addNode(this.content, { id, type: tool, at });
+    this.apply(next, new Set([id]));
   }
 
   addIcon(icon: IconName): void {
@@ -114,20 +124,23 @@ export class EditorViewModel extends Observable<EditorState> {
   }
 
   /** Adds near `at`, stepping aside so that repeated adds do not hide each other. */
-  addNear(type: NodeType, at: Point): void {
-    const { nodes } = this.content;
-    const { size } = NODE_TYPE_SPECS[type];
+  addNear(tool: Tool, at: Point): void {
+    const { nodes, lines } = this.content;
+    const size = tool === 'line' ? NEW_LINE_SIZE : NODE_TYPE_SPECS[tool].size;
+    const corners = [
+      ...nodes,
+      ...lines.flatMap(({ start }) => (start.kind === 'free' ? [start] : [])),
+    ];
     const taken = (point: Point): boolean =>
-      nodes.some(
-        (node) =>
-          node.x === snap(point.x - size.width / 2) && node.y === snap(point.y - size.height / 2),
+      corners.some(
+        ({ x, y }) => x === snap(point.x - size.width / 2) && y === snap(point.y - size.height / 2),
       );
     let spot = at;
     while (taken(spot)) spot = { x: spot.x + PASTE_OFFSET.x, y: spot.y + PASTE_OFFSET.y };
-    this.add(type, spot);
+    this.add(tool, spot);
   }
 
-  move(ids: ReadonlySet<NodeId>, delta: Point): void {
+  move(ids: ReadonlySet<NodeId | LineId>, delta: Point): void {
     this.apply(moveNodes(this.content, ids, delta));
   }
 
@@ -143,6 +156,10 @@ export class EditorViewModel extends Observable<EditorState> {
     this.apply(toggleRequirement(this.content, id, index));
   }
 
+  moveLineEnd(id: LineId, which: 'start' | 'end', to: LineEnd): void {
+    this.apply(moveLineEnd(this.content, id, which, to));
+  }
+
   connect(source: NodeId, target: NodeId): void {
     const id = this.newId();
     const next = connect(this.content, { id, source, target });
@@ -154,6 +171,11 @@ export class EditorViewModel extends Observable<EditorState> {
     this.apply(
       [...selection].reduce((content, id) => styleArrow(content, id, style), this.content),
     );
+  }
+
+  styleSelectedLines(style: Partial<Pick<Line, 'line' | 'heads'>>): void {
+    const { selection } = this.getSnapshot();
+    this.apply([...selection].reduce((content, id) => styleLine(content, id, style), this.content));
   }
 
   setSelectedIcons(icon: IconName): void {
@@ -172,7 +194,7 @@ export class EditorViewModel extends Observable<EditorState> {
     this.apply(remove(this.content, this.getSnapshot().selection));
   }
 
-  startEditing(id: NodeId | ArrowId): void {
+  startEditing(id: NodeId | ArrowId | LineId): void {
     this.setState({ editing: id });
   }
 
@@ -213,13 +235,13 @@ export class EditorViewModel extends Observable<EditorState> {
   }
 
   selectAll(): void {
-    const { nodes, arrows } = this.content;
-    this.setState({ selection: new Set([...nodes, ...arrows].map(({ id }) => id)) });
+    const { nodes, arrows, lines } = this.content;
+    this.setState({ selection: new Set([...nodes, ...arrows, ...lines].map(({ id }) => id)) });
   }
 
   copySelection(): void {
     const clip = copy(this.content, this.getSnapshot().selection);
-    if (clip.nodes.length > 0) this.clipboard = clip;
+    if (!isEmpty(clip)) this.clipboard = clip;
   }
 
   paste(): void {
@@ -265,8 +287,8 @@ export class EditorViewModel extends Observable<EditorState> {
   private travel(history: History, selection = this.getSnapshot().selection): void {
     if (history === this.history) return;
     this.history = history;
-    const { nodes, arrows } = history.present;
-    const existing = new Set([...nodes, ...arrows].map(({ id }) => id));
+    const { nodes, arrows, lines } = history.present;
+    const existing = new Set([...nodes, ...arrows, ...lines].map(({ id }) => id));
     this.setState({
       content: history.present,
       selection: new Set([...selection].filter((id) => existing.has(id))),

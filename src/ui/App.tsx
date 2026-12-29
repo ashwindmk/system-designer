@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { isEmpty } from '../domain/model/diagram';
 import { download } from './download';
 import type { DocumentSession, SaveState } from './editor/DocumentSession';
 import { EditorScreen } from './editor/EditorScreen';
@@ -106,7 +107,7 @@ export function App(props: AppProps): ReactElement {
             <ToolButton
               icon={Download}
               label="Export"
-              disabled={content.nodes.length === 0}
+              disabled={isEmpty(content)}
               onClick={openExport}
             />
           </>

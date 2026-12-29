@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { connect } from '../../domain/edit/arrows';
 import { addNode } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
-import { cloudPath, LABEL_SHARE, meetOutline } from './outline';
+import { cloudPath, isWithin, LABEL_SHARE, meetOutline, nearestOnOutline } from './outline';
 import { routeDiagram } from './routeDiagram';
 
 const RECT = { x: 100, y: 50, width: 400, height: 200 };
@@ -47,6 +47,26 @@ describe('outlines', () => {
     expect(Math.max(...all.map(({ right }) => right.x))).toBeCloseTo(500, 0);
     expect(Math.min(...all.map(({ top }) => top.y))).toBeCloseTo(50, 0);
     expect(Math.max(...all.map(({ bottom }) => bottom.y))).toBeCloseTo(250, 0);
+  });
+
+  test.each(['box', 'round', 'cloud'] as const)('the nearest point lies on a %s', (type) => {
+    for (const share of SHARES) {
+      // Points on a line across the shape, starting and ending outside.
+      const from = { x: 50 + share * 500, y: 20 + share * 260 };
+      const at = nearestOnOutline(type, RECT, from);
+      const again = nearestOnOutline(type, RECT, at);
+      expect(Math.hypot(again.x - at.x, again.y - at.y)).toBeLessThan(0.1);
+      const outward = { x: 300 + (at.x - 300) * 1.02, y: 150 + (at.y - 150) * 1.02 };
+      const inward = { x: 300 + (at.x - 300) * 0.9, y: 150 + (at.y - 150) * 0.9 };
+      expect(isWithin(type, RECT, outward)).toBe(false);
+      expect(isWithin(type, RECT, inward)).toBe(true);
+    }
+  });
+
+  test('the corner of its rectangle is outside a round shape', () => {
+    expect(isWithin('box', RECT, { x: 105, y: 55 })).toBe(true);
+    expect(isWithin('round', RECT, { x: 105, y: 55 })).toBe(false);
+    expect(isWithin('cloud', RECT, { x: 105, y: 55 })).toBe(false);
   });
 
   test('the drawn cloud has no gaps at any size', () => {

@@ -22,10 +22,17 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { DiagramContent, NodeId, Point, Rect } from '../../domain/model/diagram';
-import { GRID } from '../../domain/model/diagram';
-import type { NodeType } from '../../domain/model/nodeTypes';
-import { readDraggedType } from '../editor/dragType';
+import type {
+  DiagramContent,
+  LineEnd,
+  LineId,
+  NodeId,
+  Point,
+  Rect,
+} from '../../domain/model/diagram';
+import { GRID, isEmpty } from '../../domain/model/diagram';
+import type { Tool } from '../../domain/model/tools';
+import { readDraggedTool } from '../editor/dragType';
 import { boundsOf } from '../shapes/boundsOf';
 import type { Palette } from '../shapes/palette';
 import type { MeasureText } from '../shapes/text';
@@ -34,21 +41,24 @@ import { ArrowEdge } from './ArrowEdge';
 import { type Alignment, alignDrag } from './alignDrag';
 import { CanvasContext, type CanvasContextValue } from './CanvasContext';
 import { GuideLines } from './GuideLines';
+import { LineNode } from './LineNode';
 import {
   type FlowEdge,
   type FlowNode,
+  lineRects,
   liveRects,
   shiftNodes,
   toFlowEdges,
   toFlowNodes,
   toMove,
   withCarried,
+  withLines,
   withSelection,
 } from './projection';
 import { ShapeNode } from './ShapeNode';
 
 // Defined once: React Flow re-creates every node when these change identity.
-const NODE_TYPES: NodeTypes = { shape: ShapeNode };
+const NODE_TYPES: NodeTypes = { shape: ShapeNode, line: LineNode };
 const EDGE_TYPES: EdgeTypes = { arrow: ArrowEdge };
 const SNAP_GRID: [number, number] = [GRID, GRID];
 const MIDDLE_BUTTON = [1];
@@ -67,11 +77,12 @@ export interface CanvasHandle {
 }
 
 export interface CanvasActions {
-  readonly onAdd: (type: NodeType, at: Point) => void;
+  readonly onAdd: (tool: Tool, at: Point) => void;
   readonly onMove: (ids: ReadonlySet<NodeId>, delta: Point) => void;
   readonly onResize: (id: NodeId, rect: Rect) => void;
   readonly onSetAttached: (id: NodeId, attached: boolean) => void;
   readonly onToggleItem: (id: NodeId, index: number) => void;
+  readonly onMoveLineEnd: (id: LineId, which: 'start' | 'end', to: LineEnd) => void;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
   readonly onSelect: (changes: readonly { id: string; selected: boolean }[]) => void;
   readonly onStartEditing: (id: string) => void;
@@ -112,7 +123,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
   const [guides, setGuides] = useState(UNALIGNED.guides);
   const isAltHeld = useRef(false);
   // Otherwise React Flow waits for the first shape and then jumps to it.
-  const [startsWithNodes] = useState(content.nodes.length > 0);
+  const [startsWithNodes] = useState(!isEmpty(content));
 
   useImperativeHandle(ref, () => ({
     viewCentre: () => {
@@ -143,7 +154,9 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
     const others = [...rects].flatMap(([id, rect]) =>
       !moving.has(id) && overlaps(rect, area) ? [rect] : [],
     );
-    const box = boundsOf([...rects].flatMap(([id, rect]) => (dragged.has(id) ? [rect] : [])));
+    const box = boundsOf(
+      [...rects, ...lineRects(nodes)].flatMap(([id, rect]) => (dragged.has(id) ? [rect] : [])),
+    );
     const tolerance = ALIGN_TOLERANCE / flow.current.getZoom();
     return alignDrag(box, others, { tolerance, free: isAltHeld.current });
   };
@@ -159,7 +172,8 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
     const { delta, guides } = align(changes.applyTo(projection.nodes), dragged);
     setGuides(guides);
     setProjection((current) => {
-      const nodes = shiftNodes(changes.applyTo(current.nodes), dragged, delta);
+      const shifted = shiftNodes(changes.applyTo(current.nodes), dragged, delta);
+      const nodes = withLines(current.content, current.selection, shifted, dragged);
       const edges = toFlowEdges(current.content, current.selection, nodes, current.edges);
       return { ...current, nodes, edges };
     });
@@ -198,10 +212,10 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
 
   const handleDrop = (event: DragEvent): void => {
     event.preventDefault();
-    const type = readDraggedType(event.dataTransfer);
-    if (!type || !flow.current) return;
+    const tool = readDraggedTool(event.dataTransfer);
+    if (!tool || !flow.current) return;
     actions.onAdd(
-      type,
+      tool,
       flow.current.screenToFlowPosition(
         { x: event.clientX, y: event.clientY },
         { snapToGrid: false },
@@ -217,6 +231,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
       onResize: actions.onResize,
       onSetAttached: actions.onSetAttached,
       onToggleItem: actions.onToggleItem,
+      onMoveLineEnd: actions.onMoveLineEnd,
       onFinishEditing: actions.onFinishEditing,
       onCancelEditing: actions.onCancelEditing,
     }),
@@ -243,6 +258,9 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
           onNodesChange={handleNodesChange}
           onEdgesChange={handleEdgesChange}
           onConnectEnd={handleConnectEnd}
+          onNodeClick={(event, node) => {
+            if (isAddTextSpot(event.target)) actions.onStartEditing(node.id);
+          }}
           onNodeDoubleClick={(_event, node) => actions.onStartEditing(node.id)}
           onEdgeClick={(event, edge) => {
             if (isAddTextSpot(event.target)) actions.onStartEditing(edge.id);

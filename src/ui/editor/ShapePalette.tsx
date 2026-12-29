@@ -1,12 +1,12 @@
 import type { ReactElement } from 'react';
-import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../../domain/model/nodeTypes';
-import { NODE_ICONS } from '../shapes/nodeIcons';
+import { TOOLS, type Tool, toolLabel } from '../../domain/model/tools';
 import type { Palette } from '../shapes/palette';
-import { writeDraggedType } from './dragType';
+import { TOOL_ICONS } from '../shapes/toolIcons';
+import { writeDraggedTool } from './dragType';
 
 interface ShapePaletteProps {
   readonly palette: Palette;
-  readonly onAdd: (type: NodeType) => void;
+  readonly onAdd: (tool: Tool) => void;
 }
 
 /** Drag a shape onto the canvas, or click it to add it in the middle. */
@@ -14,19 +14,19 @@ export function ShapePalette({ palette, onAdd }: ShapePaletteProps): ReactElemen
   return (
     <nav className="palette" aria-label="Shapes">
       <h2>Shapes</h2>
-      {NODE_TYPES.map((type) => {
-        const Icon = NODE_ICONS[type];
+      {TOOLS.map((tool) => {
+        const Icon = TOOL_ICONS[tool];
         return (
           <button
-            key={type}
+            key={tool}
             type="button"
             className="button"
             draggable
-            onDragStart={(event) => writeDraggedType(event.dataTransfer, type)}
-            onClick={() => onAdd(type)}
+            onDragStart={(event) => writeDraggedTool(event.dataTransfer, tool)}
+            onClick={() => onAdd(tool)}
           >
-            <Icon size={18} color={palette.icons[type]} aria-hidden="true" />
-            {NODE_TYPE_SPECS[type].label}
+            <Icon size={18} color={palette.icons[tool]} aria-hidden="true" />
+            {toolLabel(tool)}
           </button>
         );
       })}

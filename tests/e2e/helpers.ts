@@ -78,19 +78,27 @@ export async function rename(page: Page, target: Locator, label: string): Promis
   await expect(input).toHaveCount(0);
 }
 
-/** Opens a backup file with the given nodes, which start detached, and arrows. */
+const LINE = { label: '', line: 'solid', heads: 'none', boundaryId: null };
+
+/** Opens a backup file with the given nodes, which start detached, arrows and lines. */
 export async function openDiagram(
   page: Page,
   {
     nodes,
     arrows = [],
-  }: { readonly nodes: readonly object[]; readonly arrows?: readonly object[] },
+    lines = [],
+  }: {
+    readonly nodes: readonly object[];
+    readonly arrows?: readonly object[];
+    readonly lines?: readonly object[];
+  },
 ): Promise<void> {
   const content = {
-    nodes: nodes.map((item) => ({ attached: false, boundaryId: null, ...item })),
+    nodes: nodes.map((item) => ({ attached: false, boundaryId: null, outline: 'box', ...item })),
     arrows,
+    lines: lines.map((item) => ({ ...LINE, ...item })),
   };
-  const file = { app: 'system-designer', schemaVersion: 3, name: 'Sample', content };
+  const file = { app: 'system-designer', schemaVersion: 4, name: 'Sample', content };
   await page.getByTitle('All diagrams').click();
   await page.getByLabel('Backup file').setInputFiles({
     name: 'sample.json',
@@ -98,5 +106,5 @@ export async function openDiagram(
     buffer: Buffer.from(JSON.stringify(file)),
   });
   await expect(page.locator('dialog')).toHaveCount(0);
-  await expect(page.locator('.react-flow__node')).toHaveCount(nodes.length);
+  await expect(page.locator('.react-flow__node')).toHaveCount(nodes.length + lines.length);
 }

@@ -1,4 +1,5 @@
-import type { DiagramContent, DiagramNode, NodeId, Rect } from '../model/diagram';
+import type { DiagramContent, DiagramNode, Line, NodeId, Rect } from '../model/diagram';
+import { lineBox, rectsOf } from './lineEnds';
 
 const area = (node: DiagramNode): number => node.width * node.height;
 
@@ -36,6 +37,23 @@ export function assignBoundaries(
   });
 }
 
+/** The same for lines, which are inside a boundary when both of their ends are. */
+export function assignLines(
+  lines: readonly Line[],
+  nodes: readonly DiagramNode[],
+  shouldAssign: (line: Line) => boolean,
+): readonly Line[] {
+  if (!lines.some(shouldAssign)) return lines;
+  const rects = rectsOf(nodes);
+  const boundaries = nodes.filter((node) => node.attached).sort((a, b) => area(a) - area(b));
+  return lines.map((line) => {
+    if (!shouldAssign(line)) return line;
+    const box = lineBox(line, rects);
+    const boundaryId = boundaries.find((boundary) => covers(boundary, box))?.id ?? null;
+    return boundaryId === line.boundaryId ? line : { ...line, boundaryId };
+  });
+}
+
 /** The given nodes plus everything that boundaries among them carry, at any depth. */
 export function withContents(
   nodes: readonly DiagramNode[],
@@ -57,8 +75,14 @@ export function setAttached(
   const boundary = content.nodes.find((node) => node.id === id);
   if (boundary?.type !== 'boundary' || boundary.attached === attached) return content;
   const nodes = content.nodes.map((node) => (node.id === id ? { ...node, attached } : node));
+  const rects = rectsOf(nodes);
   return {
     ...content,
     nodes: assignBoundaries(nodes, (node) => node.boundaryId === id || isInside(boundary, node)),
+    lines: assignLines(
+      content.lines,
+      nodes,
+      (line) => line.boundaryId === id || covers(boundary, lineBox(line, rects)),
+    ),
   };
 }

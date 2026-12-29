@@ -2,6 +2,8 @@ import {
   type ArrowId,
   type DiagramContent,
   type DiagramNode,
+  type Line,
+  type LineId,
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
   type NodeId,
@@ -10,7 +12,9 @@ import {
   snap,
 } from '../model/diagram';
 import { NODE_TYPE_SPECS, type NodeType } from '../model/nodeTypes';
-import { assignBoundaries, withContents } from './boundaries';
+import { assignBoundaries, assignLines, withContents } from './boundaries';
+import { loosen, rectsOf } from './lineEnds';
+import { moveLine } from './lines';
 
 // Every edit returns the same object when it changes nothing, so history can skip it.
 
@@ -58,14 +62,15 @@ export function addNode(
   return { ...content, nodes };
 }
 
+/** Moves nodes and lines, with everything that boundaries among them carry. */
 export function moveNodes(
   content: DiagramContent,
-  ids: ReadonlySet<NodeId>,
+  ids: ReadonlySet<NodeId | LineId>,
   delta: Point,
 ): DiagramContent {
   if (delta.x === 0 && delta.y === 0) return content;
   const moving = withContents(content.nodes, ids);
-  if (moving.size === 0) return content;
+  if (moving.size === 0 && !content.lines.some(({ id }) => ids.has(id))) return content;
 
   const nodes = content.nodes.map((node) =>
     moving.has(node.id) ? { ...node, x: node.x + delta.x, y: node.y + delta.y } : node,
@@ -75,9 +80,18 @@ export function moveNodes(
       .filter((node) => node.boundaryId !== null && moving.has(node.boundaryId))
       .map((node) => node.id),
   );
+  const rects = rectsOf(content.nodes);
+  const isCarried = (line: Line): boolean =>
+    line.boundaryId !== null && moving.has(line.boundaryId);
+  const lines = content.lines.map((line) => {
+    const isSelected = ids.has(line.id);
+    if (!isSelected && !isCarried(line)) return line;
+    return moveLine(line, rects, delta, { isSelected, isMoving: (id) => moving.has(id) });
+  });
   return {
     ...content,
     nodes: assignBoundaries(nodes, ({ id }) => moving.has(id) && !carried.has(id)),
+    lines: assignLines(lines, nodes, (line) => ids.has(line.id) && !isCarried(line)),
   };
 }
 
@@ -102,35 +116,55 @@ export function resizeNode(content: DiagramContent, id: NodeId, rect: Rect): Dia
   return {
     ...content,
     nodes: assignBoundaries(nodes, (node) => current.attached || node.id === id),
+    lines: assignLines(content.lines, nodes, () => current.attached),
   };
 }
 
 export function setLabel(
   content: DiagramContent,
-  id: NodeId | ArrowId,
+  id: NodeId | ArrowId | LineId,
   label: string,
 ): DiagramContent {
   const next = label.trim().slice(0, MAX_LABEL_LENGTH);
-  const current = [...content.nodes, ...content.arrows].find((item) => item.id === id);
+  const current = [...content.nodes, ...content.arrows, ...content.lines].find(
+    (item) => item.id === id,
+  );
   if (!current || current.label === next) return content;
 
   const relabel = <T extends { readonly id: string; readonly label: string }>(item: T): T =>
     item.id === id ? { ...item, label: next } : item;
-  return { ...content, nodes: content.nodes.map(relabel), arrows: content.arrows.map(relabel) };
+  return {
+    nodes: content.nodes.map(relabel),
+    arrows: content.arrows.map(relabel),
+    lines: content.lines.map(relabel),
+  };
 }
 
-/** Removes nodes and arrows, plus every arrow attached to a removed node. */
+/**
+ * Removes nodes, arrows and lines, plus every arrow attached to a removed node. Lines stuck to a
+ * removed node stay where they are.
+ */
 export function remove(
   content: DiagramContent,
-  ids: ReadonlySet<NodeId | ArrowId>,
+  ids: ReadonlySet<NodeId | ArrowId | LineId>,
 ): DiagramContent {
   const nodes = content.nodes.filter((node) => !ids.has(node.id));
   const arrows = content.arrows.filter(
     (arrow) => !ids.has(arrow.id) && !ids.has(arrow.source) && !ids.has(arrow.target),
   );
-  const changed = nodes.length !== content.nodes.length || arrows.length !== content.arrows.length;
+  const lines = content.lines.filter((line) => !ids.has(line.id));
+  const changed =
+    nodes.length !== content.nodes.length ||
+    arrows.length !== content.arrows.length ||
+    lines.length !== content.lines.length;
   if (!changed) return content;
-  const isReleased = ({ boundaryId }: DiagramNode): boolean =>
+  const rects = rectsOf(content.nodes);
+  const loose = lines.map((line) => loosen(line, rects, (id) => ids.has(id)));
+  const isReleased = ({ boundaryId }: DiagramNode | Line): boolean =>
     boundaryId !== null && ids.has(boundaryId);
-  return { ...content, nodes: assignBoundaries(nodes, isReleased), arrows };
+  return {
+    nodes: assignBoundaries(nodes, isReleased),
+    arrows,
+    lines: assignLines(loose, nodes, isReleased),
+  };
 }

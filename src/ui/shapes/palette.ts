@@ -1,4 +1,4 @@
-import type { NodeType } from '../../domain/model/nodeTypes';
+import type { Tool } from '../../domain/model/tools';
 
 export interface Palette {
   readonly canvas: string;
@@ -11,7 +11,7 @@ export interface Palette {
   readonly boundaryOutline: string;
   /** Behind logos with dark parts. */
   readonly logoTile: string;
-  readonly icons: Readonly<Record<NodeType, string>>;
+  readonly icons: Readonly<Record<Tool, string>>;
 }
 
 export const LIGHT_PALETTE: Palette = {
@@ -41,6 +41,7 @@ export const LIGHT_PALETTE: Palette = {
     box: '#475569',
     round: '#475569',
     cloud: '#475569',
+    line: '#475569',
     text: '#475569',
     boundary: '#475569',
   },
@@ -73,6 +74,7 @@ export const DARK_PALETTE: Palette = {
     box: '#cbd5e1',
     round: '#cbd5e1',
     cloud: '#cbd5e1',
+    line: '#cbd5e1',
     text: '#cbd5e1',
     boundary: '#cbd5e1',
   },

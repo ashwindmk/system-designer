@@ -13,15 +13,16 @@ import {
   Rows3,
   Server,
   Shapes,
+  Slash,
   Square,
   SquareDashed,
   Table2,
   Type,
   Zap,
 } from 'lucide-react';
-import type { NodeType } from '../../domain/model/nodeTypes';
+import type { Tool } from '../../domain/model/tools';
 
-export const NODE_ICONS: Readonly<Record<NodeType, LucideIcon>> = {
+export const TOOL_ICONS: Readonly<Record<Tool, LucideIcon>> = {
   client: Monitor,
   service: Server,
   database: Database,
@@ -38,6 +39,7 @@ export const NODE_ICONS: Readonly<Record<NodeType, LucideIcon>> = {
   box: Square,
   round: Circle,
   cloud: Cloud,
+  line: Slash,
   text: Type,
   boundary: SquareDashed,
 };

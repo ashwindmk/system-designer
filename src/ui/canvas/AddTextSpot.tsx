@@ -7,7 +7,7 @@ import { LINE_HEIGHT, type MeasureText } from '../shapes/text';
 const CLASS_NAME = 'add-text-spot';
 const TEXT = 'Add text';
 
-/** Clicks reach the canvas as clicks on the arrow, so the canvas checks where they landed. */
+/** Clicks reach the canvas as clicks on the arrow or line, so the canvas checks where they landed. */
 export const isAddTextSpot = (target: EventTarget): boolean =>
   target instanceof Element && target.closest(`.${CLASS_NAME}`) !== null;
 
@@ -17,7 +17,7 @@ interface AddTextSpotProps {
   readonly measure: MeasureText;
 }
 
-/** Marks where an arrow's text goes. CSS shows it while the arrow is hovered or selected. */
+/** Marks where the text of an arrow or line goes. CSS shows it while that is hovered or selected. */
 export function AddTextSpot({ at, palette, measure }: AddTextSpotProps): ReactElement {
   const width = measure(TEXT) + 16;
   const height = LINE_HEIGHT + 4;

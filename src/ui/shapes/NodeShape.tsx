@@ -4,13 +4,13 @@ import { LANGUAGE_LABELS } from '../../domain/model/languages';
 import { CodeLines } from './CodeShape';
 import { HEADER_HEIGHT, PADDING, TITLE_GAP } from './contentBlock';
 import { IconShape } from './IconShape';
-import { NODE_ICONS } from './nodeIcons';
 import { cloudPath, LABEL_SHARE } from './outline';
 import type { Palette } from './palette';
 import { RequirementItems } from './RequirementsShape';
 import { TableRows } from './TableShape';
 import { TextLines } from './TextLines';
 import { cutText, LINE_HEIGHT, type MeasureText, wrapText } from './text';
+import { TOOL_ICONS } from './toolIcons';
 
 const ICON_SIZE = 22;
 /** Kept free at the right of a boundary's title for the canvas's attach button. */
@@ -36,7 +36,7 @@ interface FrameProps {
 }
 
 /** The outline of a shape, drawn just inside its rectangle. */
-function Frame({ outline, width, height, radius, ...paint }: FrameProps): ReactElement {
+export function Frame({ outline, width, height, radius, ...paint }: FrameProps): ReactElement {
   const style = { ...paint, strokeWidth: 1.5 };
   if (outline === 'round') {
     const [cx, cy] = [width / 2, height / 2];
@@ -54,7 +54,7 @@ function Frame({ outline, width, height, radius, ...paint }: FrameProps): ReactE
 /** Draws a node with its top-left corner at the origin. */
 export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElement {
   const { type, label, width, height } = node;
-  const Icon = NODE_ICONS[type];
+  const Icon = TOOL_ICONS[type];
 
   if (type === 'text') {
     const fits = Math.max(1, Math.floor(height / LINE_HEIGHT));

@@ -1,4 +1,5 @@
 import { type ReactElement, type ReactNode, useMemo, useRef, useSyncExternalStore } from 'react';
+import { isEmpty } from '../../domain/model/diagram';
 import { type CanvasActions, type CanvasHandle, DiagramCanvas } from '../canvas/DiagramCanvas';
 import type { Palette } from '../shapes/palette';
 import type { MeasureText } from '../shapes/text';
@@ -30,11 +31,12 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
 
   const actions = useMemo<CanvasActions>(
     () => ({
-      onAdd: (type, at) => editor.add(type, at),
+      onAdd: (tool, at) => editor.add(tool, at),
       onMove: (ids, delta) => editor.move(ids, delta),
       onResize: (id, rect) => editor.resize(id, rect),
       onSetAttached: (id, attached) => editor.setAttached(id, attached),
       onToggleItem: (id, index) => editor.toggleItem(id, index),
+      onMoveLineEnd: (id, which, to) => editor.moveLineEnd(id, which, to),
       onConnect: (source, target) => editor.connect(source, target),
       onSelect: (changes) => editor.changeSelection(changes),
       onStartEditing: (id) => editor.startEditing(id),
@@ -51,7 +53,7 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
       <Toolbar editor={editor} state={state} start={toolbarStart} end={toolbarEnd} />
       <ShapePalette
         palette={palette}
-        onAdd={(type) => editor.addNear(type, canvas.current?.viewCentre() ?? { x: 0, y: 0 })}
+        onAdd={(tool) => editor.addNear(tool, canvas.current?.viewCentre() ?? { x: 0, y: 0 })}
       />
       <main className="editor-main">
         {notice}
@@ -65,7 +67,7 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
           measure={measure}
           actions={actions}
         />
-        {state.content.nodes.length === 0 && (
+        {isEmpty(state.content) && (
           <p className="empty-hint">Drag a shape here, or click one to add it</p>
         )}
       </main>

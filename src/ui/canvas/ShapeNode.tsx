@@ -8,11 +8,11 @@ import { AttachButton } from './AttachButton';
 import { useCanvasContext } from './CanvasContext';
 import { ItemCheckboxes } from './ItemCheckboxes';
 import { LabelEditor } from './LabelEditor';
-import type { FlowNode } from './projection';
+import type { ShapeFlowNode } from './projection';
 
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left] as const;
 
-function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
+function ShapeNodeView(props: NodeProps<ShapeFlowNode>): ReactElement {
   const { id, data, selected } = props;
   const { node } = data;
   const context = useCanvasContext();

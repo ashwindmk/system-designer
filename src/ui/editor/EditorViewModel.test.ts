@@ -54,6 +54,20 @@ describe('EditorViewModel', () => {
     expect(new Set(state().content.nodes.map(({ x, y }) => `${x},${y}`)).size).toBe(3);
   });
 
+  test('adds, styles, copies and deletes lines like shapes', () => {
+    for (let i = 0; i < 2; i++) editor.addNear('line', AT);
+    expect(state().content.lines.map(({ start }) => start)).toMatchObject([{ x: -80 }, { x: -60 }]);
+    editor.selectAll();
+    editor.styleSelectedLines({ heads: 'both' });
+    expect(state().content.lines.map(({ heads }) => heads)).toEqual(['both', 'both']);
+    editor.copySelection();
+    editor.deleteSelection();
+    expect(state().content).toEqual(EMPTY_CONTENT);
+    editor.paste();
+    expect(state().content.lines).toHaveLength(2);
+    expect(state().selection.size).toBe(2);
+  });
+
   test('one undo restores a deleted node together with its arrows', () => {
     editor.add('service', AT);
     editor.add('database', { x: 400, y: 0 });

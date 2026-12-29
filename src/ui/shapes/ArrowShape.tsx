@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { Arrow, Point, Rect } from '../../domain/model/diagram';
+import type { Arrow, Line, Point, Rect } from '../../domain/model/diagram';
 import type { Palette } from './palette';
 import type { Route } from './routeArrows';
 import { TextLines } from './TextLines';
@@ -10,11 +10,12 @@ const HEAD_HALF_WIDTH = 5;
 const LABEL_MAX_WIDTH = 160;
 const LABEL_MAX_LINES = 2;
 
-/** Unit vector from `from` to `to`; route segments are never diagonal. */
-const direction = (from: Point, to: Point): Point => ({
-  x: Math.sign(to.x - from.x),
-  y: Math.sign(to.y - from.y),
-});
+/** Unit vector from `from` to `to`, or none when they are the same. */
+function direction(from: Point, to: Point): Point {
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const length = Math.hypot(dx, dy) || 1;
+  return { x: dx / length, y: dy / length };
+}
 
 const along = (point: Point, unit: Point, distance: number): Point => ({
   x: point.x + unit.x * distance,
@@ -42,20 +43,21 @@ function labelRect(lines: readonly string[], at: Point, measure: MeasureText): R
   return { x: at.x - width / 2, y: at.y - height / 2, width, height };
 }
 
-/** Area covered by an arrow's label, or null when it has none. */
+/** Area covered by the label of an arrow or line, or null when it has none. */
 export function arrowLabelRect(label: string, at: Point, measure: MeasureText): Rect | null {
   return label ? labelRect(wrapLabel(label, measure).lines, at, measure) : null;
 }
 
-type ArrowShapeProps = Pick<Arrow, 'label' | 'line' | 'direction'> & {
+type ConnectorShapeProps = Pick<Line, 'label' | 'line' | 'heads'> & {
   readonly route: Route;
   readonly palette: Palette;
   readonly measure: MeasureText;
   readonly color?: string;
 };
 
-export function ArrowShape(props: ArrowShapeProps): ReactElement | null {
-  const { label, line, route, palette, measure, color = palette.arrow } = props;
+/** Draws an arrow or a line. */
+export function ConnectorShape(props: ConnectorShapeProps): ReactElement | null {
+  const { label, line, heads, route, palette, measure, color = palette.arrow } = props;
   const { points, labelAt } = route;
   const [start, second] = points;
   const beforeEnd = points.at(-2);
@@ -73,8 +75,8 @@ export function ArrowShape(props: ArrowShapeProps): ReactElement | null {
         strokeWidth={1.5}
         strokeDasharray={line === 'dashed' ? '6 4' : undefined}
       />
-      <path d={headPath(end, beforeEnd)} fill={color} />
-      {props.direction === 'twoWay' && <path d={headPath(start, second)} fill={color} />}
+      {heads !== 'none' && <path d={headPath(end, beforeEnd)} fill={color} />}
+      {heads === 'both' && <path d={headPath(start, second)} fill={color} />}
       {rect && (
         <g>
           {text.truncated && <title>{label}</title>}
@@ -84,4 +86,10 @@ export function ArrowShape(props: ArrowShapeProps): ReactElement | null {
       )}
     </g>
   );
+}
+
+type ArrowShapeProps = Omit<ConnectorShapeProps, 'heads'> & Pick<Arrow, 'direction'>;
+
+export function ArrowShape({ direction, ...props }: ArrowShapeProps): ReactElement {
+  return <ConnectorShape {...props} heads={direction === 'twoWay' ? 'both' : 'end'} />;
 }

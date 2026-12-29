@@ -19,11 +19,6 @@ const CLOUD: readonly Circle[] = [
   { x: 0.26, y: 0.76, r: 0.19 },
 ];
 
-const CIRCLES: Readonly<Record<Exclude<Outline, 'box'>, readonly Circle[]>> = {
-  round: [{ x: 0.5, y: 0.5, r: 0.5 }],
-  cloud: CLOUD,
-};
-
 /** Share of the width and height that a centred label may use without crossing the outline. */
 export const LABEL_SHARE: Readonly<Record<Outline, Size>> = {
   box: { width: 1, height: 1 },
@@ -47,23 +42,43 @@ function outerCrossing(a: Circle, b: Circle): Point {
   return { x: a.x + along * ux + aside * uy, y: a.y + along * uy - aside * ux };
 }
 
-const CLOUD_ARCS = CLOUD.map((circle, index) => {
+/** Part of a circle, clockwise from the angle `from`. */
+interface Arc {
+  readonly circle: Circle;
+  readonly from: number;
+  readonly sweep: number;
+}
+
+const FULL_TURN = 2 * Math.PI;
+
+const pointAt = ({ circle, from, sweep }: Arc, share: number): Point => ({
+  x: circle.x + circle.r * Math.cos(from + share * sweep),
+  y: circle.y + circle.r * Math.sin(from + share * sweep),
+});
+
+const CLOUD_ARCS: readonly Arc[] = CLOUD.map((circle, index) => {
   const previous = CLOUD.at(index - 1) ?? circle;
   const next = CLOUD[(index + 1) % CLOUD.length] ?? circle;
-  const [from, to] = [outerCrossing(previous, circle), outerCrossing(circle, next)];
-  const cross = (from.x - circle.x) * (to.y - circle.y) - (from.y - circle.y) * (to.x - circle.x);
-  return { circle, from, to, isLarge: cross < 0 };
+  const angleOf = ({ x, y }: Point): number => Math.atan2(y - circle.y, x - circle.x);
+  const from = angleOf(outerCrossing(previous, circle));
+  const to = angleOf(outerCrossing(circle, next));
+  return { circle, from, sweep: (to - from + FULL_TURN) % FULL_TURN };
 });
+
+const ARCS: Readonly<Record<Exclude<Outline, 'box'>, readonly Arc[]>> = {
+  round: [{ circle: { x: 0.5, y: 0.5, r: 0.5 }, from: 0, sweep: FULL_TURN }],
+  cloud: CLOUD_ARCS,
+};
 
 /** The outline of a cloud with its corner at the origin. */
 export function cloudPath({ width, height }: Size): string {
   const place = ({ x, y }: Point): string => `${(x * width).toFixed(2)} ${(y * height).toFixed(2)}`;
-  const start = CLOUD_ARCS[0]?.from ?? { x: 0, y: 0 };
-  const arcs = CLOUD_ARCS.map(({ circle, to, isLarge }) => {
-    const radii = place({ x: circle.r, y: circle.r });
-    return `A${radii} 0 ${isLarge ? 1 : 0} 1 ${place(to)}`;
+  const arcs = CLOUD_ARCS.map((arc) => {
+    const radii = place({ x: arc.circle.r, y: arc.circle.r });
+    return `A${radii} 0 ${arc.sweep > Math.PI ? 1 : 0} 1 ${place(pointAt(arc, 1))}`;
   });
-  return `M${place(start)}${arcs.join('')}Z`;
+  const [first] = CLOUD_ARCS;
+  return first ? `M${place(pointAt(first, 0))}${arcs.join('')}Z` : '';
 }
 
 /**
@@ -80,7 +95,7 @@ export function meetOutline(
   const across = (from.x - rect.x) / rect.width;
   const down = (from.y - rect.y) / rect.height;
   const [main, cross] = isHorizontal ? [across, down] : [down, across];
-  const hits = CIRCLES[outline].flatMap(({ x, y, r }) => {
+  const hits = ARCS[outline].flatMap(({ circle: { x, y, r } }) => {
     const [centre, offset] = isHorizontal ? [x, cross - y] : [y, cross - x];
     const half = Math.sqrt(r ** 2 - offset ** 2);
     return Number.isNaN(half) ? [] : [main < 0.5 ? centre - half : centre + half];
@@ -90,4 +105,64 @@ export function meetOutline(
   return isHorizontal
     ? { x: rect.x + hit * rect.width, y: from.y }
     : { x: from.x, y: rect.y + hit * rect.height };
+}
+
+/** Whether a point is inside the outline, not just inside the rectangle around it. */
+export function isWithin(outline: Outline, rect: Rect, at: Point): boolean {
+  const { x, y, width, height } = rect;
+  if (at.x < x || at.x > x + width || at.y < y || at.y > y + height) return false;
+  if (outline === 'box') return true;
+  const left = meetOutline(outline, rect, { x, y: at.y }, true);
+  const right = meetOutline(outline, rect, { x: x + width, y: at.y }, true);
+  // The notches of a cloud are open to one side only, so both directions count.
+  const top = meetOutline(outline, rect, { x: at.x, y }, false);
+  const bottom = meetOutline(outline, rect, { x: at.x, y: y + height }, false);
+  return at.x >= left.x && at.x <= right.x && at.y >= top.y && at.y <= bottom.y;
+}
+
+function nearestOnBox({ x, y, width, height }: Rect, to: Point): Point {
+  const inside = {
+    x: Math.min(Math.max(to.x, x), x + width),
+    y: Math.min(Math.max(to.y, y), y + height),
+  };
+  if (inside.x !== to.x || inside.y !== to.y) return inside;
+  const sides = [
+    { x, y: to.y },
+    { x: x + width, y: to.y },
+    { x: to.x, y },
+    { x: to.x, y: y + height },
+  ];
+  return nearest(sides, to);
+}
+
+const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+const nearest = (points: readonly Point[], to: Point): Point =>
+  points.reduce((best, point) => (distance(point, to) < distance(best, to) ? point : best));
+
+const STEPS = 24;
+const REFINEMENTS = 24;
+
+/** The point of the outline that is closest to `to`, which may be inside or outside. */
+export function nearestOnOutline(outline: Outline, rect: Rect, to: Point): Point {
+  if (outline === 'box') return nearestOnBox(rect, to);
+  const place = (arc: Arc, share: number): Point => {
+    const { x, y } = pointAt(arc, share);
+    return { x: rect.x + x * rect.width, y: rect.y + y * rect.height };
+  };
+  const candidates = ARCS[outline].map((arc) => {
+    const steps = Array.from({ length: STEPS + 1 }, (_, step) => step / STEPS);
+    const start = steps.reduce((best, share) =>
+      distance(place(arc, share), to) < distance(place(arc, best), to) ? share : best,
+    );
+    // Narrows down between the neighbouring steps.
+    let [low, high] = [Math.max(0, start - 1 / STEPS), Math.min(1, start + 1 / STEPS)];
+    for (let i = 0; i < REFINEMENTS; i++) {
+      const [a, b] = [low + (high - low) / 3, high - (high - low) / 3];
+      if (distance(place(arc, a), to) < distance(place(arc, b), to)) high = b;
+      else low = a;
+    }
+    return place(arc, (low + high) / 2);
+  });
+  return nearest(candidates, to);
 }

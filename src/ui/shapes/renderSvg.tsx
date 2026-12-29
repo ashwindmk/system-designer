@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { outerFirst } from '../../domain/edit/boundaries';
+import { endPoint, rectsOf } from '../../domain/edit/lineEnds';
 import type { DiagramContent, DiagramNode } from '../../domain/model/diagram';
 import type { RenderedSvg } from '../../domain/ports/ImageEncoder';
-import { ArrowShape, arrowLabelRect } from './ArrowShape';
+import { ArrowShape, arrowLabelRect, ConnectorShape } from './ArrowShape';
 import { boundsOf } from './boundsOf';
 import { NodeShape } from './NodeShape';
 import { LIGHT_PALETTE } from './palette';
@@ -14,19 +15,33 @@ const MARGIN = 20;
 /** Characters that XML does not allow, even escaped; one of them would break the whole file. */
 const INVALID_XML = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
-/** Draws the whole diagram, which must have at least one node, in the light theme. */
-export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureText): RenderedSvg {
-  const byArrow = routeDiagram({ nodes, arrows }, new Map(nodes.map((node) => [node.id, node])));
+/** Draws the whole diagram, which must not be empty, in the light theme. */
+export function renderSvg(
+  { nodes, arrows, lines }: DiagramContent,
+  measure: MeasureText,
+): RenderedSvg {
+  const rects = rectsOf(nodes);
+  const byArrow = routeDiagram({ nodes, arrows }, rects);
   const routes = arrows.flatMap((arrow) => {
     const route = byArrow.get(arrow.id);
     return route ? [{ arrow, route }] : [];
   });
 
+  const straight = lines.map((line) => {
+    const [start, end] = [endPoint(line.start, rects), endPoint(line.end, rects)];
+    const labelAt = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+    return { line, route: { points: [start, end], labelAt } };
+  });
+  const connectors = [
+    ...routes.map(({ arrow, route }) => ({ label: arrow.label, route })),
+    ...straight.map(({ line, route }) => ({ label: line.label, route })),
+  ];
+
   const content = boundsOf([
     ...nodes,
-    ...routes.flatMap(({ route }) => route.points.map((p) => ({ ...p, width: 0, height: 0 }))),
-    ...routes.flatMap(({ arrow, route }) => {
-      const rect = arrowLabelRect(arrow.label, route.labelAt, measure);
+    ...connectors.flatMap(({ route }) => route.points.map((p) => ({ ...p, width: 0, height: 0 }))),
+    ...connectors.flatMap(({ label, route }) => {
+      const rect = arrowLabelRect(label, route.labelAt, measure);
       return rect ? [rect] : [];
     }),
   ]);
@@ -35,7 +50,7 @@ export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureTex
   const width = Math.ceil(content.width + 2 * MARGIN);
   const height = Math.ceil(content.height + 2 * MARGIN);
 
-  // Same layers as the canvas: boundaries, then arrows, then everything else.
+  // Same layers as the canvas: boundaries, then arrows, then everything else, then lines.
   const drawNodes = (layer: readonly DiagramNode[]) =>
     layer.map((node) => (
       <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
@@ -64,6 +79,15 @@ export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureTex
         />
       ))}
       {drawNodes(nodes.filter((node) => node.type !== 'boundary'))}
+      {straight.map(({ line, route }) => (
+        <ConnectorShape
+          key={line.id}
+          {...line}
+          route={route}
+          palette={LIGHT_PALETTE}
+          measure={measure}
+        />
+      ))}
     </svg>,
   );
   return { markup: markup.replace(INVALID_XML, ''), width, height };

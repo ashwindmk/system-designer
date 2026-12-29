@@ -42,6 +42,7 @@ test.describe('shapes', () => {
       'Text',
       'Boundary',
       'Icon',
+      'Line',
     ]);
   });
 
@@ -433,6 +434,166 @@ test.describe('tables', () => {
   });
 });
 
+test.describe('lines', () => {
+  const line = (page: Page, name = 'Line'): Locator => node(page, name);
+  const end = (page: Page, which: 'start' | 'end'): Locator => page.locator(`[data-end=${which}]`);
+
+  /** By click: WebKit does not report the first press after a drop, which would be on an end. */
+  const addLine = (page: Page): Promise<void> => shapeButton(page, 'Line').click();
+
+  /** Both ends of the only line, relative to a shape, in screen pixels. */
+  const endsFrom = async (page: Page, shape: Locator): Promise<number[]> => {
+    const { x, y } = await box(shape);
+    return line(page)
+      .locator('.arrow-hit-area')
+      .evaluate(
+        (path, corner) => {
+          if (!(path instanceof SVGPathElement)) throw new Error('Not a path');
+          const matrix = path.getScreenCTM() ?? undefined;
+          return [0, path.getTotalLength()].flatMap((length) => {
+            const point = path.getPointAtLength(length).matrixTransform(matrix);
+            return [Math.round(point.x - corner.x), Math.round(point.y - corner.y)];
+          });
+        },
+        { x, y },
+      );
+  };
+
+  const near = (actual: readonly number[], expected: readonly number[]): void => {
+    for (const [index, value] of expected.entries()) {
+      expect(Math.abs((actual[index] ?? Number.NaN) - value)).toBeLessThanOrEqual(1);
+    }
+  };
+
+  test('can be drawn anywhere, moved whole, and undone', async ({ page }) => {
+    await dropShape(page, 'Line', { x: 0, y: 0 });
+    await dropShape(page, 'Service', { x: -300, y: -200 });
+    const service = node(page, 'Service: Service');
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = await endsFrom(page, service);
+    expect([x2 - x1, y2 - y1]).toEqual([160, 0]);
+
+    const corner = await box(service);
+    await page.mouse.click(corner.x + x1 + 20, corner.y + y1);
+    const tip = await centre(end(page, 'end'));
+    await dragMouse(page, tip, { x: tip.x + 40, y: tip.y + 100 });
+    near(await endsFrom(page, service), [x1, y1, x2 + 40, y2 + 100]);
+
+    const first = await centre(end(page, 'start'));
+    const grip = { x: first.x + 50, y: first.y + 25 };
+    await dragMouse(page, grip, { x: grip.x - 30, y: grip.y + 60 });
+    near(await endsFrom(page, service), [x1 - 30, y1 + 60, x2 + 10, y2 + 160]);
+
+    await tool(page, 'Undo').click();
+    await tool(page, 'Undo').click();
+    near(await endsFrom(page, service), [x1, y1, x2, y2]);
+  });
+
+  test('an empty part of the box around a line does not react', async ({ page }) => {
+    await openDiagram(page, {
+      nodes: [{ id: 'a', type: 'service', label: 'A', x: 150, y: 20, width: 160, height: 80 }],
+      lines: [
+        { id: 'l', start: { kind: 'free', x: 0, y: 0 }, end: { kind: 'free', x: 400, y: 300 } },
+      ],
+    });
+    const service = node(page, 'Service: A');
+    const { x, y } = await centre(service);
+    await page.mouse.click(x + 40, y - 20);
+    await expect(tool(page, 'Duplicate')).toBeEnabled();
+    await expect(tool(page, 'Dashed line')).toHaveCount(0);
+  });
+
+  test('an end sticks to a shape and follows it when moved and resized', async ({ page }) => {
+    await dropShape(page, 'Service', { x: 250, y: 150 });
+    await addLine(page);
+    const service = node(page, 'Service: Service');
+    const tip = await centre(end(page, 'end'));
+    const target = await box(service);
+    await page.mouse.move(tip.x, tip.y);
+    await page.mouse.down();
+    await page.mouse.move(target.x + 4, target.y + 40, { steps: 5 });
+    await expect(page.locator('.stick-target')).toHaveCount(1);
+    await page.mouse.up();
+    await expect(page.locator('.stick-target')).toHaveCount(0);
+    near((await endsFrom(page, service)).slice(2), [0, 40]);
+
+    const start = await centre(service);
+    await dragMouse(page, start, { x: start.x + 60, y: start.y - 90 });
+    near((await endsFrom(page, service)).slice(2), [0, 40]);
+
+    const { x, y, width, height } = await box(service);
+    await dragMouse(page, { x: x + width, y: y + height }, { x: x + width, y: y + height + 80 });
+    await expect.poll(async () => (await box(service)).height).toBeCloseTo(160, 0);
+    near((await endsFrom(page, service)).slice(2), [0, 80]);
+
+    await page.keyboard.press('Delete');
+    await expect(service).toHaveCount(0);
+    await expect(line(page)).toHaveCount(1);
+  });
+
+  test('Alt keeps an end from sticking, and Escape cancels a drag', async ({ page }) => {
+    await dropShape(page, 'Service', { x: 250, y: 150 });
+    await addLine(page);
+    const service = node(page, 'Service: Service');
+    const before = await endsFrom(page, service);
+    const tip = await centre(end(page, 'end'));
+    const target = await centre(service);
+    await page.mouse.move(tip.x, tip.y);
+    await page.mouse.down();
+    await page.mouse.move(target.x, target.y, { steps: 5 });
+    await expect(page.locator('.stick-target')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.stick-target')).toHaveCount(0);
+    await page.mouse.up();
+    expect(await endsFrom(page, service)).toEqual(before);
+
+    await page.keyboard.down('Alt');
+    await dragMouse(page, tip, target);
+    await page.keyboard.up('Alt');
+    near((await endsFrom(page, service)).slice(2), [80, 40]);
+    await dragMouse(page, target, { x: target.x, y: target.y + 150 });
+  });
+
+  test('have a style and an optional label', async ({ page }) => {
+    await dropShape(page, 'Line', { x: 0, y: 0 });
+    await expect(line(page).locator('path[fill^="#"]')).toHaveCount(0);
+    await tool(page, 'Dashed line').click();
+    await tool(page, 'Arrowheads at both ends').click();
+    await expect(line(page).locator('path[stroke-dasharray]')).toHaveCount(1);
+    await expect(line(page).locator('path[fill^="#"]')).toHaveCount(2);
+    await line(page).getByText('Add text').click();
+    await page.keyboard.type('replicates');
+    await page.keyboard.press('Enter');
+    await expect(line(page, 'Line: replicates')).toContainText('replicates');
+    await tool(page, 'Duplicate').click();
+    await expect(line(page, 'Line: replicates')).toHaveCount(2);
+  });
+
+  test('move with an attached boundary around them', async ({ page }) => {
+    await openDiagram(page, {
+      nodes: [
+        { id: 'b', type: 'boundary', label: 'VPC', x: 0, y: 0, width: 400, height: 300 },
+        { id: 'a', type: 'service', label: 'A', x: 700, y: 0, width: 160, height: 80 },
+      ],
+      lines: [
+        { id: 'l', start: { kind: 'free', x: 50, y: 100 }, end: { kind: 'free', x: 200, y: 200 } },
+      ],
+    });
+    const boundary = node(page, 'Boundary: VPC');
+    await boundary.getByRole('button', { name: 'Move with shapes inside' }).click();
+    const before = await endsFrom(page, boundary);
+    const { x, y } = await box(boundary);
+    const scale = (await box(boundary)).width / 400;
+    const grip = { x: x + 300 * scale, y: y + 60 * scale };
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    await page.mouse.move(grip.x - 40, grip.y + 50, { steps: 5 });
+    near(await endsFrom(page, boundary), before);
+    await page.mouse.up();
+    near(await endsFrom(page, boundary), before);
+    await expect.poll(async () => (await box(boundary)).y - y).toBeGreaterThan(30);
+  });
+});
+
 test.describe('requirements', () => {
   const dialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Edit requirements' });
 
@@ -539,10 +700,6 @@ test.describe('format and code blocks', () => {
     await edit.getByRole('button', { name: 'Save' }).click();
     await expect(block.locator('tspan')).toHaveText([
       'Code',
-      'Requirements',
-      'Box',
-      'Round',
-      'Cloud',
       'Python',
       'def get(id):',
       'return {"a":1}',

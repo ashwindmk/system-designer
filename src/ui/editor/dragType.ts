@@ -1,13 +1,13 @@
-import { NODE_TYPES, type NodeType } from '../../domain/model/nodeTypes';
+import { TOOLS, type Tool } from '../../domain/model/tools';
 
-const MIME_TYPE = 'application/x-system-designer-node';
+const MIME_TYPE = 'application/x-system-designer-tool';
 
-export function writeDraggedType(transfer: DataTransfer, type: NodeType): void {
-  transfer.setData(MIME_TYPE, type);
+export function writeDraggedTool(transfer: DataTransfer, tool: Tool): void {
+  transfer.setData(MIME_TYPE, tool);
   transfer.effectAllowed = 'copy';
 }
 
-export function readDraggedType(transfer: DataTransfer): NodeType | null {
+export function readDraggedTool(transfer: DataTransfer): Tool | null {
   const value = transfer.getData(MIME_TYPE);
-  return NODE_TYPES.find((type) => type === value) ?? null;
+  return TOOLS.find((tool) => tool === value) ?? null;
 }

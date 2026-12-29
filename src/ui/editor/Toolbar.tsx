@@ -9,6 +9,7 @@ import {
   Pencil,
   Redo2,
   Shapes,
+  Slash,
   Square,
   Trash2,
   Undo2,
@@ -34,6 +35,17 @@ const OUTLINE_BUTTONS = [
   { outline: 'cloud', icon: Cloud, label: 'Cloud outline' },
 ] as const;
 
+const LINE_BUTTONS = [
+  { style: 'solid', icon: Minus, label: 'Solid line' },
+  { style: 'dashed', icon: Ellipsis, label: 'Dashed line' },
+] as const;
+
+const HEAD_BUTTONS = [
+  { heads: 'none', icon: Slash, label: 'No arrowhead' },
+  { heads: 'end', icon: ArrowRight, label: 'Arrowhead at the end' },
+  { heads: 'both', icon: ArrowLeftRight, label: 'Arrowheads at both ends' },
+] as const;
+
 export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactElement {
   const { content, selection, canUndo, canRedo } = state;
   const [isPickingIcon, setIsPickingIcon] = useState(false);
@@ -44,6 +56,7 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
   const boundaries = content.nodes.flatMap((node) =>
     node.type === 'boundary' && selection.has(node.id) ? [node] : [],
   );
+  const lines = content.lines.filter(({ id }) => selection.has(id));
   const all = (matches: (arrow: (typeof arrows)[number]) => boolean): boolean =>
     arrows.every(matches);
 
@@ -72,7 +85,7 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
             icon={Copy}
             label="Duplicate"
             shortcut={SHORTCUTS.duplicate}
-            disabled={!content.nodes.some(({ id }) => selection.has(id))}
+            disabled={![...content.nodes, ...content.lines].some(({ id }) => selection.has(id))}
             onClick={() => editor.duplicateSelection()}
           />
           <ToolButton
@@ -136,6 +149,28 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
               pressed={all(({ direction }) => direction === 'twoWay')}
               onClick={() => editor.styleSelectedArrows({ direction: 'twoWay' })}
             />
+          </fieldset>
+        )}
+        {lines.length > 0 && (
+          <fieldset className="toolbar-group" aria-label="Line style">
+            {LINE_BUTTONS.map(({ style, icon, label }) => (
+              <ToolButton
+                key={label}
+                icon={icon}
+                label={label}
+                pressed={lines.every((line) => line.line === style)}
+                onClick={() => editor.styleSelectedLines({ line: style })}
+              />
+            ))}
+            {HEAD_BUTTONS.map(({ heads, icon, label }) => (
+              <ToolButton
+                key={heads}
+                icon={icon}
+                label={label}
+                pressed={lines.every((line) => line.heads === heads)}
+                onClick={() => editor.styleSelectedLines({ heads })}
+              />
+            ))}
           </fieldset>
         )}
         <div className="toolbar-spacer" />

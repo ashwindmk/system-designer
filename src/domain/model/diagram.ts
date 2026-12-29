@@ -122,6 +122,10 @@ export interface DiagramContent {
 
 export const EMPTY_CONTENT: DiagramContent = { nodes: [], arrows: [], lines: [] };
 
+/** Arrows need nodes, so a diagram without nodes and lines has none. */
+export const isEmpty = ({ nodes, lines }: DiagramContent): boolean =>
+  nodes.length === 0 && lines.length === 0;
+
 export const GRID = 10;
 export const MAX_LABEL_LENGTH = 500;
 export const MAX_CODE_LENGTH = 20_000;

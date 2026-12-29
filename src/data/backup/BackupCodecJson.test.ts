@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { connect } from '../../domain/edit/arrows';
 import { setAttached } from '../../domain/edit/boundaries';
+import { addLine, moveLineEnd } from '../../domain/edit/lines';
 import { addNode, moveNodes, resizeNode } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
 import { NODE_TYPES } from '../../domain/model/nodeTypes';
@@ -12,11 +13,17 @@ const allTypes = NODE_TYPES.reduce<DiagramContent>(
   (content, type, index) => addNode(content, { id: type, type, at: { x: index * 60, y: 0 } }),
   EMPTY_CONTENT,
 );
-const content = connect(setAttached(allTypes, 'boundary', true), {
+const connected = connect(setAttached(allTypes, 'boundary', true), {
   id: 'arrow',
   source: 'service',
   target: 'database',
 });
+const content = moveLineEnd(
+  addLine(connected, { id: 'line', at: { x: 0, y: 900 } }),
+  'line',
+  'end',
+  { kind: 'stuck', nodeId: 'cache', across: 0.25, down: 1 },
+);
 
 type Json = Record<string, unknown>;
 
@@ -54,7 +61,7 @@ describe('BackupCodecJson', () => {
       file.schemaVersion = 1;
       for (const node of nodes) delete node.attached;
     });
-    const detached = setAttached(content, 'boundary', false);
+    const detached = { ...setAttached(content, 'boundary', false), lines: [] };
     expect(result).toEqual({ ok: true, value: { name: 'Checkout', content: detached } });
   });
 
@@ -68,7 +75,8 @@ describe('BackupCodecJson', () => {
         delete node.language;
       }
     });
-    expect(result).toEqual({ ok: true, value: { name: 'Checkout', content } });
+    const without = { ...content, lines: [] };
+    expect(result).toEqual({ ok: true, value: { name: 'Checkout', content: without } });
   });
 
   const nested = [
@@ -157,6 +165,25 @@ describe('BackupCodecJson', () => {
   ])('rejects an arrow wrong at "%s": %j', (field, change) => {
     const result = decodeWith((_file, _nodes, arrows) => Object.assign(arrows[0] ?? {}, change));
     expect(result).toEqual({ ok: false, error: { kind: 'invalid', path: `arrows[0]${field}` } });
+  });
+
+  test.each<[string, Json]>([
+    ['.id', { id: 'service' }],
+    ['.line', { line: 'dotted' }],
+    ['.heads', { heads: 'oneWay' }],
+    ['.label', { label: null }],
+    ['.boundaryId', { boundaryId: 'service' }],
+    ['.start.kind', { start: { kind: 'loose' } }],
+    ['.start.x', { start: { kind: 'free', x: null, y: 0 } }],
+    ['.start.across', { start: { kind: 'stuck', nodeId: 'cache', across: 1.1, down: 0 } }],
+    ['.start.nodeId', { start: { kind: 'stuck', nodeId: 'missing', across: 0, down: 0 } }],
+    ['.start.nodeId', { start: { kind: 'stuck', nodeId: 'text', across: 0, down: 0 } }],
+  ])('rejects a line wrong at "%s": %j', (field, change) => {
+    const result = decodeWith((file) => {
+      const { lines } = file.content as { lines: Json[] };
+      Object.assign(lines[0] ?? {}, change);
+    });
+    expect(result).toEqual({ ok: false, error: { kind: 'invalid', path: `lines[0]${field}` } });
   });
 
   /** The first problem found after changing the node of the given type. */

@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { addNode } from '../../domain/edit/nodes';
-import { type Arrow, EMPTY_CONTENT, type IconNode } from '../../domain/model/diagram';
+import { type Arrow, EMPTY_CONTENT, type IconNode, type Line } from '../../domain/model/diagram';
 import { LOGO_NAMES } from '../../domain/model/iconNames';
 import { NODE_TYPES, type NodeType } from '../../domain/model/nodeTypes';
-import { ArrowShape } from './ArrowShape';
+import { ArrowShape, ConnectorShape } from './ArrowShape';
 import { createFittingSize } from './fittingSize';
 import { iconLabel, searchIcons } from './iconSet';
 import { NodeShape } from './NodeShape';
@@ -176,6 +176,28 @@ describe('shapes', () => {
     expect(drawArrow('solid', 'twoWay').match(/Z"/g)).toHaveLength(2);
     expect(drawArrow('solid', 'oneWay')).not.toContain('<text');
     expect(drawArrow('solid', 'oneWay', 'HTTP')).toContain('HTTP');
+  });
+
+  test('lines may run at any angle and need no arrowheads', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 30, y: 40 },
+    ];
+    const draw = (heads: Line['heads']): string =>
+      renderToStaticMarkup(
+        <ConnectorShape
+          label=""
+          line="solid"
+          heads={heads}
+          route={{ points, labelAt: { x: 15, y: 20 } }}
+          palette={LIGHT_PALETTE}
+          measure={measure}
+        />,
+      );
+    expect(draw('none')).not.toContain('Z"');
+    expect(draw('both').match(/Z"/g)).toHaveLength(2);
+    // The base of the head is 10 back along the line and 5 to either side.
+    expect(draw('end')).toContain('M30 40L20 35L28 29Z');
   });
 
   test('a shortened label keeps its full text as a tooltip', () => {
