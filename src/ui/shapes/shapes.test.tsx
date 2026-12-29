@@ -90,7 +90,9 @@ describe('shapes', () => {
       );
       expect(markup).toContain('API');
       expect(markup).toContain(palette.text);
-      expect(markup.includes('<svg')).toBe(!['text', 'table', 'format', 'code'].includes(type));
+      expect(markup.includes('<svg')).toBe(
+        !['text', 'table', 'format', 'code', 'box', 'round', 'cloud'].includes(type),
+      );
     }
   });
 

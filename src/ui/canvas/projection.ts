@@ -3,7 +3,8 @@ import { outerFirst } from '../../domain/edit/boundaries';
 import type { Arrow, DiagramContent, DiagramNode, Point, Rect } from '../../domain/model/diagram';
 import { NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
 import { iconLabel } from '../shapes/iconSet';
-import { type Route, routeArrows } from '../shapes/routeArrows';
+import type { Route } from '../shapes/routeArrows';
+import { routeDiagram } from '../shapes/routeDiagram';
 
 export type FlowNode = Node<{ readonly node: DiagramNode }, 'shape'>;
 export type FlowEdge = Edge<{ readonly arrow: Arrow; readonly route: Route }, 'arrow'>;
@@ -104,7 +105,7 @@ export function toFlowEdges(
   previous: readonly FlowEdge[],
 ): FlowEdge[] {
   const labels = new Map(nodes.map((node) => [node.id, nameOf(node)]));
-  const routes = routeArrows(liveRects(flowNodes), arrows);
+  const routes = routeDiagram({ nodes, arrows }, liveRects(flowNodes));
   const previousById = new Map(previous.map((edge) => [edge.id, edge]));
   return arrows.flatMap((arrow) => {
     const route = routes.get(arrow.id);

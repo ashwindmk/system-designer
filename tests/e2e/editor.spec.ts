@@ -35,6 +35,9 @@ test.describe('shapes', () => {
       'Table',
       'Format',
       'Code',
+      'Box',
+      'Round',
+      'Cloud',
       'Text',
       'Boundary',
       'Icon',
@@ -472,6 +475,9 @@ test.describe('format and code blocks', () => {
     await edit.getByRole('button', { name: 'Save' }).click();
     await expect(block.locator('tspan')).toHaveText([
       'Code',
+      'Box',
+      'Round',
+      'Cloud',
       'Python',
       'def get(id):',
       'return {"a":1}',
@@ -564,6 +570,56 @@ test.describe('alignment guides', () => {
     expect(Math.abs(offset - 3)).toBeLessThanOrEqual(2);
     expect(offset).toBeGreaterThan(0.5);
   });
+});
+
+test('an arrow ends on the outline of a round shape and a cloud', async ({ page }) => {
+  await dropShape(page, 'Round', { x: -250, y: 0 });
+  await dropShape(page, 'Cloud', { x: 200, y: 200 });
+  await dropShape(page, 'Box', { x: 200, y: -200 });
+  await deselect(page);
+  const [round, cloud] = [node(page, 'Round: Round'), node(page, 'Cloud: Cloud')];
+  await connect(page, round, cloud);
+  await connect(page, round, node(page, 'Box: Box'));
+  await expect(arrows(page)).toHaveCount(2);
+
+  // Both leave off centre, where the oval lies inside its rectangle.
+  const { x, width } = await box(round);
+  for (const arrow of await arrows(page).locator('.arrow-hit-area').all()) {
+    const start = await arrow.evaluate((path) => {
+      if (!(path instanceof SVGPathElement)) throw new Error('Not a path');
+      const point = path.getPointAtLength(0).matrixTransform(path.getScreenCTM() ?? undefined);
+      return point.x;
+    });
+    expect(start).toBeLessThan(x + width - 1);
+    expect(start).toBeGreaterThan(x + width / 2);
+  }
+});
+
+test('a boundary can be round or a cloud, and still carries its contents', async ({ page }) => {
+  await dropShape(page, 'Service', { x: 0, y: 0 });
+  await dropShape(page, 'Boundary', { x: 0, y: 0 });
+  const boundary = node(page, 'Boundary: Boundary');
+  const service = node(page, 'Service: Service');
+  await tool(page, 'Round outline').click();
+  await expect(tool(page, 'Round outline')).toHaveAttribute('aria-pressed', 'true');
+  await expect(boundary.locator('ellipse')).toHaveCount(1);
+  await tool(page, 'Cloud outline').click();
+  await expect(boundary.locator('ellipse')).toHaveCount(0);
+
+  await boundary.getByRole('button', { name: 'Move with shapes inside' }).click();
+  const [outer, inner] = [await box(boundary), await box(service)];
+  const grip = { x: outer.x + outer.width / 2, y: outer.y + outer.height - 40 };
+  await dragMouse(page, grip, { x: grip.x + 50, y: grip.y + 40 });
+  await expect.poll(async () => (await box(service)).x - inner.x).toBeCloseTo(50, 0);
+
+  await boundary.dblclick({ position: { x: outer.width / 2, y: outer.height - 40 } });
+  await page.keyboard.type('Internet');
+  await page.keyboard.press('Enter');
+  await expect(node(page, 'Boundary: Internet')).toBeVisible();
+
+  // The new name, the move, the attaching and the cloud.
+  for (let i = 0; i < 4; i++) await tool(page, 'Undo').click();
+  await expect(boundary.locator('ellipse')).toHaveCount(1);
 });
 
 test('a boundary is renamed at its title', async ({ page }) => {

@@ -1,12 +1,15 @@
 import {
   ArrowLeftRight,
   ArrowRight,
+  Circle,
+  Cloud,
   Copy,
   Ellipsis,
   Minus,
   Pencil,
   Redo2,
   Shapes,
+  Square,
   Trash2,
   Undo2,
 } from 'lucide-react';
@@ -25,6 +28,12 @@ interface ToolbarProps {
   readonly end?: ReactNode;
 }
 
+const OUTLINE_BUTTONS = [
+  { outline: 'box', icon: Square, label: 'Box outline' },
+  { outline: 'round', icon: Circle, label: 'Round outline' },
+  { outline: 'cloud', icon: Cloud, label: 'Cloud outline' },
+] as const;
+
 export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactElement {
   const { content, selection, canUndo, canRedo } = state;
   const [isPickingIcon, setIsPickingIcon] = useState(false);
@@ -32,6 +41,9 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
   const [selected, another] = content.nodes.filter(({ id }) => selection.has(id));
   const editable = !another && selected && hasContents(selected.type) ? selected : null;
   const arrows = content.arrows.filter(({ id }) => selection.has(id));
+  const boundaries = content.nodes.flatMap((node) =>
+    node.type === 'boundary' && selection.has(node.id) ? [node] : [],
+  );
   const all = (matches: (arrow: (typeof arrows)[number]) => boolean): boolean =>
     arrows.every(matches);
 
@@ -84,6 +96,19 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
               onClick={() => editor.startEditing(editable.id)}
             />
           </div>
+        )}
+        {boundaries.length > 0 && (
+          <fieldset className="toolbar-group" aria-label="Boundary outline">
+            {OUTLINE_BUTTONS.map(({ outline, icon, label }) => (
+              <ToolButton
+                key={outline}
+                icon={icon}
+                label={label}
+                pressed={boundaries.every((boundary) => boundary.outline === outline)}
+                onClick={() => editor.setSelectedOutlines(outline)}
+              />
+            ))}
+          </fieldset>
         )}
         {arrows.length > 0 && (
           <fieldset className="toolbar-group" aria-label="Arrow style">

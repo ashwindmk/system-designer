@@ -7,6 +7,7 @@ import {
   setCode,
   setIcon,
   setIconLabel,
+  setOutline,
   setTable,
   type TableContents,
 } from '../../domain/edit/details';
@@ -18,6 +19,7 @@ import {
   type DiagramContent,
   EMPTY_CONTENT,
   type NodeId,
+  type Outline,
   type Point,
   type Rect,
   snap,
@@ -150,6 +152,13 @@ export class EditorViewModel extends Observable<EditorState> {
   setSelectedIcons(icon: IconName): void {
     const { selection } = this.getSnapshot();
     this.apply([...selection].reduce((content, id) => setIcon(content, id, icon), this.content));
+  }
+
+  setSelectedOutlines(outline: Outline): void {
+    const { selection } = this.getSnapshot();
+    this.apply(
+      [...selection].reduce((content, id) => setOutline(content, id, outline), this.content),
+    );
   }
 
   deleteSelection(): void {

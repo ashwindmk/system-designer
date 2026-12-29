@@ -11,7 +11,7 @@ import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
 import { canConnect, connect, styleArrow } from './arrows';
 import { setAttached } from './boundaries';
 import { copy, paste } from './clipboard';
-import { setCode, setIcon, setIconLabel, setTable } from './details';
+import { setCode, setIcon, setIconLabel, setOutline, setTable } from './details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
 type Spec = readonly [id: string, type: NodeType, x: number, y: number];
@@ -274,6 +274,21 @@ describe('boundaries', () => {
     ['out', 'service', 500, 0],
   );
   const inside = setAttached(detached, 'vpc', true);
+
+  test('change only their outline, or return the same object', () => {
+    const round = setOutline(inside, 'vpc', 'round');
+    expect(get(round, 'vpc')).toEqual({ ...get(inside, 'vpc'), outline: 'round' });
+    expect(get(round, 'a')).toBe(get(inside, 'a'));
+    expect(setOutline(inside, 'vpc', 'box')).toBe(inside);
+    expect(setOutline(inside, 'a', 'round')).toBe(inside);
+    expect(setOutline(inside, 'missing', 'round')).toBe(inside);
+  });
+
+  test('contain what lies in their rectangle, whatever their outline', () => {
+    const cloud = setOutline(inside, 'vpc', 'cloud');
+    const cornered = addNode(cloud, { id: 'corner', type: 'service', at: { x: -190, y: -140 } });
+    expect(get(cornered, 'corner').boundaryId).toBe('vpc');
+  });
 
   test('are detached at first and move alone', () => {
     const later = addNode(detached, { id: 'late', type: 'cache', at: { x: 50, y: 0 } });

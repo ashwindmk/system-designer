@@ -9,6 +9,7 @@ import {
   MAX_COLUMNS,
   MAX_LABEL_LENGTH,
   type NodeId,
+  type Outline,
   type TableNode,
 } from '../model/diagram';
 import type { IconName } from '../model/iconNames';
@@ -26,6 +27,13 @@ export function setIcon(content: DiagramContent, id: NodeId, icon: IconName): Di
   const current = content.nodes.find((node) => node.id === id);
   if (current?.type !== 'icon' || current.icon === icon) return content;
   const next = { ...current, icon };
+  return { ...content, nodes: content.nodes.map((node) => (node === current ? next : node)) };
+}
+
+export function setOutline(content: DiagramContent, id: NodeId, outline: Outline): DiagramContent {
+  const current = content.nodes.find((node) => node.id === id);
+  if (current?.type !== 'boundary' || current.outline === outline) return content;
+  const next = { ...current, outline };
   return { ...content, nodes: content.nodes.map((node) => (node === current ? next : node)) };
 }
 

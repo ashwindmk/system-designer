@@ -1,6 +1,8 @@
 import {
   Archive,
   Braces,
+  Circle,
+  Cloud,
   CodeXml,
   Database,
   Globe,
@@ -10,6 +12,7 @@ import {
   Rows3,
   Server,
   Shapes,
+  Square,
   SquareDashed,
   Table2,
   Type,
@@ -30,6 +33,9 @@ export const NODE_ICONS: Readonly<Record<NodeType, LucideIcon>> = {
   table: Table2,
   format: Braces,
   code: CodeXml,
+  box: Square,
+  round: Circle,
+  cloud: Cloud,
   text: Type,
   boundary: SquareDashed,
 };

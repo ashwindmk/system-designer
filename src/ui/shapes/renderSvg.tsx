@@ -6,7 +6,7 @@ import { ArrowShape, arrowLabelRect } from './ArrowShape';
 import { boundsOf } from './boundsOf';
 import { NodeShape } from './NodeShape';
 import { LIGHT_PALETTE } from './palette';
-import { routeArrows } from './routeArrows';
+import { routeDiagram } from './routeDiagram';
 import type { MeasureText } from './text';
 
 const MARGIN = 20;
@@ -16,7 +16,7 @@ const INVALID_XML = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 
 /** Draws the whole diagram, which must have at least one node, in the light theme. */
 export function renderSvg({ nodes, arrows }: DiagramContent, measure: MeasureText): RenderedSvg {
-  const byArrow = routeArrows(new Map(nodes.map((node) => [node.id, node])), arrows);
+  const byArrow = routeDiagram({ nodes, arrows }, new Map(nodes.map((node) => [node.id, node])));
   const routes = arrows.flatMap((arrow) => {
     const route = byArrow.get(arrow.id);
     return route ? [{ arrow, route }] : [];

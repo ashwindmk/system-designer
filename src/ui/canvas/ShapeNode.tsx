@@ -3,6 +3,7 @@ import { memo, type ReactElement } from 'react';
 import { MAX_NODE_SIZE } from '../../domain/model/diagram';
 import { hasContents, NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
 import { NodeShape } from '../shapes/NodeShape';
+import { outlineOf } from '../shapes/outline';
 import { AttachButton } from './AttachButton';
 import { useCanvasContext } from './CanvasContext';
 import { LabelEditor } from './LabelEditor';
@@ -20,7 +21,12 @@ function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
   const { minSize } = NODE_TYPE_SPECS[node.type];
 
   return (
-    <div className="shape" data-type={node.type} data-selected={selected}>
+    <div
+      className="shape"
+      data-type={node.type}
+      data-outline={outlineOf(node)}
+      data-selected={selected}
+    >
       <NodeResizer
         isVisible={selected}
         minWidth={minSize.width}

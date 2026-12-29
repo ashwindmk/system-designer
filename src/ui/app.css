@@ -192,6 +192,15 @@ body {
   white-space: nowrap;
 }
 
+/* Its title is centred near the top when it is not a box. */
+.shape[data-type="boundary"]:not([data-outline="box"]) .shape-label-editor {
+  inset: max(3px, calc(14% - 15px)) 20% auto;
+}
+
+.shape[data-type="boundary"]:not([data-outline="box"]) .label-editor {
+  text-align: center;
+}
+
 /* An icon's label is below it, and may need more room than the icon has. */
 .shape[data-type="icon"] .shape-label-editor {
   inset: auto calc(50% - 70px) -6px;

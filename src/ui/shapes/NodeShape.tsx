@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
-import type { DiagramNode } from '../../domain/model/diagram';
+import type { DiagramNode, Outline } from '../../domain/model/diagram';
 import { LANGUAGE_LABELS } from '../../domain/model/languages';
 import { CodeLines } from './CodeShape';
 import { HEADER_HEIGHT, PADDING, TITLE_GAP } from './contentBlock';
 import { IconShape } from './IconShape';
 import { NODE_ICONS } from './nodeIcons';
+import { cloudPath, LABEL_SHARE } from './outline';
 import type { Palette } from './palette';
 import { TableRows } from './TableShape';
 import { TextLines } from './TextLines';
@@ -18,6 +19,35 @@ interface NodeShapeProps {
   readonly node: DiagramNode;
   readonly palette: Palette;
   readonly measure: MeasureText;
+}
+
+/** Share of a Round or Cloud boundary: how far down its title is, and how wide it may be. */
+const TITLE_SHARE = { down: 0.14, width: 0.6 };
+
+interface FrameProps {
+  readonly outline: Outline;
+  readonly width: number;
+  readonly height: number;
+  readonly radius: number;
+  readonly fill: string;
+  readonly stroke: string;
+  readonly strokeDasharray?: string;
+}
+
+/** The outline of a shape, drawn just inside its rectangle. */
+function Frame({ outline, width, height, radius, ...paint }: FrameProps): ReactElement {
+  const style = { ...paint, strokeWidth: 1.5 };
+  if (outline === 'round') {
+    const [cx, cy] = [width / 2, height / 2];
+    return <ellipse cx={cx} cy={cy} rx={cx - 0.75} ry={cy - 0.75} {...style} />;
+  }
+  if (outline === 'cloud') {
+    const inner = { width: width - 1.5, height: height - 1.5 };
+    return <path d={cloudPath(inner)} transform="translate(0.75 0.75)" {...style} />;
+  }
+  return (
+    <rect x={0.75} y={0.75} width={width - 1.5} height={height - 1.5} rx={radius} {...style} />
+  );
 }
 
 /** Draws a node with its top-left corner at the origin. */
@@ -45,15 +75,13 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
     return (
       <g>
         {title !== label && <title>{label}</title>}
-        <rect
-          x={0.75}
-          y={0.75}
-          width={width - 1.5}
-          height={height - 1.5}
-          rx={8}
+        <Frame
+          outline="box"
+          width={width}
+          height={height}
+          radius={8}
           fill={palette.surface}
           stroke={palette.outline}
-          strokeWidth={1.5}
         />
         <TextLines
           lines={[title]}
@@ -88,36 +116,64 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
 
   if (type === 'boundary') {
     const iconSize = 16;
-    const textLeft = PADDING + iconSize + 6;
-    const text = wrapText(label, width - textLeft - ATTACH_BUTTON_SPACE, 1, measure);
+    const iconRoom = iconSize + 6;
+    const isBox = node.outline === 'box';
+    const room = isBox
+      ? width - PADDING - iconRoom - ATTACH_BUTTON_SPACE
+      : width * TITLE_SHARE.width - iconRoom;
+    const text = wrapText(label, room, 1, measure);
+    const titleWidth = iconRoom + measure(text.lines[0] ?? '');
+    const left = isBox ? PADDING : (width - titleWidth) / 2;
+    const middle = isBox
+      ? PADDING + iconSize / 2
+      : Math.max(PADDING + iconSize / 2, height * TITLE_SHARE.down);
     return (
       <g>
         {text.truncated && <title>{label}</title>}
-        <rect
-          x={0.75}
-          y={0.75}
-          width={width - 1.5}
-          height={height - 1.5}
-          rx={10}
+        <Frame
+          outline={node.outline}
+          width={width}
+          height={height}
+          radius={10}
           fill={palette.boundaryFill}
           stroke={palette.boundaryOutline}
-          strokeWidth={1.5}
           strokeDasharray="6 4"
         />
         <Icon
-          x={PADDING}
-          y={PADDING}
+          x={left}
+          y={middle - iconSize / 2}
           width={iconSize}
           height={iconSize}
           color={palette.icons[type]}
         />
         <TextLines
           lines={text.lines}
-          x={textLeft}
-          y={PADDING + iconSize / 2}
+          x={left + iconRoom}
+          y={middle}
           color={palette.text}
           anchor="start"
         />
+      </g>
+    );
+  }
+
+  if (type === 'box' || type === 'round' || type === 'cloud') {
+    const share = LABEL_SHARE[type];
+    const room = { width: width * share.width - PADDING, height: height * share.height - 4 };
+    const fits = Math.max(1, Math.floor(room.height / LINE_HEIGHT));
+    const text = wrapText(label, room.width, fits, measure);
+    return (
+      <g>
+        {text.truncated && <title>{label}</title>}
+        <Frame
+          outline={type}
+          width={width}
+          height={height}
+          radius={8}
+          fill={palette.surface}
+          stroke={palette.outline}
+        />
+        <TextLines lines={text.lines} x={width / 2} y={height / 2} color={palette.text} />
       </g>
     );
   }
@@ -129,15 +185,13 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
   return (
     <g>
       {text.truncated && <title>{label}</title>}
-      <rect
-        x={0.75}
-        y={0.75}
-        width={width - 1.5}
-        height={height - 1.5}
-        rx={8}
+      <Frame
+        outline="box"
+        width={width}
+        height={height}
+        radius={8}
         fill={palette.surface}
         stroke={palette.outline}
-        strokeWidth={1.5}
       />
       <Icon
         x={(width - ICON_SIZE) / 2}
