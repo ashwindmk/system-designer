@@ -65,7 +65,7 @@ Today those need another tool.
 - Pictures count towards browser storage; R17 covers a full one.
 
 ### Out of scope
-Colour highlighting of code, running or checking code, formatting anything but JSON, curved or bent lines,
+Colour highlighting of code (added later in [code-highlighting.md](code-highlighting.md)), running or checking code, formatting anything but JSON, curved or bent lines,
 cropping or editing pictures, animated pictures, dropping or pasting picture files onto the canvas,
 nested requirement items, linking requirements to shapes.
 

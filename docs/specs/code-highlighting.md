@@ -1,5 +1,5 @@
 # Code Highlighting
-Status: 4 Code | in progress
+Status: 7 Documenting | done
 
 Extends [more-tools.md](more-tools.md), where highlighting was out of scope. Requirement IDs continue from there.
 
@@ -39,7 +39,7 @@ code inside other code (scripts and styles in HTML, expressions inside template 
 | `shapes/highlight.ts` | ui | Split text into coloured parts | R71, R73, R75 |
 | `shapes/palette.ts` | ui | The five colours per theme | R74, N4 |
 | `shapes/CodeShape.tsx`, `shapes/TextLines.tsx` | ui | Draw the parts, on the canvas and in exports | R71, R74 |
-| `editor/CodeDialog.tsx` | ui | Coloured text field | R72 |
+| `editor/CodeField.tsx` | ui | Coloured text field | R72 |
 
 Text is only ever drawn as text, never as markup, so a sample containing HTML stays harmless.
 
@@ -74,3 +74,8 @@ Each is one commit that leaves every check green.
 ## Traceability
 | Requirement | Code | Test |
 |---|---|---|
+| R71, R73 | `ui/shapes/highlight.ts` | `highlight.test.ts` |
+| R72 | `ui/editor/CodeField.tsx`, `ui/editor/CodeDialog.tsx` | `editor.spec.ts` |
+| R74 | `ui/shapes/palette.ts`, `ui/shapes/CodeShape.tsx` | `contentBlock.test.tsx`, `export.spec.ts` |
+| R75 | `ui/shapes/highlight.ts`, `ui/shapes/CodeShape.tsx` | `highlight.test.ts`, `contentBlock.test.tsx` |
+| N1, N4 | `ui/shapes/highlight.ts`, `ui/shapes/palette.ts` | `speed.spec.ts`, `highlight.test.ts`, `quality.spec.ts` |

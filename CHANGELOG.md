@@ -13,6 +13,7 @@
 - Table shape for database tables, with column types and keys
 - Format shape for payloads in JSON, HTML, Protobuf or GraphQL: valid JSON is tidied, anything else is kept as typed
 - Code shape for samples in seven languages
+- Format and Code shapes are coloured by their language, on the canvas, in exports and while editing
 - Requirements shape: a numbered list whose items can be ticked on the canvas
 - Box, Round and Cloud shapes, and the same three outlines for boundaries
 - Lines that can be drawn anywhere and stick to shapes, with optional arrowheads and text

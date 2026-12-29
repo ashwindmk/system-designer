@@ -1,6 +1,6 @@
 # System Designer: Low-Level Design
 
-Requirement IDs (R1, N1) refer to the [requirements](specs/diagram-editor.md). Icons, tables, guides, nested boundaries and publishing are designed in [richer-diagrams.md](specs/richer-diagrams.md); requirements, plain shapes, lines, code and images in [more-tools.md](specs/more-tools.md). Decision IDs (D1) refer to the [high-level design](high-level-design.md).
+Requirement IDs (R1, N1) refer to the [requirements](specs/diagram-editor.md). Icons, tables, guides, nested boundaries and publishing are designed in [richer-diagrams.md](specs/richer-diagrams.md); requirements, plain shapes, lines, code and images in [more-tools.md](specs/more-tools.md); code highlighting in [code-highlighting.md](specs/code-highlighting.md). Decision IDs (D1) refer to the [high-level design](high-level-design.md).
 
 ## Source layout
 ```text
