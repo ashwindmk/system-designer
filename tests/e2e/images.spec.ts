@@ -103,8 +103,8 @@ test('a photo is turned upright, and its details are left behind', async ({ page
 
 test('nothing in an SVG runs or is loaded', async ({ page }) => {
   const requests: string[] = [];
-  page.on('request', ({ url }) => {
-    if (url().includes('example')) requests.push(url());
+  page.on('request', (request) => {
+    if (request.url().includes('example')) requests.push(request.url());
   });
   await page.evaluate(() => {
     document.title = 'untouched';
