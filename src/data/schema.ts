@@ -2,7 +2,7 @@ import { assignBoundaries } from '../domain/edit/boundaries';
 import type { DiagramContent, DiagramNode } from '../domain/model/diagram';
 
 /** Version of the stored diagram format, in the browser and in backup files. */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export type Fields = Readonly<Record<string, unknown>>;
 
@@ -15,6 +15,9 @@ export function upgradeNode(node: Fields, version: number): Fields {
   if (version < 4) {
     if (result.type === 'json') result = { ...result, type: 'format', language: 'json' };
     if (result.type === 'boundary') result = { ...result, outline: 'box' };
+  }
+  if (version < 7 && result.type === 'text') {
+    result = { ...result, style: 'regular', align: 'center' };
   }
   return result;
 }

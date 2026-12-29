@@ -30,7 +30,15 @@ interface NodeBase extends Rect {
 type PlainNode = NodeBase & {
   readonly type: Exclude<
     NodeType,
-    'requirements' | 'icon' | 'image' | 'table' | 'format' | 'code' | 'mermaid' | 'boundary'
+    | 'requirements'
+    | 'icon'
+    | 'image'
+    | 'table'
+    | 'format'
+    | 'code'
+    | 'mermaid'
+    | 'boundary'
+    | 'text'
   >;
 };
 
@@ -43,6 +51,17 @@ export function outlineChoice(node: DiagramNode): Outline | null {
   if (node.type === 'boundary') return node.outline;
   return OUTLINES.find((outline) => outline === node.type) ?? null;
 }
+
+export const TEXT_STYLES = ['regular', 'h1', 'h2', 'h3', 'h4', 'h5'] as const;
+export type TextStyle = (typeof TEXT_STYLES)[number];
+export const TEXT_ALIGNS = ['left', 'center', 'right'] as const;
+export type TextAlign = (typeof TEXT_ALIGNS)[number];
+
+export type TextNode = NodeBase & {
+  readonly type: 'text';
+  readonly style: TextStyle;
+  readonly align: TextAlign;
+};
 
 export type IconNode = NodeBase & { readonly type: 'icon'; readonly icon: IconName };
 
@@ -100,6 +119,7 @@ export type CodeNode = NodeBase & {
 export type DiagramNode =
   | PlainNode
   | BoundaryNode
+  | TextNode
   | RequirementsNode
   | IconNode
   | ImageNode

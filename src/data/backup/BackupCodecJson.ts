@@ -16,6 +16,8 @@ import {
   MAX_PICTURE_LENGTH,
   OUTLINES,
   type Requirement,
+  TEXT_ALIGNS,
+  TEXT_STYLES,
 } from '../../domain/model/diagram';
 import { ICON_NAMES } from '../../domain/model/iconNames';
 import { CODE_LANGUAGES, FORMAT_LANGUAGES } from '../../domain/model/languages';
@@ -158,6 +160,13 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
       };
     case 'boundary':
       return { ...base, type, outline: oneOf(node.outline, OUTLINES, `${path}.outline`) };
+    case 'text':
+      return {
+        ...base,
+        type,
+        style: oneOf(node.style, TEXT_STYLES, `${path}.style`),
+        align: oneOf(node.align, TEXT_ALIGNS, `${path}.align`),
+      };
     default:
       return { ...base, type };
   }

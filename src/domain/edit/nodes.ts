@@ -50,6 +50,8 @@ function createNode(id: NodeId, type: PlainlyAdded, at: Point): DiagramNode {
       return { ...base, type, language: 'javascript', text: 'function getUser(id) {\n  // ...\n}' };
     case 'boundary':
       return { ...base, type, outline: 'box' };
+    case 'text':
+      return { ...base, type, style: 'regular', align: 'center' };
     default:
       return { ...base, type };
   }
