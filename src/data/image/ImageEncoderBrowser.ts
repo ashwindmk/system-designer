@@ -10,12 +10,20 @@ const POINTS_PER_PIXEL = 0.75;
 /** Largest page side that PDF viewers reliably support. */
 const MAX_PAGE_SIDE = 14_400;
 
+async function load(address: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = address;
+  await image.decode();
+  return image;
+}
+
 async function draw(svg: RenderedSvg, scale: number): Promise<HTMLCanvasElement> {
+  // Firefox leaves out an SVG inside an SVG unless it has loaded it before. A damaged picture is
+  // left out, as on the canvas, and does not stop the export.
+  await Promise.allSettled(svg.pictures.map(load));
   const url = URL.createObjectURL(new Blob([svg.markup], { type: 'image/svg+xml' }));
   try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
+    const image = await load(url);
     const fitted = Math.min(scale, MAX_CANVAS_SIDE / Math.max(svg.width, svg.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(svg.width * fitted));

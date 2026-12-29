@@ -2,6 +2,8 @@ import type { Result } from '../model/result';
 
 export interface RenderedSvg {
   readonly markup: string;
+  /** Addresses of the pictures in `markup`. */
+  readonly pictures: readonly string[];
   readonly width: number;
   readonly height: number;
 }

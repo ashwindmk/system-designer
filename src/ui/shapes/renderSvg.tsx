@@ -90,5 +90,6 @@ export function renderSvg(
       ))}
     </svg>,
   );
-  return { markup: markup.replace(INVALID_XML, ''), width, height };
+  const pictures = nodes.flatMap((node) => ('source' in node ? [node.source] : []));
+  return { markup: markup.replace(INVALID_XML, ''), pictures, width, height };
 }

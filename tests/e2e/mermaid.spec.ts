@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import { crc32 } from 'node:zlib';
+
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
   box,
@@ -182,3 +185,72 @@ test.describe('hostile content', () => {
     await block(page).click();
   });
 });
+
+for (const format of ['PNG', 'PDF']) {
+  test(`is in a ${format} export although the browser has not shown it before`, async ({
+    page,
+  }) => {
+    // Showing the block would load its picture, and hide that the export has to do so.
+    await page.evaluate(() => {
+      const { setAttribute } = SVGImageElement.prototype;
+      SVGImageElement.prototype.setAttribute = function (name, value) {
+        if (name !== 'href') setAttribute.call(this, name, value);
+      };
+    });
+    // Large, because a small picture may load in time by chance.
+    const lines = '<path d="M0 0L9 9"/>'.repeat(3000);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#f00"/>${lines}</svg>`;
+    const source = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    const size = { x: 0, y: 0, width: 100, height: 100 };
+    await openDiagram(page, {
+      nodes: [{ id: 'a', type: 'mermaid', label: '', text: 'pie', source, ...size }],
+    });
+    await tool(page, 'Export').click();
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('button', { name: format }).click();
+    const file = await readFile(await (await downloading).path());
+    expect(await redShare(page, format === 'PNG' ? file : pngInPdf(file))).toBeGreaterThan(0.4);
+  });
+}
+
+/** The share of red pixels in a PNG. */
+const redShare = (page: Page, png: Buffer): Promise<number> =>
+  page.evaluate(async (data) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${data}`;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas, { width: picture.width, height: picture.height });
+    const context = canvas.getContext('2d');
+    context?.drawImage(picture, 0, 0);
+    const pixels = context?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+    let red = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if ((pixels[i] ?? 0) > 200 && (pixels[i + 1] ?? 255) < 60) red++;
+    }
+    return red / (pixels.length / 4);
+  }, png.toString('base64'));
+
+/** The one picture in an exported PDF, which holds the rows of a PNG without the rest of its file. */
+function pngInPdf(pdf: Buffer): Buffer {
+  const text = pdf.toString('latin1');
+  const picture = text.indexOf('/Subtype /Image');
+  const numberAfter = (name: string): number =>
+    Number(text.slice(text.indexOf(name, picture) + name.length).match(/\d+/)?.[0]);
+  const start = text.indexOf('stream\n', picture) + 'stream\n'.length;
+  const rows = pdf.subarray(start, start + numberAfter('/Length'));
+
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const [length, check] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(data.length);
+    check.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, check]);
+  };
+  const header = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 8, 2, 0, 0, 0]);
+  header.writeUInt32BE(numberAfter('/Width'), 0);
+  header.writeUInt32BE(numberAfter('/Height'), 4);
+  const signature = Buffer.from('\x89PNG\r\n\x1a\n', 'latin1');
+  const end = chunk('IEND', Buffer.alloc(0));
+  return Buffer.concat([signature, chunk('IHDR', header), chunk('IDAT', rows), end]);
+}
