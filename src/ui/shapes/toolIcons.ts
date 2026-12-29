@@ -22,13 +22,16 @@ import {
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { Tool } from '../../domain/model/tools';
+import { DistributedCacheIcon, DistributedDatabaseIcon } from './DistributedIcons';
 import { QueueIcon } from './QueueIcon';
 
 export const TOOL_ICONS: Readonly<Record<Tool, ComponentType<LucideProps>>> = {
   client: Monitor,
   service: Server,
   database: Database,
+  distributedDatabase: DistributedDatabaseIcon,
   cache: Zap,
+  distributedCache: DistributedCacheIcon,
   queue: QueueIcon,
   loadBalancer: Network,
   objectStorage: Archive,

@@ -2,7 +2,7 @@ import { assignBoundaries } from '../domain/edit/boundaries';
 import type { DiagramContent, DiagramNode } from '../domain/model/diagram';
 
 /** Version of the stored diagram format, in the browser and in backup files. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export type Fields = Readonly<Record<string, unknown>>;
 

@@ -11,7 +11,7 @@ Everything stays in your browser. There is no account, server or tracking.
 ## Features
 
 - Numbered requirements with checkboxes, next to the design they lead to
-- Shapes for clients, services, databases, caches, queues, load balancers, object storage and external systems
+- Shapes for clients, services, single and distributed databases and caches, queues, load balancers, object storage and external systems
 - Plain boxes, ovals, clouds and text
 - Almost 200 icons to place on their own, with or without text: users, devices and clouds, and logos such as AWS, Azure, Redis and Kafka
 - Arrows that stay attached: solid for synchronous, dashed for asynchronous, one-way or two-way

@@ -33,8 +33,10 @@ test.describe('shapes', () => {
       'Client',
       'Load Balancer',
       'Cache',
+      'Distributed Cache',
       'Service',
       'Database',
+      'Distributed Database',
       'Queue',
       'Object Storage',
       'External System',
@@ -43,6 +45,10 @@ test.describe('shapes', () => {
       'Table',
       'Image',
     ]);
+    const cutOff = await page
+      .getByRole('navigation', { name: 'Shapes' })
+      .evaluate((list) => list.scrollWidth - list.clientWidth);
+    expect(cutOff).toBe(0);
   });
 
   test('every tool can be reached in a short window, by mouse and keyboard', async ({ page }) => {

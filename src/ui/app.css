@@ -584,7 +584,7 @@ select:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 168px;
+  width: 200px;
   padding: 8px;
   overflow-y: auto;
   border-right: 1px solid var(--border);

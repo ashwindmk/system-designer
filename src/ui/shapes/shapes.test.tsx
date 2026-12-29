@@ -208,13 +208,16 @@ describe('shapes', () => {
       />,
     );
 
-  test('the queue picture may be wider than its square', () => {
-    const { nodes } = addNode(EMPTY_CONTENT, { id: 'q', type: 'queue', at: { x: 0, y: 0 } });
-    const drawn = nodes.map((node) =>
-      renderToStaticMarkup(<NodeShape node={node} palette={LIGHT_PALETTE} measure={measure} />),
-    );
-    expect(drawn.join()).toMatch(/<svg[^>]* overflow="visible"/);
-  });
+  test.each(['queue', 'distributedCache', 'distributedDatabase'] as const)(
+    'the %s picture may be wider than its square',
+    (type) => {
+      const { nodes } = addNode(EMPTY_CONTENT, { id: 'wide', type, at: { x: 0, y: 0 } });
+      const drawn = nodes.map((node) =>
+        renderToStaticMarkup(<NodeShape node={node} palette={LIGHT_PALETTE} measure={measure} />),
+      );
+      expect(drawn.join()).toMatch(/<svg[^>]* overflow="visible"/);
+    },
+  );
 
   test('arrows show line style, direction and label', () => {
     expect(drawArrow('solid', 'oneWay')).not.toContain('stroke-dasharray');

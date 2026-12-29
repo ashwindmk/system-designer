@@ -12,7 +12,7 @@ Today those need another tool.
 ### Functional
 
 **Palette**
-- R46: The palette offers exactly these 18 tools, in this order: Requirements, Shape, Boundary, Line, Text, Icon, Client, Load Balancer, Cache, Service, Database, Queue, Object Storage, External System, Format, Code, Table, Image. This replaces the list in R2.
+- R46: The palette offers exactly these 20 tools, in this order: Requirements, Shape, Boundary, Line, Text, Icon, Client, Load Balancer, Cache, Distributed Cache, Service, Database, Distributed Database, Queue, Object Storage, External System, Format, Code, Table, Image. This replaces the list in R2.
 - R47: Given a window too short for all tools, then the palette scrolls, and every tool is reachable by mouse and keyboard.
 - R48: Every new tool can be moved, copied, deleted, undone, saved, backed up and exported like existing shapes. All except Line can also be resized and connected with arrows.
 
@@ -116,7 +116,7 @@ Dependencies still point inward. No library and no external service is added (N6
 
 ### Model
 ```ts
-const TOOLS = [ /* the 18 tools in the order of R46 */ ] as const;
+const TOOLS = [ /* the 20 tools in the order of R46 */ ] as const;
 type Tool = NodeType | 'line';
 
 type Outline = 'box' | 'round' | 'cloud';
@@ -245,6 +245,10 @@ interface ImageImporter { read(file: Blob): Promise<Result<Picture, ImportError>
 - Backup files are checked for the new fields and limits: at most 10,000 lines, ends stuck to an existing shape other than Text with `across` and `down` from 0 to 1, a `boundaryId` that names an attached boundary, languages that belong to the type, and picture addresses as described above.
 - Older tabs already ask for a reload when they meet version 4 (R45).
 - Rollback: older code cannot read version 4, so a problem is fixed forward. The app has not been published, and a backup file saved before the update still opens in the old version.
+
+### Format version 5
+- Adds the shapes `distributedCache` and `distributedDatabase`. Nothing stored changes, so version 4 needs no upgrade step.
+- The version is raised because older code cannot draw the new shapes: older tabs then ask for a reload instead of failing.
 
 ### Tests
 | Requirement | Unit | UI |
