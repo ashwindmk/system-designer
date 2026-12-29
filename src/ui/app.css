@@ -265,13 +265,64 @@ body {
   font-size: 14px;
 }
 
-.field .code-text {
+.code-field {
+  position: relative;
+  display: grid;
+  background: var(--bg);
+}
+
+/* Both layers must place every letter alike. */
+.field .code-text,
+.code-colours pre {
   font:
     13px / 18px Menlo,
     Consolas,
     monospace;
-  resize: vertical;
+  letter-spacing: normal;
+  tab-size: 8;
   white-space: pre;
+}
+
+.field .code-text {
+  position: relative;
+  resize: vertical;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+}
+
+.field .code-text::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: transparent;
+}
+
+.code-colours {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* The border and padding of the field. */
+  border: 1px solid transparent;
+  padding: 7px 8px;
+}
+
+.code-colours pre {
+  margin: 0;
+}
+
+.code-colours div {
+  height: 18px;
+}
+
+/* The system chooses the colours, so the field shows its own text. */
+@media (forced-colors: active) {
+  .field .code-text,
+  .field .code-text::selection {
+    color: FieldText;
+  }
+
+  .code-colours {
+    display: none;
+  }
 }
 
 .code-status {

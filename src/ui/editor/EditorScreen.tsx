@@ -97,6 +97,7 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
       {(edited?.type === 'format' || edited?.type === 'code') && (
         <CodeDialog
           block={edited}
+          palette={palette}
           onSave={(code) => editor.finishEditingCode(code)}
           onCancel={() => editor.cancelEditing()}
         />

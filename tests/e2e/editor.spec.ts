@@ -728,6 +728,56 @@ test.describe('format and code blocks', () => {
     await expect(block).toContainText('JavaScript');
   });
 
+  test('the editor colours its text while typing and by language', async ({ page }) => {
+    await dropShape(page, 'Code', { x: 0, y: 0 });
+    await tool(page, 'Edit contents').click();
+    const edit = page.getByRole('dialog', { name: 'Edit code' });
+    const field = edit.getByRole('textbox', { name: 'Content' });
+    const colour = (text: string): Promise<string> =>
+      edit
+        .locator('.code-colours span')
+        .getByText(text, { exact: true })
+        .evaluate((element) => getComputedStyle(element).color);
+    await field.fill('');
+    await page.keyboard.type('return # 1');
+    const [keyword, number] = [await colour('return'), await colour('1')];
+    expect(keyword).not.toBe(number);
+    await edit.getByLabel('Language').selectOption('Python');
+    await expect(edit.locator('.code-colours')).toHaveText('return # 1');
+    expect(await colour('return')).toBe(keyword);
+    expect(await colour('# 1')).not.toBe(number);
+  });
+
+  test('the colours stay under the letters when the editor scrolls', async ({ page }) => {
+    await dropShape(page, 'Code', { x: 0, y: 0 });
+    await tool(page, 'Edit contents').click();
+    const edit = page.getByRole('dialog', { name: 'Edit code' });
+    const field = edit.getByRole('textbox', { name: 'Content' });
+    const rows = Array.from({ length: 80 }, (_, row) => `${row}\t${'wide '.repeat(60)}"end"`);
+    await field.fill(rows.join('\n'));
+    const copy = edit.locator('.code-colours pre');
+    const sizes = await field.evaluate(
+      (area, height) => {
+        area.scrollTo(area.scrollWidth, area.scrollHeight);
+        const style = getComputedStyle(area);
+        const padding =
+          Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom);
+        return { text: area.scrollHeight - padding, copy: height };
+      },
+      await copy.evaluate((element) => element.scrollHeight),
+    );
+    expect(sizes.text).toBeCloseTo(sizes.copy, 0);
+
+    // The end of the last line is at the bottom right of what the field shows.
+    const area = await box(field);
+    await expect.poll(async () => (await box(copy)).y).toBeLessThan(area.y - 500);
+    const last = await box(copy.getByText('"end"').last());
+    expect(last.x + last.width).toBeLessThanOrEqual(area.x + area.width);
+    expect(last.x + last.width).toBeGreaterThan(area.x + area.width - 40);
+    expect(last.y + last.height).toBeLessThanOrEqual(area.y + area.height);
+    expect(last.y + last.height).toBeGreaterThan(area.y + area.height - 40);
+  });
+
   test('Enter and Tab type, Shift+Tab leaves the field and Escape cancels', async ({
     page,
     browserName,
