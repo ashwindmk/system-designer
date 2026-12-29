@@ -128,6 +128,20 @@ test('nothing leaves the browser and nothing is logged as an error', async ({ pa
   expect(blocked).toBe(true);
 });
 
+test('the app has icons that load', async ({ page }) => {
+  await page.goto('/');
+  for (const rel of ['icon', 'apple-touch-icon']) {
+    const width = await page.locator(`link[rel="${rel}"]`).evaluate(async (link) => {
+      if (!(link instanceof HTMLLinkElement)) throw new Error('Not a link');
+      const image = new Image();
+      image.src = link.href;
+      await image.decode();
+      return image.width;
+    });
+    expect(width).toBeGreaterThan(0);
+  }
+});
+
 test('the licences of bundled libraries are published with the app', async ({ request }) => {
   const response = await request.get('/licenses.txt');
   const text = await response.text();

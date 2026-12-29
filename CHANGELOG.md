@@ -20,6 +20,7 @@
 - Image shape for PNG, JPG, WebP and SVG files, which are redrawn so that nothing else in the file is kept
 - The list of shapes has a new order, starting with requirements
 - Backup files may be up to 100 MB
+- Icon for the app, shown in the browser tab and on home screens
 - Online version on GitHub Pages, published after every change that passes all checks
 - Licences of all bundled libraries are published with the app, in `licenses.txt`
 - A tab running an older version asks for a reload instead of opening a newer diagram

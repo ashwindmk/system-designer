@@ -1,3 +1,5 @@
+<img src="public/icon.svg" alt="" width="72" height="72">
+
 # System Designer
 
 A small browser-based editor for system design diagrams: drag in services, databases and queues, connect them, and export the result for a design doc.

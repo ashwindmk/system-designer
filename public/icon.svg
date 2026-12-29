@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>System Designer</title>
+  <rect width="64" height="64" rx="15" fill="#4338ca" />
+  <path
+    d="M28 20.5h7v23h-7M35 32h8"
+    fill="none"
+    stroke="#a5b4fc"
+    stroke-width="4.5"
+    stroke-linejoin="round"
+  />
+  <g fill="#ffffff">
+    <rect x="7" y="12" width="22" height="17" rx="4.5" />
+    <rect x="7" y="35" width="22" height="17" rx="4.5" />
+  </g>
+  <g fill="#4338ca">
+    <circle cx="14" cy="20.5" r="2.8" />
+    <circle cx="14" cy="43.5" r="2.8" />
+  </g>
+  <g fill="#fcd34d">
+    <ellipse cx="48.5" cy="22.24" rx="9" ry="3.24" />
+    <path d="M39.5 24.84a9 3.24 0 0 0 18 0V41.76a9 3.24 0 0 1-18 0z" />
+  </g>
+</svg>
