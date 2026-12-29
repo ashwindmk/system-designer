@@ -7,12 +7,12 @@ export const HEADER_HEIGHT = 32;
 export const PADDING = 10;
 /** Between a title and what is written at its right. */
 export const TITLE_GAP = 12;
-const BOTTOM_PADDING = 6;
+export const BOTTOM_PADDING = 6;
 /** A block does not grow beyond these by itself. */
 const MAX_FIT_WIDTH = 600;
-const MAX_FIT_ROWS = 60;
+export const MAX_FIT_ROWS = 60;
 
-const roundUp = (value: number): number => Math.ceil(value / GRID) * GRID;
+export const roundUp = (value: number): number => Math.ceil(value / GRID) * GRID;
 
 /** The size that shows rows of the given widths, up to a limit. */
 export function fitContent(widths: readonly number[], rows: number, rowHeight: number): Size {

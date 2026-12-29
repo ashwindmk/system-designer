@@ -225,8 +225,8 @@ body {
 .field input,
 .field textarea,
 .field select,
-.column-list input,
-.column-list select {
+.row-list input,
+.row-list select {
   min-width: 0;
   padding: 7px 8px;
   border: 1px solid var(--border);
@@ -253,7 +253,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-.column-list {
+.row-list {
   max-height: 45vh;
   margin: 12px 0 0;
   padding: 3px;
@@ -261,11 +261,38 @@ body {
   list-style: none;
 }
 
-.column-list li {
+.row-list li {
   display: grid;
-  grid-template-columns: 3fr 2fr auto auto auto auto;
+  align-items: center;
   gap: 4px;
   margin-bottom: 6px;
+}
+
+.column-rows li {
+  grid-template-columns: 3fr 2fr auto auto auto auto;
+}
+
+.requirement-rows li {
+  grid-template-columns: 24px 1fr auto auto auto;
+}
+
+.requirement-rows [type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.item-checkbox {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.item-checkbox:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .icon-search {

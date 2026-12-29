@@ -71,6 +71,7 @@ export interface CanvasActions {
   readonly onMove: (ids: ReadonlySet<NodeId>, delta: Point) => void;
   readonly onResize: (id: NodeId, rect: Rect) => void;
   readonly onSetAttached: (id: NodeId, attached: boolean) => void;
+  readonly onToggleItem: (id: NodeId, index: number) => void;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
   readonly onSelect: (changes: readonly { id: string; selected: boolean }[]) => void;
   readonly onStartEditing: (id: string) => void;
@@ -215,6 +216,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
       editing,
       onResize: actions.onResize,
       onSetAttached: actions.onSetAttached,
+      onToggleItem: actions.onToggleItem,
       onFinishEditing: actions.onFinishEditing,
       onCancelEditing: actions.onCancelEditing,
     }),

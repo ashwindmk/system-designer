@@ -10,6 +10,7 @@ export interface CanvasContextValue {
   readonly editing: string | null;
   readonly onResize: (id: NodeId, rect: Rect) => void;
   readonly onSetAttached: (id: NodeId, attached: boolean) => void;
+  readonly onToggleItem: (id: NodeId, index: number) => void;
   readonly onFinishEditing: (label: string) => void;
   readonly onCancelEditing: () => void;
 }

@@ -1,10 +1,17 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
-import type { Column, DiagramNode, FormatNode, TableNode } from '../../domain/model/diagram';
+import type {
+  Column,
+  DiagramNode,
+  FormatNode,
+  RequirementsNode,
+  TableNode,
+} from '../../domain/model/diagram';
 import { visibleRows } from './contentBlock';
 import { createFittingSize } from './fittingSize';
 import { NodeShape } from './NodeShape';
 import { LIGHT_PALETTE } from './palette';
+import { layOutItems } from './RequirementsShape';
 import type { MeasureText } from './text';
 
 const measure: MeasureText = (text) => [...text].length * 7;
@@ -72,6 +79,38 @@ describe('tables', () => {
     const markup = draw({ ...node, ...size });
     expect(markup).toContain('+ 41 more');
     expect(markup).toContain('…');
+  });
+});
+
+describe('requirements', () => {
+  const list = (texts: readonly string[], size = { width: 200, height: 80 }): RequirementsNode => {
+    const { columns: _columns, ...base } = table([]);
+    const items = texts.map((text, index) => ({ text, done: index === 0 }));
+    return { ...base, ...size, type: 'requirements', label: 'Goals', items };
+  };
+
+  test('show numbered items, wrapped to the width', () => {
+    const node = list(['short', 'a longer text that needs more than one line']);
+    const markup = draw({ ...node, ...fittingSize(node) });
+    for (const text of ['Goals', '1.', 'short', '2.']) expect(markup).toContain(`>${text}<`);
+    expect(markup).toContain('>line<');
+    expect(markup).not.toContain('+ ');
+  });
+
+  test('keep their width, and grow by whole items up to the limit', () => {
+    expect(fittingSize(list(['a']))).toEqual({ width: 200, height: 70 });
+    expect(fittingSize(list(['a', 'b']))).toEqual({ width: 200, height: 90 });
+    const long = list(Array.from({ length: 100 }, (_, index) => `item ${index}`));
+    expect(fittingSize(long)).toEqual({ width: 200, height: 1120 });
+    expect(draw({ ...long, ...fittingSize(long) })).toMatch(/\+ \d+ more/);
+  });
+
+  test('say how many items are hidden', () => {
+    const texts = ['a', 'b', 'c', 'd'];
+    const hiddenAt = (height: number) => layOutItems(list(texts, { width: 200, height }), measure);
+    expect(hiddenAt(60)).toMatchObject({ shown: [], hidden: 4 });
+    expect(hiddenAt(110)).toMatchObject({ shown: [{ index: 0 }, { index: 1 }], hidden: 2 });
+    expect(hiddenAt(142).hidden).toBe(0);
   });
 });
 

@@ -7,9 +7,11 @@ import {
   MAX_CODE_LENGTH,
   MAX_COLUMN_TEXT,
   MAX_COLUMNS,
+  MAX_ITEMS,
   MAX_LABEL_LENGTH,
   type NodeId,
   type Outline,
+  type RequirementsNode,
   type TableNode,
 } from '../model/diagram';
 import type { IconName } from '../model/iconNames';
@@ -102,6 +104,49 @@ export function setTable(
     next.columns.length === current.columns.length &&
     next.columns.every((column, index) => isSameColumn(column, current.columns[index]));
   return isUnchanged ? content : replaceAndGrow(content, current, next, fittingSize);
+}
+
+export type RequirementsContents = Pick<RequirementsNode, 'label' | 'items'>;
+
+/** Items without text are dropped. */
+export function setRequirements(
+  content: DiagramContent,
+  id: NodeId,
+  { label, items }: RequirementsContents,
+  fittingSize: FittingSize,
+): DiagramContent {
+  const current = content.nodes.find((node) => node.id === id);
+  if (current?.type !== 'requirements') return content;
+  const next: RequirementsNode = {
+    ...current,
+    label: label.trim().slice(0, MAX_LABEL_LENGTH),
+    items: items
+      .map(({ text, done }) => ({ text: text.trim().slice(0, MAX_LABEL_LENGTH), done }))
+      .filter(({ text }) => text !== '')
+      .slice(0, MAX_ITEMS),
+  };
+  const isUnchanged =
+    next.label === current.label &&
+    next.items.length === current.items.length &&
+    next.items.every(({ text, done }, index) => {
+      const old = current.items[index];
+      return text === old?.text && done === old.done;
+    });
+  return isUnchanged ? content : replaceAndGrow(content, current, next, fittingSize);
+}
+
+export function toggleRequirement(
+  content: DiagramContent,
+  id: NodeId,
+  index: number,
+): DiagramContent {
+  const current = content.nodes.find((node) => node.id === id);
+  if (current?.type !== 'requirements' || !current.items[index]) return content;
+  const items = current.items.map((item, position) =>
+    position === index ? { ...item, done: !item.done } : item,
+  );
+  const next = { ...current, items };
+  return { ...content, nodes: content.nodes.map((node) => (node === current ? next : node)) };
 }
 
 export interface CodeContents {

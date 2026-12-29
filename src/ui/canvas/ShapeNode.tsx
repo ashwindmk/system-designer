@@ -6,6 +6,7 @@ import { NodeShape } from '../shapes/NodeShape';
 import { outlineOf } from '../shapes/outline';
 import { AttachButton } from './AttachButton';
 import { useCanvasContext } from './CanvasContext';
+import { ItemCheckboxes } from './ItemCheckboxes';
 import { LabelEditor } from './LabelEditor';
 import type { FlowNode } from './projection';
 
@@ -14,8 +15,8 @@ const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left] as 
 function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
   const { id, data, selected } = props;
   const { node } = data;
-  const { palette, measure, editing, onResize, onSetAttached, onFinishEditing, onCancelEditing } =
-    useCanvasContext();
+  const context = useCanvasContext();
+  const { palette, measure, editing, onResize, onSetAttached, onToggleItem } = context;
   const width = props.width ?? node.width;
   const height = props.height ?? node.height;
   const { minSize } = NODE_TYPE_SPECS[node.type];
@@ -40,6 +41,13 @@ function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
       </svg>
       {node.type !== 'text' &&
         SIDES.map((side) => <Handle key={side} id={side} type="source" position={side} />)}
+      {node.type === 'requirements' && (
+        <ItemCheckboxes
+          node={{ ...node, width, height }}
+          measure={measure}
+          onToggle={(index) => onToggleItem(id, index)}
+        />
+      )}
       {node.type === 'boundary' && (
         <AttachButton
           attached={node.attached}
@@ -48,7 +56,11 @@ function ShapeNodeView(props: NodeProps<FlowNode>): ReactElement {
       )}
       {editing === id && !hasContents(node.type) && (
         <div className="shape-label-editor" data-empty={node.label === ''}>
-          <LabelEditor label={node.label} onFinish={onFinishEditing} onCancel={onCancelEditing} />
+          <LabelEditor
+            label={node.label}
+            onFinish={context.onFinishEditing}
+            onCancel={context.onCancelEditing}
+          />
         </div>
       )}
     </div>

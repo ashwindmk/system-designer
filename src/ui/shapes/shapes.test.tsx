@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { addNode } from '../../domain/edit/nodes';
 import { type Arrow, EMPTY_CONTENT, type IconNode } from '../../domain/model/diagram';
 import { LOGO_NAMES } from '../../domain/model/iconNames';
-import { NODE_TYPES } from '../../domain/model/nodeTypes';
+import { NODE_TYPES, type NodeType } from '../../domain/model/nodeTypes';
 import { ArrowShape } from './ArrowShape';
 import { createFittingSize } from './fittingSize';
 import { iconLabel, searchIcons } from './iconSet';
@@ -12,6 +12,17 @@ import { DARK_PALETTE, LIGHT_PALETTE } from './palette';
 import type { Route } from './routeArrows';
 import { type MeasureText, wrapText } from './text';
 
+/** Types drawn without a picture. */
+const NO_ICON: ReadonlySet<NodeType> = new Set([
+  'requirements',
+  'text',
+  'table',
+  'format',
+  'code',
+  'box',
+  'round',
+  'cloud',
+]);
 const measure: MeasureText = (text) => [...text].length * 10;
 const ROUTE: Route = {
   points: [
@@ -90,9 +101,7 @@ describe('shapes', () => {
       );
       expect(markup).toContain('API');
       expect(markup).toContain(palette.text);
-      expect(markup.includes('<svg')).toBe(
-        !['text', 'table', 'format', 'code', 'box', 'round', 'cloud'].includes(type),
-      );
+      expect(markup.includes('<svg')).toBe(!NO_ICON.has(type));
     }
   });
 

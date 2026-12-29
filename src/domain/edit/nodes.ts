@@ -31,6 +31,8 @@ function createNode(id: NodeId, type: NodeType, at: Point): DiagramNode {
   switch (type) {
     case 'icon':
       return { ...base, type, icon: 'user' };
+    case 'requirements':
+      return { ...base, type, items: [{ text: 'First requirement', done: false }] };
     case 'table':
       return { ...base, type, columns: [{ name: 'id', dataType: 'uuid', key: 'primary' }] };
     case 'format':

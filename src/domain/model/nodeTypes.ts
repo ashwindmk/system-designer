@@ -10,6 +10,7 @@ export const NODE_TYPES = [
   'table',
   'format',
   'code',
+  'requirements',
   'box',
   'round',
   'cloud',
@@ -21,7 +22,8 @@ export const NODE_TYPES = [
 export type NodeType = (typeof NODE_TYPES)[number];
 
 /** Whether a type holds more than a label, which is edited in a dialog. */
-export const hasContents = (type: NodeType): boolean => ['table', 'format', 'code'].includes(type);
+export const hasContents = (type: NodeType): boolean =>
+  ['requirements', 'table', 'format', 'code'].includes(type);
 
 export interface Size {
   readonly width: number;
@@ -75,6 +77,12 @@ export const NODE_TYPE_SPECS: Readonly<Record<NodeType, NodeTypeSpec>> = {
     initialLabel: 'Code',
     size: { width: 240, height: 100 },
     minSize: { width: 120, height: 60 },
+  },
+  requirements: {
+    label: 'Requirements',
+    initialLabel: 'Requirements',
+    size: { width: 320, height: 80 },
+    minSize: { width: 160, height: 60 },
   },
   box: {
     label: 'Box',

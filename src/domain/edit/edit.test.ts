@@ -11,7 +11,15 @@ import { NODE_TYPE_SPECS, NODE_TYPES, type NodeType } from '../model/nodeTypes';
 import { canConnect, connect, styleArrow } from './arrows';
 import { setAttached } from './boundaries';
 import { copy, paste } from './clipboard';
-import { setCode, setIcon, setIconLabel, setOutline, setTable } from './details';
+import {
+  setCode,
+  setIcon,
+  setIconLabel,
+  setOutline,
+  setRequirements,
+  setTable,
+  toggleRequirement,
+} from './details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
 type Spec = readonly [id: string, type: NodeType, x: number, y: number];
@@ -220,6 +228,43 @@ describe('tables', () => {
     expect(setTable(content, 'a', same, () => ({ width: 900, height: 900 }))).toBe(content);
     expect(setTable(content, 'b', { label, columns: [] }, small)).toBe(content);
     expect(setTable(content, 'missing', { label, columns: [] }, small)).toBe(content);
+  });
+});
+
+describe('requirements', () => {
+  const content = build(['a', 'requirements', 0, 0], ['b', 'service', 500, 0]);
+  const small = () => ({ width: 10, height: 10 });
+  const item = (text: string, done = false) => ({ text, done });
+
+  test('drop empty items, trim text, keep the order and grow to fit', () => {
+    const next = { label: ' Goals ', items: [item(' b ', true), item('  '), item('a')] };
+    const node = get(
+      setRequirements(content, 'a', next, () => ({ width: 10, height: 300 })),
+      'a',
+    );
+    expect(node).toMatchObject({
+      label: 'Goals',
+      items: [item('b', true), item('a')],
+      width: NODE_TYPE_SPECS.requirements.size.width,
+      height: 300,
+    });
+  });
+
+  test('tick one item and leave the rest', () => {
+    const two = { label: 'Goals', items: [item('a'), item('b')] };
+    const listed = setRequirements(content, 'a', two, small);
+    const ticked = toggleRequirement(listed, 'a', 1);
+    expect(get(ticked, 'a')).toMatchObject({ items: [item('a'), item('b', true)] });
+    expect(toggleRequirement(ticked, 'a', 1)).toEqual(listed);
+  });
+
+  test('return the same object when unchanged, unknown or not requirements', () => {
+    const same = { label: 'Requirements', items: [item('First requirement')] };
+    expect(setRequirements(content, 'a', same, small)).toBe(content);
+    expect(setRequirements(content, 'b', same, small)).toBe(content);
+    expect(setRequirements(content, 'missing', same, small)).toBe(content);
+    expect(toggleRequirement(content, 'a', 1)).toBe(content);
+    expect(toggleRequirement(content, 'b', 0)).toBe(content);
   });
 });
 

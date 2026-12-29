@@ -28,7 +28,10 @@ interface NodeBase extends Rect {
 }
 
 type PlainNode = NodeBase & {
-  readonly type: Exclude<NodeType, 'icon' | 'table' | 'format' | 'code' | 'boundary'>;
+  readonly type: Exclude<
+    NodeType,
+    'requirements' | 'icon' | 'table' | 'format' | 'code' | 'boundary'
+  >;
 };
 
 export const OUTLINES = ['box', 'round', 'cloud'] as const;
@@ -36,6 +39,16 @@ export type Outline = (typeof OUTLINES)[number];
 export type BoundaryNode = NodeBase & { readonly type: 'boundary'; readonly outline: Outline };
 
 export type IconNode = NodeBase & { readonly type: 'icon'; readonly icon: IconName };
+
+export interface Requirement {
+  readonly text: string;
+  readonly done: boolean;
+}
+
+export type RequirementsNode = NodeBase & {
+  readonly type: 'requirements';
+  readonly items: readonly Requirement[];
+};
 
 export const COLUMN_KEYS = ['none', 'primary', 'foreign', 'both'] as const;
 export type ColumnKey = (typeof COLUMN_KEYS)[number];
@@ -61,7 +74,8 @@ export type CodeNode = NodeBase & {
   readonly text: string;
 };
 
-export type DiagramNode = PlainNode | BoundaryNode | IconNode | TableNode | FormatNode | CodeNode;
+export type DiagramNode =
+  PlainNode | BoundaryNode | RequirementsNode | IconNode | TableNode | FormatNode | CodeNode;
 
 export type ArrowLine = 'solid' | 'dashed';
 export type ArrowDirection = 'oneWay' | 'twoWay';
@@ -111,6 +125,7 @@ export const EMPTY_CONTENT: DiagramContent = { nodes: [], arrows: [], lines: [] 
 export const GRID = 10;
 export const MAX_LABEL_LENGTH = 500;
 export const MAX_CODE_LENGTH = 20_000;
+export const MAX_ITEMS = 100;
 export const MAX_COLUMNS = 200;
 export const MAX_COLUMN_TEXT = 100;
 export const MAX_NODE_SIZE = 10_000;

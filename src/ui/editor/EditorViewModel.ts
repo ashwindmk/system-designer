@@ -4,12 +4,15 @@ import { copy, paste } from '../../domain/edit/clipboard';
 import {
   type CodeContents,
   type FittingSize,
+  type RequirementsContents,
   setCode,
   setIcon,
   setIconLabel,
   setOutline,
+  setRequirements,
   setTable,
   type TableContents,
+  toggleRequirement,
 } from '../../domain/edit/details';
 import { addNode, moveNodes, remove, resizeNode, setLabel } from '../../domain/edit/nodes';
 import { type History, record, redo, startHistory, undo } from '../../domain/history/history';
@@ -136,6 +139,10 @@ export class EditorViewModel extends Observable<EditorState> {
     this.apply(setAttached(this.content, id, attached));
   }
 
+  toggleItem(id: NodeId, index: number): void {
+    this.apply(toggleRequirement(this.content, id, index));
+  }
+
   connect(source: NodeId, target: NodeId): void {
     const id = this.newId();
     const next = connect(this.content, { id, source, target });
@@ -179,6 +186,10 @@ export class EditorViewModel extends Observable<EditorState> {
 
   finishEditingTable(table: TableContents): void {
     this.finish((content, id) => setTable(content, id, table, this.fittingSize));
+  }
+
+  finishEditingRequirements(requirements: RequirementsContents): void {
+    this.finish((content, id) => setRequirements(content, id, requirements, this.fittingSize));
   }
 
   finishEditingCode(code: CodeContents): void {

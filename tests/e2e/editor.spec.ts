@@ -35,6 +35,7 @@ test.describe('shapes', () => {
       'Table',
       'Format',
       'Code',
+      'Requirements',
       'Box',
       'Round',
       'Cloud',
@@ -432,6 +433,69 @@ test.describe('tables', () => {
   });
 });
 
+test.describe('requirements', () => {
+  const dialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Edit requirements' });
+
+  test('are written, reordered and removed in one undoable step', async ({ page }) => {
+    await dropShape(page, 'Requirements', { x: 0, y: 0 });
+    const before = await box(node(page, 'Requirements: Requirements'));
+    await node(page, 'Requirements: Requirements').dblclick();
+    await dialog(page).getByLabel('Title').fill('Goals');
+    await dialog(page).getByLabel('Text of requirement 1').fill('Users can pay');
+    for (const text of ['Works offline', 'Remove me', 'p95 under 300 ms']) {
+      await page.keyboard.press('Enter');
+      await page.keyboard.type(text);
+    }
+    await page.keyboard.press('Enter');
+    await dialog(page).getByRole('button', { name: 'Remove requirement 3' }).click();
+    await dialog(page).getByRole('button', { name: 'Move requirement 2 up' }).click();
+    await dialog(page).getByLabel('Done: requirement 1').check();
+    await page.keyboard.press(`${MOD}+Enter`);
+
+    const block = node(page, 'Requirements: Goals');
+    await expect(block.locator('tspan')).toHaveText([
+      'Goals',
+      '1.',
+      'Works offline',
+      '2.',
+      'Users can pay',
+      '3.',
+      'p95 under 300 ms',
+    ]);
+    await expect(block.getByRole('checkbox', { checked: true })).toHaveAccessibleName(
+      'Works offline',
+    );
+    expect((await box(block)).height).toBeGreaterThan(before.height);
+    await tool(page, 'Undo').click();
+    await expect(node(page, 'Requirements: Requirements')).toContainText('First requirement');
+  });
+
+  test('are ticked on the canvas without moving or opening the block', async ({ page }) => {
+    await dropShape(page, 'Requirements', { x: 0, y: 0 });
+    const block = node(page, 'Requirements: Requirements');
+    const before = await box(block);
+    const item = block.getByRole('checkbox', { name: 'First requirement' });
+    await item.click();
+    await expect(item).toBeChecked();
+    await item.dblclick();
+    await expect(item).toBeChecked();
+    await expect(dialog(page)).toHaveCount(0);
+    const from = await centre(item);
+    await dragMouse(page, from, { x: from.x + 80, y: from.y + 60 });
+    expect(await box(block)).toEqual(before);
+    for (let i = 0; i < 3; i++) await tool(page, 'Undo').click();
+    await expect(item).not.toBeChecked();
+  });
+
+  test('Escape cancels', async ({ page }) => {
+    await dropShape(page, 'Requirements', { x: 0, y: 0 });
+    await tool(page, 'Edit contents').click();
+    await dialog(page).getByLabel('Title').fill('wrong');
+    await page.keyboard.press('Escape');
+    await expect(node(page, 'Requirements: Requirements')).toBeVisible();
+  });
+});
+
 test.describe('format and code blocks', () => {
   const dialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Edit format' });
   const lines = (page: Page, name: string): Locator =>
@@ -475,6 +539,7 @@ test.describe('format and code blocks', () => {
     await edit.getByRole('button', { name: 'Save' }).click();
     await expect(block.locator('tspan')).toHaveText([
       'Code',
+      'Requirements',
       'Box',
       'Round',
       'Cloud',

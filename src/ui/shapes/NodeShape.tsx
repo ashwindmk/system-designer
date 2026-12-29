@@ -7,6 +7,7 @@ import { IconShape } from './IconShape';
 import { NODE_ICONS } from './nodeIcons';
 import { cloudPath, LABEL_SHARE } from './outline';
 import type { Palette } from './palette';
+import { RequirementItems } from './RequirementsShape';
 import { TableRows } from './TableShape';
 import { TextLines } from './TextLines';
 import { cutText, LINE_HEIGHT, type MeasureText, wrapText } from './text';
@@ -68,8 +69,8 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
 
   if (type === 'icon') return <IconShape node={node} palette={palette} measure={measure} />;
 
-  if (type === 'table' || type === 'format' || type === 'code') {
-    const language = type === 'table' ? '' : LANGUAGE_LABELS[node.language];
+  if (type === 'requirements' || type === 'table' || type === 'format' || type === 'code') {
+    const language = 'language' in node ? LANGUAGE_LABELS[node.language] : '';
     const languageRoom = language === '' ? 0 : measure(language) + TITLE_GAP;
     const title = cutText(label, width - 2 * PADDING - languageRoom, measure, 'bold');
     return (
@@ -105,11 +106,11 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
           stroke={palette.outline}
           strokeWidth={1}
         />
-        {type === 'table' ? (
-          <TableRows node={node} palette={palette} measure={measure} />
-        ) : (
-          <CodeLines node={node} palette={palette} measure={measure} />
+        {type === 'table' && <TableRows node={node} palette={palette} measure={measure} />}
+        {type === 'requirements' && (
+          <RequirementItems node={node} palette={palette} measure={measure} />
         )}
+        {'language' in node && <CodeLines node={node} palette={palette} measure={measure} />}
       </g>
     );
   }

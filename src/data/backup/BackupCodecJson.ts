@@ -7,9 +7,11 @@ import {
   MAX_CODE_LENGTH,
   MAX_COLUMN_TEXT,
   MAX_COLUMNS,
+  MAX_ITEMS,
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
   OUTLINES,
+  type Requirement,
 } from '../../domain/model/diagram';
 import { ICON_NAMES } from '../../domain/model/iconNames';
 import { CODE_LANGUAGES, FORMAT_LANGUAGES } from '../../domain/model/languages';
@@ -80,6 +82,12 @@ function parseColumn(value: unknown, path: string): Column {
   };
 }
 
+function parseRequirement(value: unknown, path: string): Requirement {
+  const { text: description, done } = fields(value, path);
+  check(typeof done === 'boolean', `${path}.done`);
+  return { text: text(description, MAX_LABEL_LENGTH, `${path}.text`), done };
+}
+
 function parseNode(value: unknown, version: number, path: string): DiagramNode {
   const node = upgradeNode(fields(value, path), version);
   const type = oneOf(node.type, NODE_TYPES, `${path}.type`);
@@ -99,6 +107,14 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
   switch (type) {
     case 'icon':
       return { ...base, type, icon: oneOf(node.icon, ICON_NAMES, `${path}.icon`) };
+    case 'requirements': {
+      const items = list(node.items, MAX_ITEMS, `${path}.items`);
+      return {
+        ...base,
+        type,
+        items: items.map((item, index) => parseRequirement(item, `${path}.items[${index}]`)),
+      };
+    }
     case 'table': {
       const columns = list(node.columns, MAX_COLUMNS, `${path}.columns`);
       return {

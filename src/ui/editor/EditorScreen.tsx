@@ -5,6 +5,7 @@ import type { MeasureText } from '../shapes/text';
 import { CodeDialog } from './CodeDialog';
 import type { EditorViewModel } from './EditorViewModel';
 import { IconPicker } from './IconPicker';
+import { RequirementsDialog } from './RequirementsDialog';
 import { ShapePalette } from './ShapePalette';
 import { useShortcuts } from './shortcuts';
 import { TableDialog } from './TableDialog';
@@ -33,6 +34,7 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
       onMove: (ids, delta) => editor.move(ids, delta),
       onResize: (id, rect) => editor.resize(id, rect),
       onSetAttached: (id, attached) => editor.setAttached(id, attached),
+      onToggleItem: (id, index) => editor.toggleItem(id, index),
       onConnect: (source, target) => editor.connect(source, target),
       onSelect: (changes) => editor.changeSelection(changes),
       onStartEditing: (id) => editor.startEditing(id),
@@ -78,6 +80,13 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
         <CodeDialog
           block={edited}
           onSave={(code) => editor.finishEditingCode(code)}
+          onCancel={() => editor.cancelEditing()}
+        />
+      )}
+      {edited?.type === 'requirements' && (
+        <RequirementsDialog
+          requirements={edited}
+          onSave={(requirements) => editor.finishEditingRequirements(requirements)}
           onCancel={() => editor.cancelEditing()}
         />
       )}

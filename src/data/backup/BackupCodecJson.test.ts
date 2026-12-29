@@ -177,6 +177,16 @@ describe('BackupCodecJson', () => {
     expect(problemIn(type, { language: type === 'code' ? 'json' : 'go' })).toMatch(/\.language$/);
   });
 
+  test.each([
+    ['.items', null],
+    ['.items', Array.from({ length: 101 }, () => ({ text: 'a', done: false }))],
+    ['.items[0]', ['a']],
+    ['.items[0].text', [{ text: 'x'.repeat(501), done: false }]],
+    ['.items[0].done', [{ text: 'a', done: 'yes' }]],
+  ])('rejects requirements wrong at %s', (path, items) => {
+    expect(problemIn('requirements', { items })?.endsWith(path)).toBe(true);
+  });
+
   test('rejects an unknown outline', () => {
     expect(problemIn('boundary', { outline: 'star' })).toMatch(/\.outline$/);
   });
