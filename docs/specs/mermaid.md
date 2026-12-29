@@ -1,0 +1,154 @@
+# Mermaid Block and Version Line
+Status: 3 Low-Level Design | awaiting approval
+
+Extends [more-tools.md](more-tools.md). Requirement and decision IDs continue from the earlier specs.
+
+## Requirements
+
+### Problem
+Sequence, state and class diagrams are quicker to write as text than to draw, and many teams already have them in Mermaid.
+Today they need another tool. The app also does not show which version is running, or who made it.
+
+### Functional
+
+**Mermaid block**
+- R77: The palette offers Mermaid after Code, which makes 21 tools. This extends R46.
+- R78: Given the Mermaid tool is dropped or clicked, then a dialog opens with a short example. Save places the block there; Cancel or Escape adds nothing.
+- R79: Given the dialog, when the text changes, then a preview follows within half a second of the last key press. An older result never replaces a newer one.
+- R80: Given text that Mermaid cannot draw, then the dialog says why, with the line number when Mermaid gives one, keeps the last good preview, and Save is not available.
+- R81: Given a Mermaid block, when it is double-clicked or its pencil button is pressed, then the dialog opens with its text. Save replaces the picture in one undo step and keeps the block's width; the height follows the new proportions.
+- R82: A new block has the size Mermaid gives it, but at most 640 px on its longest side. Resizing keeps its proportions, and the picture stays sharp at any size.
+- R83: The block has an optional title, edited in the dialog and shown below the picture.
+- R84: A block can be moved, copied, deleted, undone, connected with arrows, saved, backed up and exported to PNG, SVG and PDF, like an image.
+- R85: The picture always has light colours. In the dark theme it is shown on a light card.
+- R86: Given that Mermaid cannot be loaded, for example offline, then the dialog says so and can try again. Existing blocks are still shown and exported.
+- R87: Text is limited to 20,000 characters, like code. A drawing over 1.5 million characters is refused with a message.
+
+**Version line**
+- R88: A line below the list of shapes shows the version and the copyright: `v1.1.0 · © 2026 Ashwin Dinesh`. It stays visible while the list scrolls.
+- R89: The version is the one in `package.json`. The line is never part of an export.
+
+### Non-functional
+- N1 still holds: 200 nodes and 300 arrows at 50 fps or better while dragging a node.
+- N2 still holds: Chrome, Safari, Firefox and Edge.
+- N3 still holds: the text never leaves the browser, and nothing is loaded from other sites, even when the text names an outside picture.
+- N4 still holds, including keyboard use of the dialog and the contrast of the version line.
+- N6 gets one exception: `mermaid` 13 (MIT) becomes a runtime dependency.
+- N7: Mermaid is downloaded only when its dialog is opened. The first load of the app grows by at most 5 kB (compressed).
+
+### Assumptions
+- "Version" means the version of this app, not of Mermaid.
+- The version already published counts as 1.0.0. This feature makes it 1.1.0.
+- A block is one picture. Arrows connect to the block, not to a box inside it.
+
+### Out of scope
+Turning Mermaid into shapes or shapes into Mermaid, importing `.mmd` files, choosing a Mermaid theme in the app, dark pictures,
+clickable links inside a drawing, colouring Mermaid text in the dialog, Mermaid as a language of the Code block.
+
+## High-Level Design
+
+| Question | Chosen | Rejected |
+|---|---|---|
+| D22: What is stored? | The text and the finished picture | Only the text: every open and export would first load Mermaid and wait for it, fail offline, and could look different after a Mermaid update |
+| D23: Which kind of picture? | SVG | PNG, as for images: a trial with a tall flowchart gave 88 x 1000 px, which cannot be read |
+| D24: How is the SVG shown? | As an image, where browsers run no scripts and load nothing | Placed in the page as markup: a changed backup file could then bring in active content |
+| D25: Can broken text be saved? | No | Yes, as with code: there would be no picture to show |
+
+```mermaid
+flowchart LR
+  Dialog[MermaidDialog] --> Editor[EditorViewModel]
+  Editor --> Port([DiagramDrawer])
+  Drawer[DiagramDrawerMermaid] -. implements .-> Port
+  Drawer -->|on demand| Library[mermaid]
+```
+
+| Component | Layer | Responsibility | Requirements |
+|---|---|---|---|
+| `model/`, `edit/` | domain | `mermaid` type, add and change a block, size limits | R77, R81, R82, R84, R87 |
+| `ports/DiagramDrawer.ts` | domain | Interface: text in, picture or reason out | R79, R80, R86 |
+| `diagram/DiagramDrawerMermaid.ts` | data | Loads and sets up Mermaid, returns a safe picture | R80, R86, R87, N3, N7 |
+| `schema.ts`, `backup/` | data | Format version 6, checks | R84 |
+| `image/ImageEncoderBrowser.ts` | data | Prepares pictures before drawing an export | R84 |
+| `editor/MermaidDialog.tsx` | ui | Text, preview, messages | R78-R81, R83, R86 |
+| `shapes/PictureShape.tsx` | ui | Draws the picture, on a light card | R82, R83, R85 |
+| `editor/ShapePalette.tsx` | ui | Tool and version line | R77, R88, R89 |
+
+**When something fails**
+- Mermaid does not load: a message and a retry (R86).
+- Mermaid refuses the text: its message is shown as plain text (R80).
+- Storage is full: as today (R17). Mermaid pictures count towards the limit for pictures in a diagram.
+
+**Trust boundary.** Mermaid text and backup files may come from someone else. Mermaid runs with its `strict` security level and without HTML labels, settings that the text itself cannot change. The result is only used as an image, and the security policy of the app stays as it is.
+
+### Checked in a trial
+A throwaway project used the app's security policy in Chromium, Firefox and WebKit.
+- Flowchart, sequence, ER, state and class diagrams were drawn correctly. The download was about 280 kB (compressed) for these.
+- A script in a label, a `javascript:` link and a script in an SVG shown as an image did not run, and an address inside that SVG was not requested. Text that asks for looser settings or names an outside picture still has to be tested (T3).
+- **Firefox left the pictures out of the first PNG export.** Decoding every picture before the export cured this in all runs. It needs a test of its own.
+- WebKit logs a refused style when the app's importer for SVG files reads a drawing. The drawing itself is right. The block does not use that importer.
+
+## Low-Level Design
+
+### Model
+```ts
+type MermaidNode = NodeBase & {
+  readonly type: 'mermaid';
+  readonly text: string;     // at most MAX_CODE_LENGTH
+  readonly source: string;   // data:image/svg+xml, at most MAX_PICTURE_LENGTH
+};
+
+interface Drawing { readonly text: string; readonly picture: Picture }
+
+type DrawError =
+  | { readonly kind: 'unavailable' }                            // Mermaid did not load
+  | { readonly kind: 'tooLarge' }
+  | { readonly kind: 'invalid'; readonly message: string };
+
+interface DiagramDrawer {
+  draw(text: string): Promise<Result<Picture, DrawError>>;
+}
+```
+- `picturesLength` also counts Mermaid pictures.
+- `setDrawing(content, id, label, drawing)` changes text, picture and title together, which makes it one undo step.
+
+### Drawing
+- `import('mermaid')` runs on the first call. A failed load is not remembered, so the next call tries again.
+- Settings: `startOnLoad: false`, `securityLevel: 'strict'`, `htmlLabels: false`, `suppressErrorRendering: true`, light theme, and the font of the app.
+- Calls run one after another, because Mermaid keeps its settings and measuring element in the page.
+- The `viewBox` gives the size, which is written into the SVG as `width` and `height`; browsers disagree on how to scale an SVG without them.
+- The dialog waits 300 ms after a key press and numbers its requests, so a late result is dropped.
+
+### Exports
+Before drawing, `ImageEncoderBrowser` decodes each picture in the diagram. SVG exports contain the picture as a nested image.
+
+### Format version 6
+- Adds the type `mermaid`. Nothing stored changes, so version 5 needs no upgrade step.
+- Backup files are checked: text and picture within their limits, and a picture that starts with `data:image/svg+xml`. Images still accept only PNG and JPEG.
+- Older tabs ask for a reload (R45). Rollback is a fix forward, because older code cannot read version 6.
+
+### Version line
+Vite puts the version from `package.json` into the build as a constant. `CHANGELOG.md` gets the headings 1.0.0, for what is published now, and 1.1.0.
+
+### Tests
+| Requirement | Unit | UI |
+|---|---|---|
+| R77 | `TOOLS` holds every type once | Order; last tool reachable at 1024 x 600 |
+| R78, R81, R83 | `setDrawing`: one undo, width kept | Add, cancel, edit, title, keyboard only |
+| R79, R80 | Late result dropped | Preview follows typing; message with line number; Save not available |
+| R82, R85 | Size limit, proportions | Resize; light card in the dark theme |
+| R84 | Copy, delete, backup round trip | Reload; PNG and PDF contain the picture **on the first export**, in all browsers |
+| R86, R87 | Failed load, then a good one; limits | Blocked download shows the message; an existing block is still shown |
+| R88, R89 | Exports contain no version | Text matches `package.json`; visible while the list scrolls |
+| N3 | Backup with another kind of address refused | Hostile text and backup: no script runs, nothing is requested |
+| N7 | | Mermaid is not requested before the dialog opens |
+
+### Tasks
+- T1: Version line, version 1.1.0 and changelog headings → verify: UI test of the line
+- T2: `mermaid` type, `setDrawing`, format version 6 → verify: model, edit and backup tests
+- T3: `DiagramDrawerMermaid` → verify: hostile text and size tests in all browsers
+- T4: Dialog, tool and picture on the canvas → verify: UI tests of add, edit, errors and offline
+- T5: Exports → verify: first-export test in all browsers
+- T6: README, changelog, licences and this spec → verify: every check, and a look at the app in both themes
+
+## Traceability
+Filled in while building.
