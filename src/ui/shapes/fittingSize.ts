@@ -4,6 +4,7 @@ import { fitIcon } from './IconShape';
 import { fitPicture } from './PictureShape';
 import { fitRequirements } from './RequirementsShape';
 import { fitTable } from './TableShape';
+import { fitText } from './TextShape';
 import type { MeasureText } from './text';
 
 export const createFittingSize =
@@ -17,6 +18,8 @@ export const createFittingSize =
         return before.type === node.type ? fitPicture(node, before, measure) : node;
       case 'requirements':
         return fitRequirements(node, measure);
+      case 'text':
+        return fitText(node, measure);
       case 'table':
         return fitTable(node, measure);
       case 'format':

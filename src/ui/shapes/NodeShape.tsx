@@ -10,6 +10,7 @@ import type { Palette } from './palette';
 import { RequirementItems } from './RequirementsShape';
 import { TableRows } from './TableShape';
 import { TextLines } from './TextLines';
+import { TextShape } from './TextShape';
 import { cutText, LINE_HEIGHT, type MeasureText, wrapText } from './text';
 import { TOOL_ICONS } from './toolIcons';
 
@@ -57,17 +58,7 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
   const { type, label, width, height } = node;
   const Icon = TOOL_ICONS[type];
 
-  if (type === 'text') {
-    const fits = Math.max(1, Math.floor(height / LINE_HEIGHT));
-    const text = wrapText(label, width, fits, measure);
-    return (
-      <g>
-        {text.truncated && <title>{label}</title>}
-        <TextLines lines={text.lines} x={width / 2} y={height / 2} color={palette.text} />
-      </g>
-    );
-  }
-
+  if (type === 'text') return <TextShape node={node} palette={palette} measure={measure} />;
   if (type === 'icon') return <IconShape node={node} palette={palette} measure={measure} />;
   if (type === 'image' || type === 'mermaid')
     return <PictureShape node={node} palette={palette} measure={measure} />;

@@ -8,6 +8,8 @@ import {
   type ImageNode,
   type Line,
   type MermaidNode,
+  TEXT_STYLES,
+  type TextNode,
 } from '../../domain/model/diagram';
 import { LOGO_NAMES } from '../../domain/model/iconNames';
 import { NODE_TYPES, type NodeType } from '../../domain/model/nodeTypes';
@@ -179,6 +181,59 @@ describe('shapes', () => {
       new RegExp(` style="[^"]*--mermaid-mainBkg:${DARK_PALETTE.surface};[^"]*--_b:var`),
     );
     expect(recolour(source.replace('data-colours', 'data-other'), DARK_PALETTE)).toBeNull();
+  });
+
+  describe('texts', () => {
+    /** Letters are as wide as they are high. */
+    const bySize: MeasureText = (text, _font, size = 14) => [...text].length * size;
+    const fittingSize = createFittingSize(bySize);
+    const text: TextNode = {
+      ...{ id: 'a', type: 'text', label: 'Orders', attached: false, boundaryId: null },
+      ...{ x: 0, y: 0, width: 160, height: 40, style: 'regular', align: 'center' },
+    };
+    const draw = (node: TextNode): string =>
+      renderToStaticMarkup(<NodeShape node={node} palette={LIGHT_PALETTE} measure={bySize} />);
+
+    test('each style has its own size, and headings are bold', () => {
+      const looks = TEXT_STYLES.map((style) => {
+        const markup = draw({ ...text, style, width: 600 });
+        return [/font-size="(\d+)"/, /font-weight="(\d+)"/].map((part) => part.exec(markup)?.[1]);
+      });
+      expect(looks).toEqual([
+        ['14', '400'],
+        ['32', '700'],
+        ['26', '700'],
+        ['22', '700'],
+        ['18', '700'],
+        ['16', '700'],
+      ]);
+    });
+
+    test.each([
+      ['left', 'start', 0],
+      ['center', 'middle', 80],
+      ['right', 'end', 160],
+    ] as const)('aligned %s', (align, anchor, x) => {
+      const markup = draw({ ...text, align });
+      expect(markup).toContain(`text-anchor="${anchor}"`);
+      expect(markup).toContain(`<tspan x="${x}"`);
+    });
+
+    test('keep a box that shows everything, and otherwise get wider before they get taller', () => {
+      const size = (changes: Partial<TextNode>) => {
+        const node = { ...text, ...changes };
+        return fittingSize(node, node);
+      };
+      expect(size({})).toEqual({ width: 160, height: 40 });
+      expect(size({ label: 'one two three four' })).toEqual({ width: 160, height: 40 });
+      expect(size({ style: 'h1' })).toEqual({ width: 192, height: 40 });
+      const long = size({ style: 'h1', label: 'one two three four five' });
+      expect(long).toEqual({ width: 600, height: 80 });
+      const grown = { ...text, style: 'h1', label: 'one two three four five', ...long } as const;
+      expect(draw(grown)).not.toContain('…');
+      expect(size({ label: 'x'.repeat(100) })).toEqual({ width: 600, height: 54 });
+      expect(size({ label: '' })).toEqual({ width: 160, height: 40 });
+    });
   });
 
   describe('icons', () => {

@@ -20,6 +20,8 @@ import {
   setPictureLabel,
   setRequirements,
   setTable,
+  setText,
+  setTextFormat,
   toggleRequirement,
 } from './details';
 import { addDrawing, addImage, addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
@@ -414,6 +416,41 @@ describe('plain shapes', () => {
     const small = resizeNode(build(['a', 'box', 0, 0]), 'a', { x: 0, y: 0, width: 40, height: 40 });
     expect(get(setOutline(small, 'a', 'round'), 'a')).toMatchObject({ width: 40, height: 40 });
     expect(get(setOutline(small, 'a', 'cloud'), 'a')).toMatchObject({ width: 80, height: 60 });
+  });
+});
+
+describe('texts', () => {
+  const plain = build(['a', 'text', 0, 0]);
+  const before = get(plain, 'a');
+  const needs = (width: number, height: number) => () => ({ width, height });
+
+  test.each([
+    ['left', before.x],
+    ['center', before.x - 50],
+    ['right', before.x - 100],
+  ] as const)('aligned %s grow away from that side', (align, x) => {
+    const aligned = setTextFormat(plain, 'a', { align }, needs(260, 90));
+    expect(get(aligned, 'a')).toEqual({ ...before, align });
+    const grown = { x, y: before.y, width: 260, height: 90 };
+    const heading = setTextFormat(aligned, 'a', { style: 'h1' }, needs(260, 90));
+    expect(get(heading, 'a')).toEqual({ ...before, ...grown, align, style: 'h1' });
+    const renamed = setText(aligned, 'a', ' Orders ', needs(260, 90));
+    expect(get(renamed, 'a')).toEqual({ ...before, ...grown, align, label: 'Orders' });
+  });
+
+  test('never shrink', () => {
+    const heading = setTextFormat(plain, 'a', { style: 'h5' }, needs(20, 10));
+    expect(get(heading, 'a')).toEqual({ ...before, style: 'h5' });
+  });
+
+  test('stay the same object without a change, and other shapes have no style', () => {
+    expect(setTextFormat(plain, 'a', { style: 'regular', align: 'center' }, needs(9, 9))).toBe(
+      plain,
+    );
+    expect(setText(plain, 'a', before.label, needs(900, 9))).toBe(plain);
+    const service = build(['a', 'service', 0, 0]);
+    expect(setTextFormat(service, 'a', { style: 'h1' }, needs(900, 9))).toBe(service);
+    expect(setText(service, 'a', 'x', needs(900, 9))).toBe(service);
   });
 });
 

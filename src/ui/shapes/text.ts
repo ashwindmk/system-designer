@@ -8,14 +8,14 @@ export type Font = keyof typeof FONTS;
 export const FONT_SIZE = 14;
 export const LINE_HEIGHT = 18;
 
-export type MeasureText = (text: string, font?: Font) => number;
+export type MeasureText = (text: string, font?: Font, size?: number) => number;
 
 export function createBrowserMeasure(): MeasureText {
   const context = document.createElement('canvas').getContext('2d');
   if (!context) throw new Error('2D canvas is not available');
-  return (text, font = 'normal') => {
+  return (text, font = 'normal', size = FONT_SIZE) => {
     const { family, weight } = FONTS[font];
-    context.font = `${weight} ${FONT_SIZE}px ${family}`;
+    context.font = `${weight} ${size}px ${family}`;
     return context.measureText(text).width;
   };
 }
