@@ -30,7 +30,7 @@ interface NodeBase extends Rect {
 type PlainNode = NodeBase & {
   readonly type: Exclude<
     NodeType,
-    'requirements' | 'icon' | 'table' | 'format' | 'code' | 'boundary'
+    'requirements' | 'icon' | 'image' | 'table' | 'format' | 'code' | 'boundary'
   >;
 };
 
@@ -39,6 +39,15 @@ export type Outline = (typeof OUTLINES)[number];
 export type BoundaryNode = NodeBase & { readonly type: 'boundary'; readonly outline: Outline };
 
 export type IconNode = NodeBase & { readonly type: 'icon'; readonly icon: IconName };
+
+/** `source` is a data address that holds the whole picture, as PNG or JPEG. */
+export interface Picture {
+  readonly source: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+export type ImageNode = NodeBase & { readonly type: 'image'; readonly source: string };
 
 export interface Requirement {
   readonly text: string;
@@ -75,7 +84,14 @@ export type CodeNode = NodeBase & {
 };
 
 export type DiagramNode =
-  PlainNode | BoundaryNode | RequirementsNode | IconNode | TableNode | FormatNode | CodeNode;
+  | PlainNode
+  | BoundaryNode
+  | RequirementsNode
+  | IconNode
+  | ImageNode
+  | TableNode
+  | FormatNode
+  | CodeNode;
 
 export type ArrowLine = 'solid' | 'dashed';
 export type ArrowDirection = 'oneWay' | 'twoWay';
@@ -133,5 +149,12 @@ export const MAX_ITEMS = 100;
 export const MAX_COLUMNS = 200;
 export const MAX_COLUMN_TEXT = 100;
 export const MAX_NODE_SIZE = 10_000;
+/** Of one picture, in characters. */
+export const MAX_PICTURE_LENGTH = 1_500_000;
+/** Of all pictures in a diagram, in characters. Leaves room for the rest in a backup file. */
+export const MAX_PICTURES_LENGTH = 50 * 1024 * 1024;
+
+export const picturesLength = ({ nodes }: DiagramContent): number =>
+  nodes.reduce((sum, node) => sum + (node.type === 'image' ? node.source.length : 0), 0);
 
 export const snap = (value: number): number => Math.round(value / GRID) * GRID;

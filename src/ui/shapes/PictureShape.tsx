@@ -1,0 +1,56 @@
+import type { ReactElement } from 'react';
+import type { ImageNode } from '../../domain/model/diagram';
+import { NODE_TYPE_SPECS, type Size } from '../../domain/model/nodeTypes';
+import type { Palette } from './palette';
+import { TextLines } from './TextLines';
+import { LINE_HEIGHT, type MeasureText, type WrappedText, wrapText } from './text';
+
+const MAX_LINES = 3;
+
+/** The text is at the bottom, and the picture fills the rest. */
+function layOut(
+  { label, width, height }: ImageNode,
+  measure: MeasureText,
+): { readonly text: WrappedText; readonly pictureHeight: number } {
+  const lines = Math.floor((height - NODE_TYPE_SPECS.image.minSize.height) / LINE_HEIGHT);
+  const text = wrapText(label, width, Math.min(MAX_LINES, Math.max(1, lines)), measure);
+  return { text, pictureHeight: height - text.lines.length * LINE_HEIGHT };
+}
+
+/** Room for a picture as large as `before` has, with the text of `node` below it. */
+export function fitPicture(node: ImageNode, before: ImageNode, measure: MeasureText): Size {
+  const { width } = before;
+  const { lines } = wrapText(node.label, width, MAX_LINES, measure);
+  const { pictureHeight } = layOut(before, measure);
+  return { width, height: pictureHeight + lines.length * LINE_HEIGHT };
+}
+
+interface PictureShapeProps {
+  readonly node: ImageNode;
+  readonly palette: Palette;
+  readonly measure: MeasureText;
+}
+
+export function PictureShape({ node, palette, measure }: PictureShapeProps): ReactElement {
+  const { source, label, width, height } = node;
+  const { text, pictureHeight } = layOut(node, measure);
+  return (
+    <g>
+      {text.truncated && <title>{label}</title>}
+      <image
+        href={source}
+        width={width}
+        height={pictureHeight}
+        preserveAspectRatio="xMidYMid meet"
+      />
+      {label !== '' && (
+        <TextLines
+          lines={text.lines}
+          x={width / 2}
+          y={(pictureHeight + height) / 2}
+          color={palette.text}
+        />
+      )}
+    </g>
+  );
+}

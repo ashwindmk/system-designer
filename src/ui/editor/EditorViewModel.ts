@@ -7,15 +7,23 @@ import {
   type RequirementsContents,
   setCode,
   setIcon,
-  setIconLabel,
   setOutline,
+  setPictureLabel,
   setRequirements,
   setTable,
   type TableContents,
   toggleRequirement,
 } from '../../domain/edit/details';
 import { addLine, moveLineEnd, NEW_LINE_SIZE, styleLine } from '../../domain/edit/lines';
-import { addNode, moveNodes, remove, resizeNode, setLabel } from '../../domain/edit/nodes';
+import {
+  addImage,
+  addNode,
+  moveNodes,
+  remove,
+  resizeNode,
+  setLabel,
+  sizeForPicture,
+} from '../../domain/edit/nodes';
 import { type History, record, redo, startHistory, undo } from '../../domain/history/history';
 import {
   type Arrow,
@@ -26,15 +34,18 @@ import {
   type Line,
   type LineEnd,
   type LineId,
+  MAX_PICTURES_LENGTH,
   type NodeId,
   type Outline,
   type Point,
+  picturesLength,
   type Rect,
   snap,
 } from '../../domain/model/diagram';
 import type { IconName } from '../../domain/model/iconNames';
-import { NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
+import { NODE_TYPE_SPECS, type Size } from '../../domain/model/nodeTypes';
 import type { Tool } from '../../domain/model/tools';
+import type { ImageImporter, ImportError } from '../../domain/ports/ImageImporter';
 import { Observable } from '../Observable';
 
 export interface EditorState {
@@ -42,8 +53,10 @@ export interface EditorState {
   readonly selection: ReadonlySet<NodeId | ArrowId | LineId>;
   /** Node, arrow or line whose label or contents are being edited. */
   readonly editing: NodeId | ArrowId | LineId | null;
-  /** Where an icon goes once the user has chosen one. */
-  readonly iconSpot: Point | null;
+  /** An icon or image goes to `at` once the user has chosen one. */
+  readonly adding: { readonly type: 'icon' | 'image'; readonly at: Point } | null;
+  /** Whether an edit was refused because the diagram would hold too many pictures. */
+  readonly tooManyPictures: boolean;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
 }
@@ -65,12 +78,14 @@ export class EditorViewModel extends Observable<EditorState> {
   constructor(
     private readonly newId: () => string,
     private readonly fittingSize: FittingSize,
+    private readonly importer: ImageImporter,
   ) {
     super({
       content: EMPTY_CONTENT,
       selection: NOTHING,
       editing: null,
-      iconSpot: null,
+      adding: null,
+      tooManyPictures: false,
       canUndo: false,
       canRedo: false,
     });
@@ -83,7 +98,8 @@ export class EditorViewModel extends Observable<EditorState> {
       content,
       selection: NOTHING,
       editing: null,
-      iconSpot: null,
+      adding: null,
+      tooManyPictures: false,
       canUndo: false,
       canRedo: false,
     });
@@ -97,10 +113,10 @@ export class EditorViewModel extends Observable<EditorState> {
     };
   }
 
-  /** Icons are added by `addIcon`, after the user has chosen one. */
+  /** Icons and images are added by `addIcon` and `addImage`, after the user has chosen one. */
   add(tool: Tool, at: Point): void {
-    if (tool === 'icon') {
-      this.setState({ iconSpot: at });
+    if (tool === 'icon' || tool === 'image') {
+      this.setState({ adding: { type: tool, at } });
       return;
     }
     const id = this.newId();
@@ -112,32 +128,41 @@ export class EditorViewModel extends Observable<EditorState> {
   }
 
   addIcon(icon: IconName): void {
-    const { iconSpot: at } = this.getSnapshot();
-    if (at === null) return;
+    const { adding } = this.getSnapshot();
+    if (adding?.type !== 'icon') return;
     const id = this.newId();
-    this.setState({ iconSpot: null });
-    this.apply(setIcon(addNode(this.content, { id, type: 'icon', at }), id, icon), new Set([id]));
+    this.setState({ adding: null });
+    const added = addNode(this.content, { id, type: 'icon', at: adding.at });
+    this.apply(setIcon(added, id, icon), new Set([id]));
   }
 
-  cancelAddingIcon(): void {
-    this.setState({ iconSpot: null });
+  /** Returns why the file was refused. A picture that arrives after cancelling is dropped. */
+  async addImage(file: Blob): Promise<ImportError | null> {
+    const { adding } = this.getSnapshot();
+    if (adding?.type !== 'image') return null;
+    const result = await this.importer.read(file);
+    if (this.getSnapshot().adding !== adding) return null;
+    if (!result.ok) return result.error;
+    const picture = result.value;
+    const id = this.newId();
+    const at = this.freeSpot(adding.at, sizeForPicture(picture));
+    this.setState({ adding: null });
+    this.apply(addImage(this.content, { id, at, picture }), new Set([id]));
+    return null;
+  }
+
+  cancelAdding(): void {
+    this.setState({ adding: null });
+  }
+
+  dismissTooManyPictures(): void {
+    this.setState({ tooManyPictures: false });
   }
 
   /** Adds near `at`, stepping aside so that repeated adds do not hide each other. */
   addNear(tool: Tool, at: Point): void {
-    const { nodes, lines } = this.content;
     const size = tool === 'line' ? NEW_LINE_SIZE : NODE_TYPE_SPECS[tool].size;
-    const corners = [
-      ...nodes,
-      ...lines.flatMap(({ start }) => (start.kind === 'free' ? [start] : [])),
-    ];
-    const taken = (point: Point): boolean =>
-      corners.some(
-        ({ x, y }) => x === snap(point.x - size.width / 2) && y === snap(point.y - size.height / 2),
-      );
-    let spot = at;
-    while (taken(spot)) spot = { x: spot.x + PASTE_OFFSET.x, y: spot.y + PASTE_OFFSET.y };
-    this.add(tool, spot);
+    this.add(tool, this.freeSpot(at, size));
   }
 
   move(ids: ReadonlySet<NodeId | LineId>, delta: Point): void {
@@ -200,8 +225,8 @@ export class EditorViewModel extends Observable<EditorState> {
 
   finishEditing(label: string): void {
     this.finish((content, id) =>
-      content.nodes.some((node) => node.id === id && node.type === 'icon')
-        ? setIconLabel(content, id, label, this.fittingSize)
+      content.nodes.some((node) => node.id === id && ['icon', 'image'].includes(node.type))
+        ? setPictureLabel(content, id, label, this.fittingSize)
         : setLabel(content, id, label),
     );
   }
@@ -266,6 +291,21 @@ export class EditorViewModel extends Observable<EditorState> {
     return this.history.present;
   }
 
+  private freeSpot(at: Point, size: Size): Point {
+    const { nodes, lines } = this.content;
+    const corners = [
+      ...nodes,
+      ...lines.flatMap(({ start }) => (start.kind === 'free' ? [start] : [])),
+    ];
+    const taken = (point: Point): boolean =>
+      corners.some(
+        ({ x, y }) => x === snap(point.x - size.width / 2) && y === snap(point.y - size.height / 2),
+      );
+    let spot = at;
+    while (taken(spot)) spot = { x: spot.x + PASTE_OFFSET.x, y: spot.y + PASTE_OFFSET.y };
+    return spot;
+  }
+
   private finish(edit: (content: DiagramContent, id: string) => DiagramContent): void {
     const { editing } = this.getSnapshot();
     if (editing === null) return;
@@ -275,13 +315,19 @@ export class EditorViewModel extends Observable<EditorState> {
 
   private insertCopy(clip: DiagramContent): DiagramContent | null {
     const { content, pasted } = paste(this.content, clip, PASTE_OFFSET, this.newId);
-    if (pasted.size === 0) return null;
-    this.apply(content, pasted);
+    if (pasted.size === 0 || !this.apply(content, pasted)) return null;
     return copy(content, pasted);
   }
 
-  private apply(next: DiagramContent, selection = this.getSnapshot().selection): void {
+  /** False when the edit is refused. */
+  private apply(next: DiagramContent, selection = this.getSnapshot().selection): boolean {
+    const length = picturesLength(next);
+    if (length > MAX_PICTURES_LENGTH && length > picturesLength(this.content)) {
+      this.setState({ tooManyPictures: true });
+      return false;
+    }
     this.travel(record(this.history, next), selection);
+    return true;
   }
 
   private travel(history: History, selection = this.getSnapshot().selection): void {

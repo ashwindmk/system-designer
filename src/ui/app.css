@@ -229,16 +229,16 @@ body {
   text-align: center;
 }
 
-/* An icon's label is below it, and may need more room than the icon has. */
-.shape[data-type="icon"] .shape-label-editor {
+/* The label of an icon or image is below it, and may need more room than that has. */
+.shape:is([data-type="icon"], [data-type="image"]) .shape-label-editor {
   inset: auto calc(50% - 70px) -6px;
 }
 
-.shape[data-type="icon"] .shape-label-editor[data-empty="true"] {
+.shape:is([data-type="icon"], [data-type="image"]) .shape-label-editor[data-empty="true"] {
   bottom: -32px;
 }
 
-.shape[data-type="icon"] .label-editor {
+.shape:is([data-type="icon"], [data-type="image"]) .label-editor {
   height: 30px;
 }
 

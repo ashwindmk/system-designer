@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { EMPTY_CONTENT } from '../../domain/model/diagram';
+import { EMPTY_CONTENT, MAX_PICTURES_LENGTH, type Picture } from '../../domain/model/diagram';
+import { err, ok, type Result } from '../../domain/model/result';
+import type { ImportError } from '../../domain/ports/ImageImporter';
 import { EditorViewModel } from './EditorViewModel';
 
 const AT = { x: 0, y: 0 };
 
 describe('EditorViewModel', () => {
   let editor: EditorViewModel;
+  let imported: Promise<Result<Picture, ImportError>>;
   const state = () => editor.getSnapshot();
   const nodeIds = () => state().content.nodes.map(({ id }) => id);
 
@@ -14,6 +17,7 @@ describe('EditorViewModel', () => {
     editor = new EditorViewModel(
       () => `id${next++}`,
       () => ({ width: 300, height: 200 }),
+      { read: () => imported },
     );
   });
 
@@ -29,15 +33,19 @@ describe('EditorViewModel', () => {
 
   test('adds an icon only once it is chosen, in one undoable step', () => {
     editor.add('icon', AT);
-    expect(state()).toMatchObject({ content: EMPTY_CONTENT, iconSpot: AT, canUndo: false });
-    editor.cancelAddingIcon();
+    expect(state()).toMatchObject({
+      content: EMPTY_CONTENT,
+      adding: { type: 'icon', at: AT },
+      canUndo: false,
+    });
+    editor.cancelAdding();
     editor.addIcon('redis');
-    expect(state()).toMatchObject({ content: EMPTY_CONTENT, iconSpot: null });
+    expect(state()).toMatchObject({ content: EMPTY_CONTENT, adding: null });
 
     editor.add('icon', AT);
     editor.addIcon('redis');
     expect(state().content.nodes).toMatchObject([{ type: 'icon', icon: 'redis', label: '' }]);
-    expect(state().iconSpot).toBeNull();
+    expect(state().adding).toBeNull();
     expect(state().selection.size).toBe(1);
     editor.undo();
     expect(state()).toMatchObject({ content: EMPTY_CONTENT, canUndo: false });
@@ -46,7 +54,7 @@ describe('EditorViewModel', () => {
   test('opening another diagram forgets an icon being chosen', () => {
     editor.add('icon', AT);
     editor.open(EMPTY_CONTENT);
-    expect(state().iconSpot).toBeNull();
+    expect(state().adding).toBeNull();
   });
 
   test('adding repeatedly in one place never stacks nodes exactly', () => {
@@ -66,6 +74,71 @@ describe('EditorViewModel', () => {
     editor.paste();
     expect(state().content.lines).toHaveLength(2);
     expect(state().selection.size).toBe(2);
+  });
+
+  describe('adding an image', () => {
+    const FILE = new Blob();
+    const picture = (length = 10): Picture => ({
+      source: 'x'.repeat(length),
+      width: 10,
+      height: 5,
+    });
+
+    test('takes one undo step, once a file is chosen', async () => {
+      imported = Promise.resolve(ok(picture()));
+      expect(await editor.addImage(FILE)).toBeNull();
+      editor.add('image', AT);
+      expect(state()).toMatchObject({ content: EMPTY_CONTENT, canUndo: false });
+      expect(await editor.addImage(FILE)).toBeNull();
+      expect(state()).toMatchObject({ adding: null, content: { nodes: [{ type: 'image' }] } });
+      expect([...state().selection]).toEqual(nodeIds());
+      editor.undo();
+      expect(state()).toMatchObject({ content: EMPTY_CONTENT, canUndo: false });
+    });
+
+    test('keeps waiting for another file when one is refused', async () => {
+      imported = Promise.resolve(err({ kind: 'unreadable' }));
+      editor.add('image', AT);
+      expect(await editor.addImage(FILE)).toEqual({ kind: 'unreadable' });
+      expect(state().adding).toEqual({ type: 'image', at: AT });
+    });
+
+    test.each<[string, () => void]>([
+      ['cancelling', () => editor.cancelAdding()],
+      ['opening another diagram', () => editor.open(EMPTY_CONTENT)],
+      [
+        'cancelling and starting again',
+        () => {
+          editor.cancelAdding();
+          editor.add('image', AT);
+        },
+      ],
+    ])('drops a picture that arrives after %s', async (_case, interrupt) => {
+      imported = Promise.resolve(ok(picture()));
+      editor.add('image', AT);
+      const added = editor.addImage(FILE);
+      interrupt();
+      await added;
+      expect(state().content).toBe(EMPTY_CONTENT);
+    });
+
+    test('is refused when the diagram would hold too many, as is a copy', async () => {
+      const add = async (length: number): Promise<void> => {
+        imported = Promise.resolve(ok(picture(length)));
+        editor.add('image', AT);
+        await editor.addImage(FILE);
+      };
+      await add(MAX_PICTURES_LENGTH - 5);
+      expect(state().tooManyPictures).toBe(false);
+      await add(6);
+      expect(state().tooManyPictures).toBe(true);
+      editor.dismissTooManyPictures();
+      editor.duplicateSelection();
+      expect(state().tooManyPictures).toBe(true);
+      expect(nodeIds()).toHaveLength(1);
+      editor.move(state().selection, { x: 10, y: 0 });
+      expect(state().content.nodes).toMatchObject([{ x: -10 }]);
+    });
   });
 
   test('one undo restores a deleted node together with its arrows', () => {

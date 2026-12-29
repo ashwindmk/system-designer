@@ -5,6 +5,7 @@ import { CodeLines } from './CodeShape';
 import { HEADER_HEIGHT, PADDING, TITLE_GAP } from './contentBlock';
 import { IconShape } from './IconShape';
 import { cloudPath, LABEL_SHARE } from './outline';
+import { PictureShape } from './PictureShape';
 import type { Palette } from './palette';
 import { RequirementItems } from './RequirementsShape';
 import { TableRows } from './TableShape';
@@ -68,6 +69,7 @@ export function NodeShape({ node, palette, measure }: NodeShapeProps): ReactElem
   }
 
   if (type === 'icon') return <IconShape node={node} palette={palette} measure={measure} />;
+  if (type === 'image') return <PictureShape node={node} palette={palette} measure={measure} />;
 
   if (type === 'requirements' || type === 'table' || type === 'format' || type === 'code') {
     const language = 'language' in node ? LANGUAGE_LABELS[node.language] : '';

@@ -22,7 +22,7 @@ import { formatJson } from './formatJson';
 
 // Like every edit, these return the same object when they change nothing.
 
-/** The size that shows all of a node's content; an icon also keeps the picture size of `before`. */
+/** The size that shows all of a node's content; icons and images also keep the picture size of `before`. */
 export type FittingSize = (node: DiagramNode, before: DiagramNode) => Size;
 
 export function setIcon(content: DiagramContent, id: NodeId, icon: IconName): DiagramContent {
@@ -39,15 +39,15 @@ export function setOutline(content: DiagramContent, id: NodeId, outline: Outline
   return { ...content, nodes: content.nodes.map((node) => (node === current ? next : node)) };
 }
 
-/** Makes room for the text, or removes that room, around a picture that stays as it is. */
-export function setIconLabel(
+/** Makes room for the text, or removes that room, around an icon or image that stays as it is. */
+export function setPictureLabel(
   content: DiagramContent,
   id: NodeId,
   label: string,
   fittingSize: FittingSize,
 ): DiagramContent {
   const current = content.nodes.find((node) => node.id === id);
-  if (current?.type !== 'icon') return content;
+  if (current?.type !== 'icon' && current?.type !== 'image') return content;
   const labelled = { ...current, label: label.trim().slice(0, MAX_LABEL_LENGTH) };
   if (labelled.label === current.label) return content;
   const { width, height } = fittingSize(labelled, current);

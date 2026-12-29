@@ -13,6 +13,7 @@ import {
   MAX_ITEMS,
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
+  MAX_PICTURE_LENGTH,
   OUTLINES,
   type Requirement,
 } from '../../domain/model/diagram';
@@ -30,6 +31,8 @@ const MAX_POSITION = 1_000_000;
 const MAX_NODES = 5_000;
 const MAX_ARROWS = 10_000;
 const MAX_LINES = 10_000;
+/** Never an address elsewhere, which would tell that server who opens the file. */
+const PICTURE_SOURCE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /** Thrown and caught only inside this file, to leave nested parsing at the first wrong value. */
 class InvalidValue extends Error {
@@ -111,6 +114,11 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
   switch (type) {
     case 'icon':
       return { ...base, type, icon: oneOf(node.icon, ICON_NAMES, `${path}.icon`) };
+    case 'image': {
+      const source = text(node.source, MAX_PICTURE_LENGTH, `${path}.source`);
+      check(PICTURE_SOURCE.test(source), `${path}.source`);
+      return { ...base, type, source };
+    }
     case 'requirements': {
       const items = list(node.items, MAX_ITEMS, `${path}.items`);
       return {

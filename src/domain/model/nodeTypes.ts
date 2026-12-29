@@ -17,6 +17,7 @@ export const NODE_TYPES = [
   'text',
   'boundary',
   'icon',
+  'image',
 ] as const;
 
 export type NodeType = (typeof NODE_TYPES)[number];
@@ -58,6 +59,13 @@ export const NODE_TYPE_SPECS: Readonly<Record<NodeType, NodeTypeSpec>> = {
     label: 'Icon',
     initialLabel: '',
     size: { width: 40, height: 40 },
+    minSize: { width: 40, height: 40 },
+  },
+  image: {
+    label: 'Image',
+    initialLabel: '',
+    // The largest size of a new image, which has the proportions of its picture.
+    size: { width: 320, height: 320 },
     minSize: { width: 40, height: 40 },
   },
   table: {

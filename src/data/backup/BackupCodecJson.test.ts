@@ -2,17 +2,20 @@ import { describe, expect, test } from 'vitest';
 import { connect } from '../../domain/edit/arrows';
 import { setAttached } from '../../domain/edit/boundaries';
 import { addLine, moveLineEnd } from '../../domain/edit/lines';
-import { addNode, moveNodes, resizeNode } from '../../domain/edit/nodes';
+import { addImage, addNode, moveNodes, resizeNode } from '../../domain/edit/nodes';
 import { type DiagramContent, EMPTY_CONTENT } from '../../domain/model/diagram';
 import { NODE_TYPES } from '../../domain/model/nodeTypes';
 import { BackupCodecJson } from './BackupCodecJson';
 
 const codec = new BackupCodecJson();
 
-const allTypes = NODE_TYPES.reduce<DiagramContent>(
-  (content, type, index) => addNode(content, { id: type, type, at: { x: index * 60, y: 0 } }),
-  EMPTY_CONTENT,
-);
+const PICTURE = { source: 'data:image/png;base64,iVBORw0KGgo=', width: 100, height: 50 };
+const allTypes = NODE_TYPES.reduce<DiagramContent>((content, type, index) => {
+  const at = { x: index * 60, y: 0 };
+  return type === 'image'
+    ? addImage(content, { id: type, at, picture: PICTURE })
+    : addNode(content, { id: type, type, at });
+}, EMPTY_CONTENT);
 const connected = connect(setAttached(allTypes, 'boundary', true), {
   id: 'arrow',
   source: 'service',
@@ -165,6 +168,23 @@ describe('BackupCodecJson', () => {
   ])('rejects an arrow wrong at "%s": %j', (field, change) => {
     const result = decodeWith((_file, _nodes, arrows) => Object.assign(arrows[0] ?? {}, change));
     expect(result).toEqual({ ok: false, error: { kind: 'invalid', path: `arrows[0]${field}` } });
+  });
+
+  test.each([
+    'https://example.com/a.png',
+    'data:image/svg+xml;base64,AAAA',
+    'data:text/html;base64,AAAA',
+    'data:image/png;base64,AAAA" onload="x',
+    'data:image/png;base64,',
+    null,
+  ])('rejects a picture that is not embedded: %s', (source) => {
+    const index = content.nodes.findIndex(({ type }) => type === 'image');
+    const result = decodeWith((file) => {
+      const { nodes } = file.content as { nodes: Json[] };
+      Object.assign(nodes[index] ?? {}, { source });
+    });
+    const path = `nodes[${index}].source`;
+    expect(result).toEqual({ ok: false, error: { kind: 'invalid', path } });
   });
 
   test.each<[string, Json]>([

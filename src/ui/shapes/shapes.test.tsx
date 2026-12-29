@@ -1,7 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { addNode } from '../../domain/edit/nodes';
-import { type Arrow, EMPTY_CONTENT, type IconNode, type Line } from '../../domain/model/diagram';
+import {
+  type Arrow,
+  EMPTY_CONTENT,
+  type IconNode,
+  type ImageNode,
+  type Line,
+} from '../../domain/model/diagram';
 import { LOGO_NAMES } from '../../domain/model/iconNames';
 import { NODE_TYPES, type NodeType } from '../../domain/model/nodeTypes';
 import { ArrowShape, ConnectorShape } from './ArrowShape';
@@ -92,17 +98,50 @@ describe('icon search', () => {
 });
 
 describe('shapes', () => {
-  test.each(NODE_TYPES)('%s draws its label in both palettes', (type) => {
-    const [node] = addNode(EMPTY_CONTENT, { id: 'a', type, at: { x: 0, y: 0 } }).nodes;
-    if (!node) throw new Error('No node');
-    for (const palette of [LIGHT_PALETTE, DARK_PALETTE]) {
-      const markup = renderToStaticMarkup(
-        <NodeShape node={{ ...node, label: 'API' }} palette={palette} measure={measure} />,
-      );
-      expect(markup).toContain('API');
-      expect(markup).toContain(palette.text);
-      expect(markup.includes('<svg')).toBe(!NO_ICON.has(type));
-    }
+  test.each(NODE_TYPES.filter((type) => type !== 'image'))(
+    '%s draws its label in both palettes',
+    (type) => {
+      const [node] = addNode(EMPTY_CONTENT, { id: 'a', type, at: { x: 0, y: 0 } }).nodes;
+      if (!node) throw new Error('No node');
+      for (const palette of [LIGHT_PALETTE, DARK_PALETTE]) {
+        const markup = renderToStaticMarkup(
+          <NodeShape node={{ ...node, label: 'API' }} palette={palette} measure={measure} />,
+        );
+        expect(markup).toContain('API');
+        expect(markup).toContain(palette.text);
+        expect(markup.includes('<svg')).toBe(!NO_ICON.has(type));
+      }
+    },
+  );
+
+  describe('images', () => {
+    const image: ImageNode = {
+      id: 'a',
+      type: 'image',
+      source: 'data:image/png;base64,AAAA',
+      label: '',
+      ...{ x: 0, y: 0, width: 200, height: 100 },
+      attached: false,
+      boundaryId: null,
+    };
+    const draw = (node: ImageNode): string =>
+      renderToStaticMarkup(<NodeShape node={node} palette={LIGHT_PALETTE} measure={measure} />);
+    const relabel = (node: ImageNode, label: string): ImageNode => {
+      const next = { ...node, label };
+      return { ...next, ...createFittingSize(measure)(next, node) };
+    };
+
+    test('fill their shape with the whole picture', () => {
+      expect(draw(image)).toContain('width="200" height="100" preserveAspectRatio="xMidYMid meet"');
+    });
+
+    test('keep the size of their picture when text is added and removed', () => {
+      const labelled = relabel(image, 'Login page');
+      expect(labelled).toMatchObject({ width: 200, height: 118 });
+      expect(draw(labelled)).toContain('width="200" height="100"');
+      expect(draw(labelled)).toContain('Login page');
+      expect(relabel(labelled, '')).toEqual(image);
+    });
   });
 
   describe('icons', () => {

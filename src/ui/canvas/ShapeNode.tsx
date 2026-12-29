@@ -34,6 +34,7 @@ function ShapeNodeView(props: NodeProps<ShapeFlowNode>): ReactElement {
         minHeight={minSize.height}
         maxWidth={MAX_NODE_SIZE}
         maxHeight={MAX_NODE_SIZE}
+        keepAspectRatio={node.type === 'image'}
         onResizeEnd={(_event, { x, y, width, height }) => onResize(id, { x, y, width, height })}
       />
       <svg width={width} height={height} aria-hidden="true">

@@ -1,11 +1,13 @@
 import { type ReactElement, type ReactNode, useMemo, useRef, useSyncExternalStore } from 'react';
 import { isEmpty } from '../../domain/model/diagram';
 import { type CanvasActions, type CanvasHandle, DiagramCanvas } from '../canvas/DiagramCanvas';
+import { Modal } from '../Modal';
 import type { Palette } from '../shapes/palette';
 import type { MeasureText } from '../shapes/text';
 import { CodeDialog } from './CodeDialog';
 import type { EditorViewModel } from './EditorViewModel';
 import { IconPicker } from './IconPicker';
+import { ImageDialog } from './ImageDialog';
 import { RequirementsDialog } from './RequirementsDialog';
 import { ShapePalette } from './ShapePalette';
 import { useShortcuts } from './shortcuts';
@@ -71,12 +73,26 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
           <p className="empty-hint">Drag a shape here, or click one to add it</p>
         )}
       </main>
-      {state.iconSpot && (
+      {state.adding?.type === 'icon' && (
         <IconPicker
           title="Choose an icon"
           onPick={(icon) => editor.addIcon(icon)}
-          onClose={() => editor.cancelAddingIcon()}
+          onClose={() => editor.cancelAdding()}
         />
+      )}
+      {state.adding?.type === 'image' && (
+        <ImageDialog
+          onChoose={(file) => editor.addImage(file)}
+          onClose={() => editor.cancelAdding()}
+        />
+      )}
+      {state.tooManyPictures && (
+        <Modal title="Too many pictures" onClose={() => editor.dismissTooManyPictures()}>
+          <p>
+            A diagram can hold about 50 MB of pictures. Nothing was added. Remove some pictures, or
+            start another diagram.
+          </p>
+        </Modal>
       )}
       {(edited?.type === 'format' || edited?.type === 'code') && (
         <CodeDialog

@@ -35,7 +35,9 @@ describe('saving and switching diagrams', () => {
     const channel = new BroadcastChannel('session-test');
     channels.push(channel);
     const repository: DiagramRepository = new DiagramRepositoryIndexedDb(channel, newId, Date.now);
-    const editor = new EditorViewModel(newId, (node) => node);
+    const editor = new EditorViewModel(newId, (node) => node, {
+      read: () => Promise.reject(new Error('Not used')),
+    });
     const session = new DocumentSession(editor, repository, settings);
     const library = new LibraryViewModel(session, repository, settings, new BackupCodecJson());
     return {

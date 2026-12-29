@@ -7,11 +7,12 @@ import {
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
   type NodeId,
+  type Picture,
   type Point,
   type Rect,
   snap,
 } from '../model/diagram';
-import { NODE_TYPE_SPECS, type NodeType } from '../model/nodeTypes';
+import { NODE_TYPE_SPECS, type NodeType, type Size } from '../model/nodeTypes';
 import { assignBoundaries, assignLines, withContents } from './boundaries';
 import { loosen, rectsOf } from './lineEnds';
 import { moveLine } from './lines';
@@ -21,7 +22,10 @@ import { moveLine } from './lines';
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
 
-function createNode(id: NodeId, type: NodeType, at: Point): DiagramNode {
+/** An image needs a picture, so it has its own function. */
+type PlainlyAdded = Exclude<NodeType, 'image'>;
+
+function createNode(id: NodeId, type: PlainlyAdded, at: Point): DiagramNode {
   const { initialLabel, size } = NODE_TYPE_SPECS[type];
   const base = {
     id,
@@ -53,13 +57,43 @@ function createNode(id: NodeId, type: NodeType, at: Point): DiagramNode {
 /** Adds a node centred on `at`. */
 export function addNode(
   content: DiagramContent,
-  { id, type, at }: { readonly id: NodeId; readonly type: NodeType; readonly at: Point },
+  { id, type, at }: { readonly id: NodeId; readonly type: PlainlyAdded; readonly at: Point },
 ): DiagramContent {
-  const nodes = assignBoundaries(
-    [...content.nodes, createNode(id, type, at)],
-    (added) => added.id === id,
-  );
-  return { ...content, nodes };
+  return insert(content, createNode(id, type, at));
+}
+
+const insert = (content: DiagramContent, node: DiagramNode): DiagramContent => ({
+  ...content,
+  nodes: assignBoundaries([...content.nodes, node], (added) => added === node),
+});
+
+/** The size of a new image: that of its picture, reduced to fit. */
+export function sizeForPicture({ width, height }: Picture): Size {
+  const { size, minSize } = NODE_TYPE_SPECS.image;
+  const scale = Math.min(1, size.width / width, size.height / height);
+  return {
+    width: Math.max(minSize.width, Math.round(width * scale)),
+    height: Math.max(minSize.height, Math.round(height * scale)),
+  };
+}
+
+/** Adds an image centred on `at`. */
+export function addImage(
+  content: DiagramContent,
+  { id, at, picture }: { readonly id: NodeId; readonly at: Point; readonly picture: Picture },
+): DiagramContent {
+  const size = sizeForPicture(picture);
+  return insert(content, {
+    id,
+    type: 'image',
+    label: '',
+    source: picture.source,
+    x: snap(at.x - size.width / 2),
+    y: snap(at.y - size.height / 2),
+    ...size,
+    attached: false,
+    boundaryId: null,
+  });
 }
 
 /** Moves nodes and lines, with everything that boundaries among them carry. */

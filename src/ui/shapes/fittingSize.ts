@@ -1,6 +1,7 @@
 import type { FittingSize } from '../../domain/edit/details';
 import { fitCode } from './CodeShape';
 import { fitIcon } from './IconShape';
+import { fitPicture } from './PictureShape';
 import { fitRequirements } from './RequirementsShape';
 import { fitTable } from './TableShape';
 import type { MeasureText } from './text';
@@ -11,6 +12,8 @@ export const createFittingSize =
     switch (node.type) {
       case 'icon':
         return before.type === 'icon' ? fitIcon(node, before, measure) : node;
+      case 'image':
+        return before.type === 'image' ? fitPicture(node, before, measure) : node;
       case 'requirements':
         return fitRequirements(node, measure);
       case 'table':

@@ -14,15 +14,15 @@ import { copy, paste } from './clipboard';
 import {
   setCode,
   setIcon,
-  setIconLabel,
   setOutline,
+  setPictureLabel,
   setRequirements,
   setTable,
   toggleRequirement,
 } from './details';
-import { addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
+import { addImage, addNode, moveNodes, remove, resizeNode, setLabel } from './nodes';
 
-type Spec = readonly [id: string, type: NodeType, x: number, y: number];
+type Spec = readonly [id: string, type: Exclude<NodeType, 'image'>, x: number, y: number];
 
 const build = (...specs: Spec[]): DiagramContent =>
   specs.reduce<DiagramContent>(
@@ -49,13 +49,16 @@ const counter = (): (() => string) => {
 };
 
 describe('adding nodes', () => {
-  test.each(NODE_TYPES)('%s gets its default label and size, centred on the grid', (type) => {
-    const node = get(build(['a', type, 203, 198]), 'a');
-    const { initialLabel, size } = NODE_TYPE_SPECS[type];
-    expect(node).toMatchObject({ type, label: initialLabel, ...size, boundaryId: null });
-    expect(node.x % 10).toBe(0);
-    expect(Math.abs(node.x + size.width / 2 - 203)).toBeLessThanOrEqual(5);
-  });
+  test.each(NODE_TYPES.filter((type) => type !== 'image'))(
+    '%s gets its default label and size, centred on the grid',
+    (type) => {
+      const node = get(build(['a', type, 203, 198]), 'a');
+      const { initialLabel, size } = NODE_TYPE_SPECS[type];
+      expect(node).toMatchObject({ type, label: initialLabel, ...size, boundaryId: null });
+      expect(node.x % 10).toBe(0);
+      expect(Math.abs(node.x + size.width / 2 - 203)).toBeLessThanOrEqual(5);
+    },
+  );
 });
 
 describe('moving nodes', () => {
@@ -183,17 +186,51 @@ describe('icons', () => {
   test('take the size that fits their text, staying centred', () => {
     const sizeFor = () => ({ width: 80, height: 58 });
     const before = get(content, 'a');
-    const after = get(setIconLabel(content, 'a', ' Orders ', sizeFor), 'a');
+    const after = get(setPictureLabel(content, 'a', ' Orders ', sizeFor), 'a');
     expect(after).toMatchObject({ label: 'Orders', width: 80, height: 58, y: before.y });
     expect(after.x).toBe(before.x - 20);
-    expect(setIconLabel(content, 'a', ' ', sizeFor)).toBe(content);
-    expect(setIconLabel(content, 'b', 'Orders', sizeFor)).toBe(content);
+    expect(setPictureLabel(content, 'a', ' ', sizeFor)).toBe(content);
+    expect(setPictureLabel(content, 'b', 'Orders', sizeFor)).toBe(content);
   });
 
   test('return the same object when unchanged, unknown or not an icon', () => {
     expect(setIcon(content, 'a', 'user')).toBe(content);
     expect(setIcon(content, 'b', 'lock')).toBe(content);
     expect(setIcon(content, 'missing', 'lock')).toBe(content);
+  });
+});
+
+describe('images', () => {
+  const add = (width: number, height: number): DiagramContent =>
+    addImage(EMPTY_CONTENT, {
+      id: 'a',
+      at: { x: 0, y: 0 },
+      picture: { source: 'data:image/png;base64,AAAA', width, height },
+    });
+
+  test.each([
+    ['large ones are reduced', 2000, 1000, 320, 160],
+    ['tall ones too', 500, 1000, 160, 320],
+    ['small ones keep their size', 100, 60, 100, 60],
+    ['tiny ones can still be grabbed', 2000, 10, 320, 40],
+  ])('keep their proportions: %s', (_case, width, height, shownWidth, shownHeight) => {
+    expect(get(add(width, height), 'a')).toMatchObject({
+      label: '',
+      width: shownWidth,
+      height: shownHeight,
+    });
+  });
+
+  test('take the size that fits their text', () => {
+    const after = setPictureLabel(add(320, 160), 'a', 'Login', () => ({ width: 320, height: 178 }));
+    expect(get(after, 'a')).toMatchObject({ label: 'Login', width: 320, height: 178 });
+  });
+
+  test('join the attached boundary they are dropped in', () => {
+    const boundary = setAttached(build(['b', 'boundary', 0, 0]), 'b', true);
+    const picture = { source: 'data:image/png;base64,AAAA', width: 100, height: 100 };
+    const after = addImage(boundary, { id: 'a', at: { x: 0, y: 0 }, picture });
+    expect(get(after, 'a').boundaryId).toBe('b');
   });
 });
 
