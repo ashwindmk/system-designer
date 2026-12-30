@@ -37,16 +37,16 @@ describe('EditorViewModel', () => {
     editor.add('service', AT);
     editor.add('text', AT);
     editor.selectAll();
-    editor.setSelectedTextFormats({ style: 'h2', align: 'left' });
-    const heading = { style: 'h2', align: 'left', width: 300, height: 200 };
-    expect(state().content.nodes).toMatchObject([heading, { type: 'service' }, heading]);
+    editor.setSelectedTextAligns('left');
+    const left = { type: 'text', align: 'left', width: 160, height: 40 };
+    expect(state().content.nodes).toMatchObject([left, { type: 'service' }, left]);
     editor.undo();
-    const plain = { style: 'regular', align: 'center', width: 160, height: 40 };
+    const plain = { ...left, align: 'center' };
     expect(state().content.nodes).toMatchObject([plain, { type: 'service' }, plain]);
 
     editor.startEditing('id0');
-    editor.finishEditing('Orders');
-    expect(state().content.nodes[0]).toMatchObject({ label: 'Orders', width: 300, height: 200 });
+    editor.finishEditing('# Orders');
+    expect(state().content.nodes[0]).toMatchObject({ label: '# Orders', width: 300, height: 200 });
   });
 
   test('adds an icon only once it is chosen, in one undoable step', () => {

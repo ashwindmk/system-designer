@@ -39,7 +39,7 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
       onResize: (id, rect) => editor.resize(id, rect),
       onSetAttached: (id, attached) => editor.setAttached(id, attached),
       onSetOutline: (outline) => editor.setSelectedOutlines(outline),
-      onSetTextFormat: (format) => editor.setSelectedTextFormats(format),
+      onSetTextAlign: (align) => editor.setSelectedTextAligns(align),
       onToggleItem: (id, index) => editor.toggleItem(id, index),
       onMoveLineEnd: (id, which, to) => editor.moveLineEnd(id, which, to),
       onConnect: (source, target) => editor.connect(source, target),

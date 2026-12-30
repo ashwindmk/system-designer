@@ -1,12 +1,11 @@
 import { NodeToolbar, Position } from '@xyflow/react';
 import type { ReactElement } from 'react';
-import type { TextFormat } from '../../domain/edit/details';
-import type { TextNode } from '../../domain/model/diagram';
+import type { TextAlign, TextNode } from '../../domain/model/diagram';
 import { TextFormatControls } from '../editor/TextFormatControls';
 
 interface TextFormatBarProps {
   readonly text: TextNode;
-  readonly onChange: (format: TextFormat) => void;
+  readonly onChange: (align: TextAlign) => void;
 }
 
 /** Shown above a text while it is the only thing selected, in the same size at any zoom. */

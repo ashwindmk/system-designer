@@ -14,9 +14,8 @@ import {
   setRequirements,
   setTable,
   setText,
-  setTextFormat,
+  setTextAlign,
   type TableContents,
-  type TextFormat,
   toggleRequirement,
 } from '../../domain/edit/details';
 import { addLine, moveLineEnd, NEW_LINE_SIZE, styleLine } from '../../domain/edit/lines';
@@ -47,6 +46,7 @@ import {
   picturesLength,
   type Rect,
   snap,
+  type TextAlign,
 } from '../../domain/model/diagram';
 import type { IconName } from '../../domain/model/iconNames';
 import { NODE_TYPE_SPECS, type Size } from '../../domain/model/nodeTypes';
@@ -240,13 +240,10 @@ export class EditorViewModel extends Observable<EditorState> {
     );
   }
 
-  setSelectedTextFormats(format: TextFormat): void {
+  setSelectedTextAligns(align: TextAlign): void {
     const { selection } = this.getSnapshot();
     this.apply(
-      [...selection].reduce(
-        (content, id) => setTextFormat(content, id, format, this.fittingSize),
-        this.content,
-      ),
+      [...selection].reduce((content, id) => setTextAlign(content, id, align), this.content),
     );
   }
 

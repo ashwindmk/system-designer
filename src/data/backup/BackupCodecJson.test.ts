@@ -87,15 +87,39 @@ describe('BackupCodecJson', () => {
     expect(result).toEqual({ ok: true, value: { name: 'Checkout', content: without } });
   });
 
-  test('opens the texts of a version 6 file as regular and centred', () => {
+  const oldText = (version: number, fields: object) => {
     const texts = addNode(EMPTY_CONTENT, { id: 'a', type: 'text', at: { x: 0, y: 0 } });
     const file = JSON.parse(codec.encode({ name: 'Old', content: texts }));
-    file.schemaVersion = 6;
-    delete file.content.nodes[0].style;
+    file.schemaVersion = version;
     delete file.content.nodes[0].align;
+    Object.assign(file.content.nodes[0], fields);
     const result = codec.decode(JSON.stringify(file));
-    expect(result).toEqual({ ok: true, value: { name: 'Old', content: texts } });
-    expect(texts.nodes).toMatchObject([{ style: 'regular', align: 'center' }]);
+    return result.ok ? result.value.content.nodes[0] : result.error;
+  };
+
+  test('opens the texts of a version 6 file as regular and centred', () => {
+    const node = oldText(6, { label: '# of 2 * 3 * 4' });
+    expect(node).toMatchObject({ label: '\\# of 2 \\* 3 \\* 4', align: 'center' });
+    expect(node).not.toHaveProperty('style');
+  });
+
+  test.each([
+    ['regular', 'Orders'],
+    ['h1', '# Orders'],
+    ['h2', '## Orders'],
+    ['h3', '### Orders'],
+    ['h4', '#### Orders'],
+    ['h5', '##### Orders'],
+  ])('opens a text in the style %s of a version 7 file as "%s"', (style, label) => {
+    const node = oldText(7, { label: 'Orders', style, align: 'right' });
+    expect(node).toMatchObject({ label, align: 'right' });
+    expect(node).not.toHaveProperty('style');
+  });
+
+  test('allows 2,000 characters in a text and 500 in other labels', () => {
+    expect(problemIn('text', { label: 'x'.repeat(2_000) })).toBeNull();
+    expect(problemIn('text', { label: 'x'.repeat(2_001) })).toMatch(/\.label$/);
+    expect(problemIn('service', { label: 'x'.repeat(501) })).toMatch(/\.label$/);
   });
 
   const nested = [
@@ -134,8 +158,8 @@ describe('BackupCodecJson', () => {
   });
 
   test('rejects a file from a newer version', () => {
-    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 8 }));
-    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 8 } });
+    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 9 }));
+    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 9 } });
   });
 
   test.each(['null', '[]', '"text"', '3'])('rejects %s as a file', (source) => {
@@ -265,8 +289,7 @@ describe('BackupCodecJson', () => {
     expect(problemIn('requirements', { items })?.endsWith(path)).toBe(true);
   });
 
-  test('rejects an unknown text style or alignment', () => {
-    expect(problemIn('text', { style: 'h6' })).toMatch(/\.style$/);
+  test('rejects an unknown text alignment', () => {
     expect(problemIn('text', { align: 'justify' })).toMatch(/\.align$/);
   });
 

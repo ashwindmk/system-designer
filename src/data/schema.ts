@@ -1,8 +1,12 @@
 import { assignBoundaries } from '../domain/edit/boundaries';
 import type { DiagramContent, DiagramNode } from '../domain/model/diagram';
+import { textAsMarkdown } from './textAsMarkdown';
 
 /** Version of the stored diagram format, in the browser and in backup files. */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
+
+/** The styles a text had in version 7, besides regular. */
+const HEADING_STYLES: readonly unknown[] = ['h1', 'h2', 'h3', 'h4', 'h5'];
 
 export type Fields = Readonly<Record<string, unknown>>;
 
@@ -17,7 +21,11 @@ export function upgradeNode(node: Fields, version: number): Fields {
     if (result.type === 'boundary') result = { ...result, outline: 'box' };
   }
   if (version < 7 && result.type === 'text') {
-    result = { ...result, style: 'regular', align: 'center' };
+    result = { ...result, align: 'center' };
+  }
+  if (version < 8 && result.type === 'text' && typeof result.label === 'string') {
+    const { style, ...text } = result;
+    result = { ...text, label: textAsMarkdown(result.label, HEADING_STYLES.indexOf(style) + 1) };
   }
   return result;
 }

@@ -132,7 +132,7 @@ export function Toolbar({ editor, state, start, end }: ToolbarProps): ReactEleme
           <fieldset className="toolbar-group" aria-label="Text format">
             <TextFormatControls
               texts={texts}
-              onChange={(format) => editor.setSelectedTextFormats(format)}
+              onChange={(align) => editor.setSelectedTextAligns(align)}
             />
           </fieldset>
         )}

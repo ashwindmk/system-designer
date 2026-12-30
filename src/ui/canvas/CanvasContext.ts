@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { TextFormat } from '../../domain/edit/details';
-import type { LineEnd, LineId, NodeId, Outline, Rect } from '../../domain/model/diagram';
+import type { LineEnd, LineId, NodeId, Outline, Rect, TextAlign } from '../../domain/model/diagram';
 import type { Palette } from '../shapes/palette';
 import type { MeasureText } from '../shapes/text';
 
@@ -12,7 +11,7 @@ export interface CanvasContextValue {
   readonly onResize: (id: NodeId, rect: Rect) => void;
   readonly onSetAttached: (id: NodeId, attached: boolean) => void;
   readonly onSetOutline: (outline: Outline) => void;
-  readonly onSetTextFormat: (format: TextFormat) => void;
+  readonly onSetTextAlign: (align: TextAlign) => void;
   readonly onToggleItem: (id: NodeId, index: number) => void;
   readonly onMoveLineEnd: (id: LineId, which: 'start' | 'end', to: LineEnd) => void;
   readonly onFinishEditing: (label: string) => void;

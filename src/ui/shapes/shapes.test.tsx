@@ -8,7 +8,6 @@ import {
   type ImageNode,
   type Line,
   type MermaidNode,
-  TEXT_STYLES,
   type TextNode,
 } from '../../domain/model/diagram';
 import { LOGO_NAMES } from '../../domain/model/iconNames';
@@ -189,24 +188,63 @@ describe('shapes', () => {
     const fittingSize = createFittingSize(bySize);
     const text: TextNode = {
       ...{ id: 'a', type: 'text', label: 'Orders', attached: false, boundaryId: null },
-      ...{ x: 0, y: 0, width: 160, height: 40, style: 'regular', align: 'center' },
+      ...{ x: 0, y: 0, width: 160, height: 40, align: 'center' },
     };
     const draw = (node: TextNode): string =>
       renderToStaticMarkup(<NodeShape node={node} palette={LIGHT_PALETTE} measure={bySize} />);
 
-    test('each style has its own size, and headings are bold', () => {
-      const looks = TEXT_STYLES.map((style) => {
-        const markup = draw({ ...text, style, width: 600 });
-        return [/font-size="(\d+)"/, /font-weight="(\d+)"/].map((part) => part.exec(markup)?.[1]);
-      });
-      expect(looks).toEqual([
-        ['14', '400'],
-        ['32', '700'],
-        ['26', '700'],
-        ['22', '700'],
-        ['18', '700'],
-        ['16', '700'],
+    /** Every drawn part with its font size and weight. */
+    const partsOf = (markup: string): readonly (readonly (string | undefined)[])[] =>
+      [...markup.matchAll(/<tspan([^>]*)>([^<]*)</g)].map(([, attributes = '', words]) => [
+        words,
+        /font-size="([\d.]+)"/.exec(attributes)?.[1],
+        /font-weight="(\d+)"/.exec(attributes)?.[1],
       ]);
+
+    test('each heading has its own size and is bold', () => {
+      const label = '# a\n## b\n### c\n#### d\n##### e\n###### f\ng';
+      expect(partsOf(draw({ ...text, label, height: 400 }))).toEqual([
+        ['a', '32', '700'],
+        ['b', '26', '700'],
+        ['c', '22', '700'],
+        ['d', '18', '700'],
+        ['e', '16', '700'],
+        ['f', '16', '700'],
+        ['g', '14', '400'],
+      ]);
+    });
+
+    test('marks change the letters, and code has a background', () => {
+      const markup = draw({ ...text, label: '*i* ~~s~~ `x y`', width: 400 });
+      expect(markup).toMatch(/font-style="italic"[^>]*>i</);
+      expect(markup).toMatch(/text-decoration="line-through"[^>]*>s</);
+      expect(markup).toMatch(/font-family="Menlo[^>]*>x y</);
+      expect(markup.match(/<rect/g)).toHaveLength(1);
+      expect(markup).toContain(LIGHT_PALETTE.codeFill);
+    });
+
+    test.each([
+      ['left', 20],
+      ['center', 76],
+      ['right', 132],
+    ] as const)('items of a list aligned %s start at the same place', (align, x) => {
+      // The longest item needs 20 for the bullet and 28 for its words.
+      const markup = draw({ ...text, align, label: '- ab\n- c' });
+      const starts = [...markup.matchAll(/<text x="(\d+)"[^>]*text-anchor="start"/g)];
+      expect(starts.map(([, start]) => Number(start))).toEqual([x, x]);
+      expect(markup.match(/•/g)).toHaveLength(2);
+    });
+
+    test('lines that do not fit are left out, and a title has all of the words', () => {
+      const label = 'one\n\n- two\n- three';
+      const cut = draw({ ...text, label, height: 44 });
+      expect(partsOf(cut).map(([words]) => words)).toEqual(['one', 'two', '…']);
+      expect(cut).toContain(`<title>${label}</title>`);
+      expect(partsOf(draw({ ...text, label, height: 10 })).map(([words]) => words)).toEqual([
+        'one',
+        '…',
+      ]);
+      expect(draw({ ...text, label, height: 62 })).not.toContain('…');
     });
 
     test.each([
@@ -216,7 +254,7 @@ describe('shapes', () => {
     ] as const)('aligned %s', (align, anchor, x) => {
       const markup = draw({ ...text, align });
       expect(markup).toContain(`text-anchor="${anchor}"`);
-      expect(markup).toContain(`<tspan x="${x}"`);
+      expect(markup).toContain(`<text x="${x}"`);
     });
 
     test('keep a box that shows everything, and otherwise get wider before they get taller', () => {
@@ -226,13 +264,14 @@ describe('shapes', () => {
       };
       expect(size({})).toEqual({ width: 160, height: 40 });
       expect(size({ label: 'one two three four' })).toEqual({ width: 160, height: 40 });
-      expect(size({ style: 'h1' })).toEqual({ width: 192, height: 40 });
-      const long = size({ style: 'h1', label: 'one two three four five' });
+      expect(size({ label: '# Orders' })).toEqual({ width: 192, height: 40 });
+      const long = size({ label: '# one two three four five' });
       expect(long).toEqual({ width: 600, height: 80 });
-      const grown = { ...text, style: 'h1', label: 'one two three four five', ...long } as const;
+      const grown = { ...text, label: '# one two three four five', ...long };
       expect(draw(grown)).not.toContain('…');
       expect(size({ label: 'x'.repeat(100) })).toEqual({ width: 600, height: 54 });
       expect(size({ label: '' })).toEqual({ width: 160, height: 40 });
+      expect(size({ label: 'a\n\nb\nc' })).toEqual({ width: 160, height: 62 });
     });
   });
 

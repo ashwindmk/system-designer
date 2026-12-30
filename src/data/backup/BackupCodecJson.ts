@@ -14,10 +14,10 @@ import {
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
   MAX_PICTURE_LENGTH,
+  MAX_TEXT_LENGTH,
   OUTLINES,
   type Requirement,
   TEXT_ALIGNS,
-  TEXT_STYLES,
 } from '../../domain/model/diagram';
 import { ICON_NAMES } from '../../domain/model/iconNames';
 import { CODE_LANGUAGES, FORMAT_LANGUAGES } from '../../domain/model/languages';
@@ -107,7 +107,7 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
   check(typeof attached === 'boolean' && (type === 'boundary' || !attached), `${path}.attached`);
   const base = {
     id: id(node.id, `${path}.id`),
-    label: text(node.label, MAX_LABEL_LENGTH, `${path}.label`),
+    label: text(node.label, type === 'text' ? MAX_TEXT_LENGTH : MAX_LABEL_LENGTH, `${path}.label`),
     x: number(node.x, -MAX_POSITION, MAX_POSITION, `${path}.x`),
     y: number(node.y, -MAX_POSITION, MAX_POSITION, `${path}.y`),
     width: number(node.width, minSize.width, MAX_NODE_SIZE, `${path}.width`),
@@ -164,7 +164,6 @@ function parseNode(value: unknown, version: number, path: string): DiagramNode {
       return {
         ...base,
         type,
-        style: oneOf(node.style, TEXT_STYLES, `${path}.style`),
         align: oneOf(node.align, TEXT_ALIGNS, `${path}.align`),
       };
     default:

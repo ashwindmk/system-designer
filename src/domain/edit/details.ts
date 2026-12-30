@@ -10,6 +10,7 @@ import {
   MAX_ITEMS,
   MAX_LABEL_LENGTH,
   MAX_NODE_SIZE,
+  MAX_TEXT_LENGTH,
   type MermaidNode,
   type NodeId,
   type Outline,
@@ -17,7 +18,7 @@ import {
   type Picture,
   type RequirementsNode,
   type TableNode,
-  type TextNode,
+  type TextAlign,
 } from '../model/diagram';
 import type { IconName } from '../model/iconNames';
 import { CODE_LANGUAGES, FORMAT_LANGUAGES, type Language } from '../model/languages';
@@ -113,31 +114,14 @@ export function setDrawing(
 /** The share of extra width that goes to the left, so that the aligned side stays in place. */
 const LEFT_SHARE = { left: 0, center: 0.5, right: 1 } as const;
 
-function replaceText(
-  content: DiagramContent,
-  current: TextNode,
-  next: TextNode,
-  fittingSize: FittingSize,
-): DiagramContent {
-  const extra = Math.max(0, fittingSize(next, current).width - current.width);
-  const x = current.x - Math.round(extra * LEFT_SHARE[next.align]);
-  return replaceAndGrow(content, current, { ...next, x }, fittingSize);
-}
-
-export type TextFormat = Partial<Pick<TextNode, 'style' | 'align'>>;
-
-/** Changes how a text looks. Its box grows when a new style needs more room. */
-export function setTextFormat(
+export function setTextAlign(
   content: DiagramContent,
   id: NodeId,
-  format: TextFormat,
-  fittingSize: FittingSize,
+  align: TextAlign,
 ): DiagramContent {
   const current = content.nodes.find((node) => node.id === id);
-  if (current?.type !== 'text') return content;
-  const next = { ...current, ...format };
-  if (next.style !== current.style) return replaceText(content, current, next, fittingSize);
-  if (next.align === current.align) return content;
+  if (current?.type !== 'text' || current.align === align) return content;
+  const next = { ...current, align };
   return { ...content, nodes: content.nodes.map((node) => (node === current ? next : node)) };
 }
 
@@ -150,8 +134,11 @@ export function setText(
 ): DiagramContent {
   const current = content.nodes.find((node) => node.id === id);
   if (current?.type !== 'text') return content;
-  const next = { ...current, label: label.trim().slice(0, MAX_LABEL_LENGTH) };
-  return next.label === current.label ? content : replaceText(content, current, next, fittingSize);
+  const next = { ...current, label: label.trim().slice(0, MAX_TEXT_LENGTH) };
+  if (next.label === current.label) return content;
+  const extra = Math.max(0, fittingSize(next, current).width - current.width);
+  const x = current.x - Math.round(extra * LEFT_SHARE[current.align]);
+  return replaceAndGrow(content, current, { ...next, x }, fittingSize);
 }
 
 /** Replaces a node, growing it when its new content needs more room. */

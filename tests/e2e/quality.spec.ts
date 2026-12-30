@@ -69,6 +69,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('listitem')).toHaveCount(1);
     await expectAccessible(page);
   });
+
+  test(`a text can be edited accessibly in the ${colorScheme} theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/');
+    await dropShape(page, 'Text', { x: 0, y: 0 });
+    await node(page, 'Text: Text').dblclick();
+    await expect(page.getByRole('textbox', { name: 'Label' })).toBeVisible();
+    await expectAccessible(page);
+  });
 }
 
 test('toolbar, shapes and dialogs work with the keyboard alone', async ({ page, browserName }) => {

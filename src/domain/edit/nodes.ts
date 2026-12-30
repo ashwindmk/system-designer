@@ -51,7 +51,7 @@ function createNode(id: NodeId, type: PlainlyAdded, at: Point): DiagramNode {
     case 'boundary':
       return { ...base, type, outline: 'box' };
     case 'text':
-      return { ...base, type, style: 'regular', align: 'center' };
+      return { ...base, type, align: 'center' };
     default:
       return { ...base, type };
   }

@@ -52,14 +52,11 @@ export function outlineChoice(node: DiagramNode): Outline | null {
   return OUTLINES.find((outline) => outline === node.type) ?? null;
 }
 
-export const TEXT_STYLES = ['regular', 'h1', 'h2', 'h3', 'h4', 'h5'] as const;
-export type TextStyle = (typeof TEXT_STYLES)[number];
 export const TEXT_ALIGNS = ['left', 'center', 'right'] as const;
 export type TextAlign = (typeof TEXT_ALIGNS)[number];
 
 export type TextNode = NodeBase & {
   readonly type: 'text';
-  readonly style: TextStyle;
   readonly align: TextAlign;
 };
 
@@ -179,6 +176,8 @@ export const isEmpty = ({ nodes, lines }: DiagramContent): boolean =>
 
 export const GRID = 10;
 export const MAX_LABEL_LENGTH = 500;
+/** Of the words of a text, which are markdown. */
+export const MAX_TEXT_LENGTH = 2_000;
 export const MAX_CODE_LENGTH = 20_000;
 export const MAX_ITEMS = 100;
 export const MAX_COLUMNS = 200;

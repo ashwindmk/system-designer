@@ -22,7 +22,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { TextFormat } from '../../domain/edit/details';
 import type {
   DiagramContent,
   LineEnd,
@@ -31,6 +30,7 @@ import type {
   Outline,
   Point,
   Rect,
+  TextAlign,
 } from '../../domain/model/diagram';
 import { GRID, isEmpty } from '../../domain/model/diagram';
 import type { Tool } from '../../domain/model/tools';
@@ -90,7 +90,7 @@ export interface CanvasActions {
   /** Of the selected boundaries and plain shapes. */
   readonly onSetOutline: (outline: Outline) => void;
   /** Of the selected texts. */
-  readonly onSetTextFormat: (format: TextFormat) => void;
+  readonly onSetTextAlign: (align: TextAlign) => void;
   readonly onToggleItem: (id: NodeId, index: number) => void;
   readonly onMoveLineEnd: (id: LineId, which: 'start' | 'end', to: LineEnd) => void;
   readonly onConnect: (source: NodeId, target: NodeId) => void;
@@ -241,7 +241,7 @@ export function DiagramCanvas(props: DiagramCanvasProps): ReactElement {
       onResize: actions.onResize,
       onSetAttached: actions.onSetAttached,
       onSetOutline: actions.onSetOutline,
-      onSetTextFormat: actions.onSetTextFormat,
+      onSetTextAlign: actions.onSetTextAlign,
       onToggleItem: actions.onToggleItem,
       onMoveLineEnd: actions.onMoveLineEnd,
       onFinishEditing: actions.onFinishEditing,

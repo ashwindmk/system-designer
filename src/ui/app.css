@@ -209,15 +209,35 @@ body {
   place-items: center;
 }
 
-/* Its border and padding are outside the box, so that a text wraps in the field as it is drawn. The
-   field grows downwards, away from the buttons above it. */
+/* Its border and padding are outside the box. The field grows downwards, away from the buttons above
+   it, and is wide enough to write markdown in. */
 .shape[data-type="text"] .shape-label-editor {
   inset: -5.5px;
-  place-items: start stretch;
+  z-index: 5;
+  display: block;
+  place-items: normal;
 }
 
 .shape[data-type="text"] .label-editor {
+  --field-width: max(100%, 250px);
+  display: block;
+  width: var(--field-width);
   min-height: 100%;
+  margin-left: calc((100% - var(--field-width)) / 2);
+}
+
+.label-hint {
+  position: relative;
+  left: 50%;
+  width: max-content;
+  margin: 2px 0 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: pre;
+  transform: translateX(-50%);
 }
 
 /* A boundary's title is at its top left, so its editor is too. */
@@ -498,17 +518,6 @@ body {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--panel);
-}
-
-.text-style {
-  min-height: 28px;
-  padding: 3px 6px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
 }
 
 .outline-buttons .button {

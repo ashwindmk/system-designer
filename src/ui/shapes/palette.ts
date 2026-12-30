@@ -10,6 +10,8 @@ export interface Palette {
   readonly arrow: string;
   readonly boundaryFill: string;
   readonly boundaryOutline: string;
+  /** Behind code within a text. */
+  readonly codeFill: string;
   /** Behind notes in Mermaid drawings. */
   readonly noteFill: string;
   /** Behind logos with dark parts. */
@@ -27,6 +29,7 @@ export const LIGHT_PALETTE: Palette = {
   arrow: '#475569',
   boundaryFill: '#f8fafc',
   boundaryOutline: '#94a3b8',
+  codeFill: '#e2e8f0',
   noteFill: '#fef3c7',
   logoTile: 'none',
   icons: {
@@ -73,6 +76,7 @@ export const DARK_PALETTE: Palette = {
   arrow: '#cbd5e1',
   boundaryFill: '#131d33',
   boundaryOutline: '#64748b',
+  codeFill: '#334155',
   noteFill: '#422006',
   logoTile: '#f1f5f9',
   icons: {

@@ -1,12 +1,25 @@
 // An SVG drawn as an image cannot load web fonts, so only system fonts are used.
+const SANS = 'Helvetica, Arial, sans-serif';
+const MONO = 'Menlo, Consolas, monospace';
 export const FONTS = {
-  normal: { family: 'Helvetica, Arial, sans-serif', weight: 400 },
-  bold: { family: 'Helvetica, Arial, sans-serif', weight: 700 },
-  mono: { family: 'Menlo, Consolas, monospace', weight: 400 },
+  normal: { family: SANS, weight: 400, style: 'normal' },
+  bold: { family: SANS, weight: 700, style: 'normal' },
+  italic: { family: SANS, weight: 400, style: 'italic' },
+  boldItalic: { family: SANS, weight: 700, style: 'italic' },
+  mono: { family: MONO, weight: 400, style: 'normal' },
+  monoBold: { family: MONO, weight: 700, style: 'normal' },
+  monoItalic: { family: MONO, weight: 400, style: 'italic' },
+  monoBoldItalic: { family: MONO, weight: 700, style: 'italic' },
 } as const;
 export type Font = keyof typeof FONTS;
 export const FONT_SIZE = 14;
 export const LINE_HEIGHT = 18;
+
+/**
+ * Places the baseline so that letters look centred, without relying on dominant-baseline, which
+ * image and PDF viewers support unevenly.
+ */
+export const BASELINE_SHIFT = 0.35;
 
 export type MeasureText = (text: string, font?: Font, size?: number) => number;
 
@@ -14,8 +27,8 @@ export function createBrowserMeasure(): MeasureText {
   const context = document.createElement('canvas').getContext('2d');
   if (!context) throw new Error('2D canvas is not available');
   return (text, font = 'normal', size = FONT_SIZE) => {
-    const { family, weight } = FONTS[font];
-    context.font = `${weight} ${size}px ${family}`;
+    const { family, weight, style } = FONTS[font];
+    context.font = `${style} ${weight} ${size}px ${family}`;
     return context.measureText(text).width;
   };
 }

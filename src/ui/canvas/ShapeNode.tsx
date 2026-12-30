@@ -1,11 +1,9 @@
 import { Handle, type NodeProps, NodeResizer, Position } from '@xyflow/react';
-import { type CSSProperties, memo, type ReactElement } from 'react';
-import { MAX_NODE_SIZE, outlineChoice, type TextNode } from '../../domain/model/diagram';
+import { memo, type ReactElement } from 'react';
+import { MAX_NODE_SIZE, outlineChoice } from '../../domain/model/diagram';
 import { hasContents, NODE_TYPE_SPECS } from '../../domain/model/nodeTypes';
 import { NodeShape } from '../shapes/NodeShape';
 import { outlineOf } from '../shapes/outline';
-import { TEXT_LOOKS } from '../shapes/TextShape';
-import { FONTS } from '../shapes/text';
 import { AttachButton } from './AttachButton';
 import { useCanvasContext } from './CanvasContext';
 import { ItemCheckboxes } from './ItemCheckboxes';
@@ -15,17 +13,6 @@ import type { ShapeFlowNode } from './projection';
 import { TextFormatBar } from './TextFormatBar';
 
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left] as const;
-
-/** Makes the field of a text look like the text. */
-function editorStyle({ style, align }: TextNode): CSSProperties {
-  const { font, size, lineHeight } = TEXT_LOOKS[style];
-  return {
-    fontSize: size,
-    fontWeight: FONTS[font].weight,
-    lineHeight: `${lineHeight}px`,
-    textAlign: align,
-  };
-}
 
 function ShapeNodeView(props: NodeProps<ShapeFlowNode>): ReactElement {
   const { id, data, selected } = props;
@@ -72,12 +59,13 @@ function ShapeNodeView(props: NodeProps<ShapeFlowNode>): ReactElement {
         />
       )}
       {outline && <OutlineButtons outline={outline} onChange={context.onSetOutline} />}
-      {node.type === 'text' && <TextFormatBar text={node} onChange={context.onSetTextFormat} />}
+      {node.type === 'text' && <TextFormatBar text={node} onChange={context.onSetTextAlign} />}
       {editing === id && !hasContents(node.type) && (
         <div className="shape-label-editor" data-empty={node.label === ''}>
           <LabelEditor
             label={node.label}
-            style={node.type === 'text' ? editorStyle(node) : undefined}
+            markdown={node.type === 'text'}
+            align={node.type === 'text' ? node.align : undefined}
             onFinish={context.onFinishEditing}
             onCancel={context.onCancelEditing}
           />
