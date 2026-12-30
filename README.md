@@ -13,7 +13,7 @@ Everything stays in your browser. There is no account, server or tracking.
 - Numbered requirements with checkboxes, next to the design they lead to
 - Shapes for clients, services, single and distributed databases and caches, queues, load balancers, object storage and external systems
 - Plain boxes, ovals and clouds
-- Text, regular or as one of five headings, aligned left, centre or right
+- Text written as markdown, with headings, bold, italic, code and lists, aligned left, centre or right
 - Almost 200 icons to place on their own, with or without text: users, devices and clouds, and logos such as AWS, Azure, Redis and Kafka
 - Arrows that stay attached: solid for synchronous, dashed for asynchronous, one-way or two-way
 - Free lines, solid or dashed, with or without arrowheads, whose ends stick to a shape when dropped on one
@@ -40,7 +40,8 @@ Diagrams are stored in this browser, on this device. The online version and a lo
 | Connect | Drag from a dot on a shape's edge to another shape |
 | Move a line, or one end of it | Drag the line, or select it and drag a round handle |
 | Edit a label | Double-click; Enter saves, Escape cancels |
-| Style or align a text | Select it, then use the buttons above it |
+| Write a text | Double-click and type markdown; Enter starts a new line, Ctrl/Cmd + Enter saves, Escape cancels |
+| Align a text | Select it, then use the buttons above it |
 | Add or remove the text of an icon or image | Double-click it |
 | Tick a requirement | Click its checkbox |
 | Edit requirements, a table, a format, code or Mermaid | Double-click, or the pencil button; Ctrl/Cmd + Enter saves, Escape cancels |

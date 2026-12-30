@@ -1,5 +1,5 @@
 # Markdown Text
-Status: 4 Code | in progress
+Status: 7 Documenting | done
 
 ## Requirements
 
@@ -38,7 +38,7 @@ A text on the canvas is one paragraph in one style, so a note with a title, a li
 | D32: How is it drawn? | As SVG text, laid out by our own code like every other shape | HTML inside the SVG: exports to PNG and PDF do not draw it reliably |
 | D33: What happens to older texts? | They are converted when opened (R106) | Reading them as markdown unchanged: headings would be lost, and `*` or `#` could change how a text looks |
 
-`marked` is a new dependency and needs approval. It is part of the first download, because shapes are drawn at once; the limit is 20 KB compressed, checked when it is added.
+`marked` is part of the first download, because shapes are drawn at once; the limit is 20 KB compressed. Version 18.4.2 needs 18 KB and is pinned, because 18.4.3 and later need 21 to 24 KB.
 
 Trust boundary: the words may come from someone else's backup file. `marked` never produces HTML here, and React writes every part as plain text, so nothing in the words can run.
 
@@ -46,13 +46,13 @@ Trust boundary: the words may come from someone else's backup file. `marked` nev
 
 - `domain/model/diagram.ts`: `TextNode` loses `style`; `TEXT_STYLES` and `TextStyle` are removed. `MAX_TEXT_LENGTH = 2_000` for texts; other labels keep 500.
 - `domain/edit/details.ts`: `setTextFormat` becomes `setTextAlign`. `setText` uses the new limit.
-- `data/schema.ts`: `SCHEMA_VERSION` becomes 8. `upgradeNode` turns `style` into heading marks and escapes the words of older texts, which were one paragraph.
+- `data/schema.ts`: `SCHEMA_VERSION` becomes 8. `upgradeNode` uses `textAsMarkdown` to turn `style` into heading marks and escape the words of older texts, which were one paragraph.
 - `data/backup/BackupCodecJson.ts`: no `style`, new limit.
 - `ui/shapes/markdown.ts`: `readMarkdown(source): readonly Block[]`. A `Block` is a heading, paragraph or list item with its level and marker, and holds `Span`s: `{ text, bold, italic, struck, code }`. Unsupported parts become a span with the text as typed.
 - `ui/shapes/markdownLayout.ts`: `layoutMarkdown(blocks, width, measure)` breaks spans into lines and gives each piece its position, and the total size. It takes over the sizes in `TEXT_LOOKS`.
-- `ui/shapes/TextShape.tsx`: draws the pieces; `fitText` uses the layout.
+- `ui/shapes/TextShape.tsx`: draws the pieces; `fitText` uses the layout. `cutLayout` leaves out lines that do not fit.
 - `ui/shapes/text.ts`: fonts for italic, and bold with italic.
-- `ui/canvas/LabelEditor.tsx`: a `multiline` option for the Enter key and the hint (R101), set by `ShapeNode` for texts.
+- `ui/canvas/LabelEditor.tsx`: a `markdown` option for the Enter key and the hint (R101), set by `ShapeNode` for texts.
 - `ui/editor/TextFormatControls.tsx`: only the alignment buttons.
 
 Earlier versions of the app ask for a reload instead of opening a converted diagram (R45), so going back needs a backup made before.
@@ -78,4 +78,14 @@ Earlier versions of the app ask for a reload instead of opening a converted diag
 
 ## Traceability
 
-Filled in with the code.
+UI tests are in `tests/e2e/`. Other tests sit beside the code.
+
+| Requirement | Code | Test |
+|---|---|---|
+| R98 | `ui/editor/TextFormatControls.tsx` | `EditorViewModel.test.ts`, `text.spec.ts` |
+| R99, R100 | `ui/shapes/markdown.ts`, `ui/shapes/TextShape.tsx` | `markdown.test.ts`, `shapes.test.tsx`, `text.spec.ts` |
+| R101 | `ui/canvas/LabelEditor.tsx` | `text.spec.ts`, `quality.spec.ts` |
+| R102 | `domain/edit/details.ts`, `data/backup/BackupCodecJson.ts` | `edit.test.ts`, `BackupCodecJson.test.ts` |
+| R103, R104 | `ui/shapes/markdownLayout.ts`, `ui/shapes/TextShape.tsx` | `shapes.test.tsx`, `text.spec.ts` |
+| R105 | `ui/shapes/TextShape.tsx` | `text.spec.ts`, `EditorViewModel.test.ts` |
+| R106 | `data/schema.ts`, `data/textAsMarkdown.ts` | `BackupCodecJson.test.ts`, `di/olderTexts.test.ts`, `text.spec.ts` |

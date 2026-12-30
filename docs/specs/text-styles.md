@@ -1,6 +1,8 @@
 # Text Styles
 Status: 7 Documenting | done
 
+The styles were replaced by markdown before the next release; see `markdown-text.md`. Alignment and growing still work as described here.
+
 ## Requirements
 
 A text on the canvas can only be small and centred, so a diagram has no way to show a title or the name of a section.

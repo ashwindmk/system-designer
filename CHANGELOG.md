@@ -3,6 +3,12 @@
 A version is the date of its release, as yyyy.mm.dd, and holds everything finished since the one before.
 In `package.json` the month and day have no leading zero, because npm does not allow one.
 
+## Unreleased
+
+- Texts are written as markdown: headings, bold, italic, strikethrough, code and lists, over several lines
+- Markdown headings replace the list of text styles; the texts of existing diagrams look as before
+- Enter starts a new line while a text is edited; Ctrl/Cmd + Enter or a click elsewhere saves
+
 ## 2026.12.29
 
 - A text can be regular or one of five headings, and aligned left, centre or right
