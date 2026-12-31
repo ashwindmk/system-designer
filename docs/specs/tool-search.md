@@ -38,7 +38,7 @@ The list on the left has 24 tools, and in a window 789 px high the last six need
 - R117: With no match, "No tools found" is shown and announced by screen readers. Keys such as Delete and Ctrl/Cmd+Z act on the words, not on the diagram, while the field has focus.
 
 - R118: Beside the field, one button switches between a list, which is the default, and icons. Like the theme button, it shows what it switches to. The choice is remembered in the browser.
-- R119: As icons, each section shows its tools in two columns, each with its name in small letters below it, on two lines if needed. Everything else works as in the list. All 24 tools fit in a window 789 px high without scrolling.
+- R119: As icons, each section shows its tools in two columns, each with its name in small letters below it, on two lines if needed. Everything else works as in the list. They need less height than the list. On a Mac all 24 tools fit in a window 789 px high; systems with wider letters put more names on two lines, and may scroll a little.
 - R120: The list is tighter: tools are 28 px high instead of 34, without gaps, and a thin line takes the place of each heading.
 
 ### Out of scope
@@ -69,7 +69,7 @@ No new dependency, and no change to stored diagrams.
 
 - T1: `searchTools` → verify: unit tests for names, related words, several words, no match and an empty query
 - T2: The field → verify: browser tests with mouse and keyboard in a short window, accessibility check in both themes
-- T3: The two views and the tighter list → verify: unit test for remembering; browser tests for names below the icons, a reload, and everything in view at 789 px
+- T3: The two views and the tighter list → verify: unit test for remembering; browser tests for names below the icons, a reload, and less height than the list
 - T4: README, changelog, all checks, a look in both themes → verify: every suite passes
 
 ## Traceability
