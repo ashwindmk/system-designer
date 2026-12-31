@@ -4,8 +4,6 @@ import { dropShape, MOD, node, shapeButton, tool } from './helpers';
 
 const search = (page: Page): Locator => page.getByRole('searchbox', { name: 'Search tools' });
 const list = (page: Page): Locator => page.getByRole('navigation', { name: 'Tools' });
-const nameOf = (page: Page, name: string): Locator =>
-  shapeButton(page, name).getByText(name, { exact: true });
 
 async function expectAccessible(page: Page): Promise<void> {
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -56,9 +54,7 @@ test('the field stays in view while the list scrolls', async ({ page }) => {
   await expect(search(page)).toBeInViewport({ ratio: 1 });
 });
 
-test('icons fill two columns, show their name on hover and focus, and are remembered', async ({
-  page,
-}) => {
+test('icons fill two columns with their names below, and are remembered', async ({ page }) => {
   await page.setViewportSize({ width: 1512, height: 789 });
   await expect(tool(page, 'Show as list')).toHaveAttribute('aria-pressed', 'true');
   await tool(page, 'Show as icons').click();
@@ -76,15 +72,19 @@ test('icons fill two columns, show their name on hover and focus, and are rememb
   expect(new Set(lefts).size).toBe(2);
 
   for (const name of ['Distributed Database', 'Mermaid']) {
-    await expect(nameOf(page, name)).toHaveCSS('opacity', '0');
-    await shapeButton(page, name).hover();
-    await expect(nameOf(page, name)).toHaveCSS('opacity', '1');
-    await expect(nameOf(page, name)).toBeInViewport({ ratio: 1 });
+    const button = shapeButton(page, name);
+    await expect(button).toHaveText(name);
+    const [icon, words] = await button.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element.lastChild ?? element);
+      const picture = element.querySelector('svg') ?? element;
+      return [picture.getBoundingClientRect().bottom, range.getBoundingClientRect().top];
+    });
+    // Firefox measures letters as slightly taller than their line.
+    expect(words).toBeGreaterThan((icon ?? Number.POSITIVE_INFINITY) - 1);
   }
   await search(page).fill('proxy');
   await expect(list(page).getByRole('button')).toHaveText(['Proxy', 'Reverse Proxy']);
-  await shapeButton(page, 'Proxy').focus();
-  await expect(nameOf(page, 'Proxy')).toHaveCSS('opacity', '1');
   await dropShape(page, 'Proxy', { x: 0, y: 0 });
   await expect(node(page, 'Proxy: Proxy')).toHaveCount(1);
 });
@@ -93,7 +93,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`both views are accessible in the ${colorScheme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await tool(page, 'Show as icons').click();
-    await shapeButton(page, 'Cache').hover();
     await expectAccessible(page);
     await tool(page, 'Show as list').click();
     await search(page).fill('qwerty');

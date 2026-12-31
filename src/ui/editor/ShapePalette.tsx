@@ -77,7 +77,7 @@ export function ShapePalette({ toolList, palette, onAdd }: ShapePaletteProps): R
                     onClick={() => onAdd(tool)}
                   >
                     <Icon size={18} color={palette.icons[tool]} aria-hidden="true" />
-                    <span className="tool-name">{toolLabel(tool)}</span>
+                    {toolLabel(tool)}
                   </button>
                 );
               })}

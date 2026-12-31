@@ -682,7 +682,7 @@ select:focus-visible,
 .palette {
   flex: 1;
   min-height: 0;
-  padding: 4px 8px;
+  padding: 2px 8px;
   overflow-y: auto;
 }
 
@@ -714,47 +714,28 @@ select:focus-visible,
 }
 
 .no-tools {
-  margin: 8px;
-  color: var(--muted);
+  margin: 0;
 }
 
-/* Room for the name below the last icon, which would otherwise be cut off. */
-.palette[data-view="icons"] {
-  padding-bottom: 28px;
+.no-tools:not(:empty) {
+  margin: 8px;
+  color: var(--muted);
 }
 
 [data-view="icons"] .tools {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  row-gap: 6px;
 }
 
+/* A name sits close to its icon and far from the one below. */
 [data-view="icons"] .button {
-  position: relative;
-  justify-content: center;
-  min-height: 36px;
-}
-
-[data-view="icons"] .tool-name {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 1;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: var(--text);
-  color: var(--bg);
-  font-size: 12px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-[data-view="icons"] .button:nth-child(even) .tool-name {
-  right: 0;
-  left: auto;
-}
-
-[data-view="icons"] .button:is(:hover, :focus-visible) .tool-name {
-  opacity: 1;
+  flex-direction: column;
+  gap: 0;
+  padding: 3px 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: normal;
 }
 
 .editor-main {

@@ -38,7 +38,7 @@ The list on the left has 24 tools, and in a window 789 px high the last six need
 - R117: With no match, "No tools found" is shown and announced by screen readers. Keys such as Delete and Ctrl/Cmd+Z act on the words, not on the diagram, while the field has focus.
 
 - R118: Beside the field, two buttons show the tools as a list, which is the default, or as icons. The choice is remembered in the browser.
-- R119: As icons, each section shows its tools in two columns without names. A name appears at once when its icon is hovered or focused, and screen readers always hear it. Everything else works as in the list. All 24 tools fit in a window 789 px high without scrolling.
+- R119: As icons, each section shows its tools in two columns, each with its name in small letters below it, on two lines if needed. Everything else works as in the list. All 24 tools fit in a window 789 px high without scrolling.
 - R120: The list is tighter: tools are 28 px high instead of 34, headings are smaller, and the gaps between tools and between sections shrink.
 
 ### Out of scope
@@ -52,7 +52,7 @@ The list on the left has 24 tools, and in a window 789 px high the last six need
 | D37: How are tools found? | By name and related words, as in the icon picker | By name only: "db", "redis" or "s3" would find nothing |
 | D38: Where are the words in the field kept? | In the list itself. They are not part of the diagram | In `EditorViewModel` |
 | D39: Where is the view remembered? | With the theme, in `SettingsStore` | In the diagram: it is a habit of the user, not part of a drawing |
-| D40: How are names shown over icons? | The name of the button itself, placed below the icon | The `title` of the browser: it waits about a second, and does not appear for the keyboard |
+| D40: How are names shown with icons? | Always, below the icon | Only on hover, as first built: finding a tool meant going over the icons one by one |
 
 No new dependency, and no change to stored diagrams.
 
@@ -69,7 +69,7 @@ No new dependency, and no change to stored diagrams.
 
 - T1: `searchTools` → verify: unit tests for names, related words, several words, no match and an empty query
 - T2: The field → verify: browser tests with mouse and keyboard in a short window, accessibility check in both themes
-- T3: The two views and the tighter list → verify: unit test for remembering; browser tests for names on hover and focus, a reload, and everything in view at 789 px
+- T3: The two views and the tighter list → verify: unit test for remembering; browser tests for names below the icons, a reload, and everything in view at 789 px
 - T4: README, changelog, all checks, a look in both themes → verify: every suite passes
 
 ## Traceability
