@@ -1,6 +1,6 @@
 {
   "name": "system-designer",
-  "version": "2026.12.31",
+  "version": "2027.1.1",
   "description": "A small browser-based editor for system design diagrams",
   "license": "MIT",
   "private": true,
