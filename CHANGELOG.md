@@ -8,6 +8,8 @@ In `package.json` the month and day have no leading zero, because npm does not a
 - CDN, Proxy and Reverse Proxy components
 - CDN and Claude in the icon picker
 - The list on the left has three sections: Shapes, Components, and Code and data
+- A search field above it finds tools by name or related word, such as "db" or "redis"; Enter adds the first one
+- It can be shown as icons in two columns, and fits more tools as a list
 
 ## 2026.12.31
 

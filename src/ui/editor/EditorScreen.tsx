@@ -14,9 +14,11 @@ import { ShapePalette } from './ShapePalette';
 import { useShortcuts } from './shortcuts';
 import { TableDialog } from './TableDialog';
 import { Toolbar } from './Toolbar';
+import type { ToolListViewModel } from './ToolListViewModel';
 
 interface EditorScreenProps {
   readonly editor: EditorViewModel;
+  readonly toolList: ToolListViewModel;
   /** Identifies the open diagram; the canvas starts fresh, fitted to view, when it changes. */
   readonly diagramKey: string;
   readonly palette: Palette;
@@ -27,7 +29,8 @@ interface EditorScreenProps {
 }
 
 export function EditorScreen(props: EditorScreenProps): ReactElement {
-  const { editor, diagramKey, palette, measure, toolbarStart, toolbarEnd, notice } = props;
+  const { editor, toolList, diagramKey, palette, measure, toolbarStart, toolbarEnd, notice } =
+    props;
   const state = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
   const canvas = useRef<CanvasHandle>(null);
   useShortcuts(editor);
@@ -57,6 +60,7 @@ export function EditorScreen(props: EditorScreenProps): ReactElement {
     <div className="editor">
       <Toolbar editor={editor} state={state} start={toolbarStart} end={toolbarEnd} />
       <ShapePalette
+        toolList={toolList}
         palette={palette}
         onAdd={(tool) => editor.addNear(tool, canvas.current?.viewCentre() ?? { x: 0, y: 0 })}
       />

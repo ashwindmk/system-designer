@@ -10,6 +10,7 @@ Everything stays in your browser. There is no account, server or tracking.
 
 ## Features
 
+- A list of tools you can search, shown with names or as icons
 - Numbered requirements with checkboxes, next to the design they lead to
 - Shapes for clients, services, single and distributed databases and caches, queues, CDNs, proxies, reverse proxies, load balancers, object storage and external systems
 - Plain boxes, ovals and clouds

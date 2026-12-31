@@ -85,11 +85,12 @@ test('toolbar, shapes and dialogs work with the keyboard alone', async ({ page, 
   await expect(shapeButton(page, 'Service')).toBeVisible();
   // Safari moves between buttons with Option+Tab unless the user changes a setting.
   const next = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
-  const tabTo = async (name: string): Promise<void> => {
+  const back = browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
+  const tabTo = async (name: string, key = next): Promise<void> => {
     const target = page.getByRole('button', { name, exact: true });
     for (let i = 0; i < 40; i++) {
       if (await target.evaluate((element) => element === document.activeElement)) return;
-      await page.keyboard.press(next);
+      await page.keyboard.press(key);
     }
     throw new Error(`Could not reach ${name}`);
   };
@@ -97,7 +98,8 @@ test('toolbar, shapes and dialogs work with the keyboard alone', async ({ page, 
   await tabTo('Service');
   await page.keyboard.press('Enter');
   await expect(node(page, 'Service: Service')).toBeVisible();
-  await tabTo('Duplicate');
+  // Backwards: past the end of any page, Firefox goes on from its last text field, not the top.
+  await tabTo('Duplicate', back);
   await page.keyboard.press('Enter');
   await expect(page.locator('.react-flow__node')).toHaveCount(2);
   await tabTo('Export');

@@ -9,7 +9,7 @@ interface ToolSection {
 }
 
 /** What the palette offers, in its order. A box can be changed to a round or a cloud later. */
-export const TOOL_SECTIONS: readonly ToolSection[] = [
+const TOOL_SECTIONS: readonly ToolSection[] = [
   {
     label: 'Shapes',
     tools: ['requirements', 'box', 'boundary', 'line', 'text', 'icon', 'image'],
@@ -40,4 +40,44 @@ export const TOOLS: readonly Tool[] = TOOL_SECTIONS.flatMap(({ tools }) => tools
 export function toolLabel(tool: Tool): string {
   if (tool === 'line') return 'Line';
   return tool === 'box' ? 'Shape' : NODE_TYPE_SPECS[tool].label;
+}
+
+/** Other words to find a tool by. */
+const RELATED_WORDS: Readonly<Partial<Record<Tool, string>>> = {
+  requirements: 'list checkbox functional',
+  box: 'box rectangle round oval circle cloud',
+  boundary: 'group region vpc subnet container',
+  line: 'arrow connector',
+  text: 'markdown heading title note',
+  icon: 'logo aws symbol',
+  image: 'picture photo png svg',
+  client: 'browser user mobile web app',
+  cdn: 'content delivery edge',
+  proxy: 'forward gateway',
+  reverseProxy: 'gateway nginx',
+  loadBalancer: 'lb elb traffic',
+  cache: 'redis memcached memory',
+  distributedCache: 'redis memcached memory',
+  service: 'server api backend microservice',
+  database: 'db sql nosql',
+  distributedDatabase: 'db sql nosql',
+  queue: 'kafka message broker stream event',
+  objectStorage: 's3 blob bucket file',
+  externalSystem: 'third party internet',
+  table: 'database schema column entity',
+  format: 'json html protobuf graphql payload',
+  code: 'snippet program',
+  mermaid: 'diagram sequence flowchart',
+};
+
+/** The sections with the tools whose name or related words contain every word of the query. */
+export function searchTools(query: string): readonly ToolSection[] {
+  const wanted = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const isWanted = (tool: Tool): boolean => {
+    const text = `${toolLabel(tool)} ${RELATED_WORDS[tool] ?? ''}`.toLowerCase();
+    return wanted.every((word) => text.includes(word));
+  };
+  return TOOL_SECTIONS.map(({ label, tools }) => ({ label, tools: tools.filter(isWanted) })).filter(
+    ({ tools }) => tools.length > 0,
+  );
 }

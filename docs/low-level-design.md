@@ -20,7 +20,7 @@ src/
 │   ├── App.tsx       joins the screens
 │   ├── canvas/       the only place that imports React Flow
 │   ├── shapes/       SVG drawing, outlines, arrow routing, text wrapping, SVG export
-│   ├── editor/       EditorViewModel, DocumentSession, toolbar, palette, save warnings
+│   ├── editor/       EditorViewModel, ToolListViewModel, DocumentSession, toolbar, palette, save warnings
 │   ├── library/      LibraryViewModel, diagram list
 │   ├── export/       ExportViewModel, export dialog
 │   └── theme/        ThemeViewModel
@@ -155,6 +155,8 @@ type ThemeChoice = 'system' | 'light' | 'dark';
 interface SettingsStore {                                       // blocked storage: reads give defaults, writes do nothing
   theme(): ThemeChoice;
   setTheme(theme: ThemeChoice): void;
+  toolView(): ToolView;                                         // 'list' | 'icons'
+  setToolView(view: ToolView): void;
   lastOpened(): DiagramId | null;
   setLastOpened(id: DiagramId): void;
 }

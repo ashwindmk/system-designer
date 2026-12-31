@@ -7,7 +7,7 @@ import { DiagramRepositoryIndexedDb } from '../data/repository/DiagramRepository
 import { err } from '../domain/model/result';
 import { MAX_BACKUP_BYTES } from '../domain/ports/BackupCodec';
 import type { DiagramRepository, StorageError } from '../domain/ports/DiagramRepository';
-import type { SettingsStore, ThemeChoice } from '../domain/ports/SettingsStore';
+import type { SettingsStore, ThemeChoice, ToolView } from '../domain/ports/SettingsStore';
 import { DocumentSession, SAVE_DELAY_MS } from '../ui/editor/DocumentSession';
 import { EditorViewModel } from '../ui/editor/EditorViewModel';
 import { LibraryViewModel } from '../ui/library/LibraryViewModel';
@@ -19,6 +19,8 @@ class SettingsInMemory implements SettingsStore {
   private last: string | null = null;
   theme = (): ThemeChoice => 'system';
   setTheme = (): void => undefined;
+  toolView = (): ToolView => 'list';
+  setToolView = (): void => undefined;
   lastOpened = (): string | null => this.last;
   setLastOpened = (id: string): void => {
     this.last = id;

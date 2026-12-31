@@ -656,13 +656,33 @@ select:focus-visible,
   background: var(--panel);
 }
 
-.palette {
+.tool-search {
   display: flex;
+  gap: 2px;
+  padding: 8px 8px 0;
+}
+
+.tool-search input {
   flex: 1;
-  flex-direction: column;
-  gap: 12px;
+  min-width: 0;
+  margin-right: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.tool-search .button {
+  min-height: 28px;
+  padding: 4px;
+}
+
+.palette {
+  flex: 1;
   min-height: 0;
-  padding: 8px;
+  padding: 4px 8px;
   overflow-y: auto;
 }
 
@@ -674,22 +694,67 @@ select:focus-visible,
   color: var(--muted);
 }
 
-.palette section {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .palette h2 {
-  margin: 4px 8px;
-  font-size: 12px;
+  margin: 6px 8px 2px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
 }
 
+.tools {
+  display: flex;
+  flex-direction: column;
+}
+
 .palette .button {
   gap: 10px;
+  min-height: 28px;
+  padding: 2px 8px;
   cursor: grab;
+}
+
+.no-tools {
+  margin: 8px;
+  color: var(--muted);
+}
+
+/* Room for the name below the last icon, which would otherwise be cut off. */
+.palette[data-view="icons"] {
+  padding-bottom: 28px;
+}
+
+[data-view="icons"] .tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+[data-view="icons"] .button {
+  position: relative;
+  justify-content: center;
+  min-height: 36px;
+}
+
+[data-view="icons"] .tool-name {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-view="icons"] .button:nth-child(even) .tool-name {
+  right: 0;
+  left: auto;
+}
+
+[data-view="icons"] .button:is(:hover, :focus-visible) .tool-name {
+  opacity: 1;
 }
 
 .editor-main {

@@ -1,5 +1,5 @@
 # Search and Views in the List of Tools
-Status: 4 Code | in progress
+Status: 7 Documenting | done
 
 ## Requirements
 
@@ -76,3 +76,10 @@ No new dependency, and no change to stored diagrams.
 
 | Requirement | Code | Test |
 |---|---|---|
+| R113, R115, R116, R117 | `ui/editor/ShapePalette.tsx` | `toolList.spec.ts` |
+| R114 | `domain/model/tools.ts` | `tools.test.ts`, `toolList.spec.ts` |
+| R118 | `ui/editor/ToolListViewModel.ts`, `data/settings/SettingsStoreLocal.ts` | `SettingsStoreLocal.test.ts`, `toolList.spec.ts` |
+| R119 | `ui/editor/ShapePalette.tsx`, `ui/app.css` | `toolList.spec.ts` |
+| R120 | `ui/app.css` | Looked at in both themes |
+
+UI tests are in `tests/e2e/`. Other tests sit beside the code.
