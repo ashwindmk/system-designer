@@ -3,19 +3,16 @@
 A version is the date of its release, as yyyy.mm.dd, and holds everything finished since the one before.
 In `package.json` the month and day have no leading zero, because npm does not allow one.
 
-## Unreleased
-
-- CDN, Proxy and Reverse Proxy components
-- CDN and Claude in the icon picker
-- The list on the left has four groups: requirements and text, shapes, components, and code and data
-- A search field above it finds tools by name or related word, such as "db" or "redis"; Enter adds the first one
-- It can be shown as icons in two columns, and fits more tools as a list
-
 ## 2026.12.31
 
 - Texts are written as markdown: headings, bold, italic, strikethrough, code and lists, over several lines
 - Markdown headings replace the list of text styles; the texts of existing diagrams look as before
 - Enter starts a new line while a text is edited; Ctrl/Cmd + Enter or a click elsewhere saves
+- CDN, Proxy and Reverse Proxy components
+- CDN and Claude in the icon picker
+- The list on the left has four groups: requirements and text, shapes, components, and code and data
+- A search field above it finds tools by name or related word, such as "db" or "redis"; Enter adds the first one
+- It can be shown as icons in two columns, and fits more tools as a list
 
 ## 2026.12.29
 
