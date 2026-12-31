@@ -1,8 +1,7 @@
 import type { DiagramId } from '../../domain/model/diagram';
-import type { SettingsStore, ThemeChoice, ToolView } from '../../domain/ports/SettingsStore';
+import type { SettingsStore, ThemeChoice } from '../../domain/ports/SettingsStore';
 
 const THEME_KEY = 'system-designer.theme';
-const TOOL_VIEW_KEY = 'system-designer.tool-view';
 const LAST_OPENED_KEY = 'system-designer.last-opened';
 
 /** `storage` is a function because merely reading `window.localStorage` throws when it is blocked. */
@@ -16,14 +15,6 @@ export class SettingsStoreLocal implements SettingsStore {
 
   setTheme(theme: ThemeChoice): void {
     this.write(THEME_KEY, theme);
-  }
-
-  toolView(): ToolView {
-    return this.read(TOOL_VIEW_KEY) === 'icons' ? 'icons' : 'list';
-  }
-
-  setToolView(view: ToolView): void {
-    this.write(TOOL_VIEW_KEY, view);
   }
 
   lastOpened(): DiagramId | null {

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { dropShape, MOD, node, shapeButton, tool } from './helpers';
+import { dropShape, MOD, node, shapeButton } from './helpers';
 
 const search = (page: Page): Locator => page.getByRole('searchbox', { name: 'Search tools' });
 const list = (page: Page): Locator => page.getByRole('navigation', { name: 'Tools' });
@@ -54,23 +54,10 @@ test('the field stays in view while the list scrolls', async ({ page }) => {
   await expect(search(page)).toBeInViewport({ ratio: 1 });
 });
 
-test('icons fill two columns with their names below, and are remembered', async ({ page }) => {
+test('icons fill two columns with their names below', async ({ page }) => {
   await page.setViewportSize({ width: 1512, height: 789 });
-  const hidden = (): Promise<{ below: number; beside: number }> =>
-    list(page).evaluate((nav) => ({
-      below: nav.scrollHeight - nav.clientHeight,
-      beside: nav.scrollWidth - nav.clientWidth,
-    }));
-  const asList = await hidden();
-  await tool(page, 'Show as icons').click();
-  await page.reload();
-  await expect(tool(page, 'Show as list')).toBeVisible();
-  await expect(tool(page, 'Show as icons')).toHaveCount(0);
-
-  // How much fits depends on the letters of the system: wide ones put more names on two lines.
-  const asIcons = await hidden();
-  expect(asIcons.below).toBeLessThan(asList.below);
-  expect(asIcons.beside).toBe(0);
+  const beside = await list(page).evaluate((nav) => nav.scrollWidth - nav.clientWidth);
+  expect(beside).toBe(0);
   const lefts = await list(page)
     .getByRole('button')
     .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().left));
@@ -95,11 +82,8 @@ test('icons fill two columns with their names below, and are remembered', async 
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`both views are accessible in the ${colorScheme} theme`, async ({ page }) => {
+  test(`the list is accessible without a match in the ${colorScheme} theme`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await tool(page, 'Show as icons').click();
-    await expectAccessible(page);
-    await tool(page, 'Show as list').click();
     await search(page).fill('qwerty');
     await expectAccessible(page);
   });

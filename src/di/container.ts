@@ -6,7 +6,6 @@ import { DiagramRepositoryIndexedDb } from '../data/repository/DiagramRepository
 import { SettingsStoreLocal } from '../data/settings/SettingsStoreLocal';
 import { DocumentSession } from '../ui/editor/DocumentSession';
 import { EditorViewModel } from '../ui/editor/EditorViewModel';
-import { ToolListViewModel } from '../ui/editor/ToolListViewModel';
 import { ExportViewModel } from '../ui/export/ExportViewModel';
 import { LibraryViewModel } from '../ui/library/LibraryViewModel';
 import { createFittingSize } from '../ui/shapes/fittingSize';
@@ -21,7 +20,6 @@ export interface Container {
   readonly library: LibraryViewModel;
   readonly exporter: ExportViewModel;
   readonly theme: ThemeViewModel;
-  readonly toolList: ToolListViewModel;
   readonly measure: MeasureText;
 }
 
@@ -44,6 +42,5 @@ export function createContainer(): Container {
   const library = new LibraryViewModel(session, repository, settings, new BackupCodecJson());
   const exporter = new ExportViewModel(session, new ImageEncoderBrowser(), measure);
   const theme = new ThemeViewModel(settings, matchMedia('(prefers-color-scheme: dark)'));
-  const toolList = new ToolListViewModel(settings);
-  return { editor, session, library, exporter, theme, toolList, measure };
+  return { editor, session, library, exporter, theme, measure };
 }

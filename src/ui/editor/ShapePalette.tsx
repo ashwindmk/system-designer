@@ -1,12 +1,9 @@
-import { LayoutGrid, List } from 'lucide-react';
-import { type FormEvent, type ReactElement, useState, useSyncExternalStore } from 'react';
+import { type FormEvent, type ReactElement, useState } from 'react';
 import { version } from '../../../package.json';
 import { searchTools, type Tool, toolLabel } from '../../domain/model/tools';
 import type { Palette } from '../shapes/palette';
 import { TOOL_ICONS } from '../shapes/toolIcons';
 import { writeDraggedTool } from './dragType';
-import { ToolButton } from './ToolButton';
-import type { ToolListViewModel } from './ToolListViewModel';
 
 /** The release date as yyyy.mm.dd. npm allows no zero before the month or day. */
 const RELEASE = version
@@ -15,14 +12,12 @@ const RELEASE = version
   .join('.');
 
 interface ShapePaletteProps {
-  readonly toolList: ToolListViewModel;
   readonly palette: Palette;
   readonly onAdd: (tool: Tool) => void;
 }
 
 /** Drag a shape onto the canvas, or click it to add it in the middle. */
-export function ShapePalette({ toolList, palette, onAdd }: ShapePaletteProps): ReactElement {
-  const { view } = useSyncExternalStore(toolList.subscribe, toolList.getSnapshot);
+export function ShapePalette({ palette, onAdd }: ShapePaletteProps): ReactElement {
   const [query, setQuery] = useState('');
   const sections = searchTools(query);
 
@@ -46,14 +41,9 @@ export function ShapePalette({ toolList, palette, onAdd }: ShapePaletteProps): R
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => event.key === 'Escape' && setQuery('')}
           />
-          <ToolButton
-            icon={view === 'list' ? LayoutGrid : List}
-            label={view === 'list' ? 'Show as icons' : 'Show as list'}
-            onClick={() => toolList.toggle()}
-          />
         </form>
       </search>
-      <nav className="palette" data-view={view} aria-label="Tools">
+      <nav className="palette" aria-label="Tools">
         {sections.map(({ label, tools }) => (
           <section key={label} className="tools" aria-label={label}>
             {tools.map((tool) => {

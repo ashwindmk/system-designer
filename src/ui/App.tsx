@@ -13,7 +13,6 @@ import { EditorScreen } from './editor/EditorScreen';
 import type { EditorViewModel } from './editor/EditorViewModel';
 import { SaveNotice } from './editor/SaveNotice';
 import { ToolButton } from './editor/ToolButton';
-import type { ToolListViewModel } from './editor/ToolListViewModel';
 import { ExportDialog } from './export/ExportDialog';
 import type { ExportViewModel } from './export/ExportViewModel';
 import { ConfirmLeaveDialog } from './library/ConfirmLeaveDialog';
@@ -39,12 +38,11 @@ interface AppProps {
   readonly library: LibraryViewModel;
   readonly exporter: ExportViewModel;
   readonly theme: ThemeViewModel;
-  readonly toolList: ToolListViewModel;
   readonly measure: MeasureText;
 }
 
 export function App(props: AppProps): ReactElement {
-  const { editor, session, library, exporter, theme, toolList, measure } = props;
+  const { editor, session, library, exporter, theme, measure } = props;
   const { content } = useSyncExternalStore(editor.subscribe, editor.getSnapshot);
   const { id, name, save, viewKey } = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const { confirmLeave } = useSyncExternalStore(library.subscribe, library.getSnapshot);
@@ -85,7 +83,6 @@ export function App(props: AppProps): ReactElement {
     <>
       <EditorScreen
         editor={editor}
-        toolList={toolList}
         diagramKey={String(viewKey)}
         palette={isDark ? DARK_PALETTE : LIGHT_PALETTE}
         measure={measure}

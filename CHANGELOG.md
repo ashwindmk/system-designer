@@ -12,7 +12,7 @@ In `package.json` the month and day have no leading zero, because npm does not a
 - CDN and Claude in the icon picker
 - The list on the left has four groups: requirements and text, shapes, components, and code and data
 - A search field above it finds tools by name or related word, such as "db" or "redis"; Enter adds the first one
-- It can be shown as icons in two columns, and fits more tools as a list
+- It shows the tools as icons in two columns, with their names below, so that more of them fit
 
 ## 2026.12.29
 
