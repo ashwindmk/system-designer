@@ -1,0 +1,80 @@
+# CDN, Proxies and Panel Sections
+Status: 4 Code | in progress
+
+## Requirements
+
+A design often has a CDN, a proxy or a reverse proxy, and today each has to be a plain shape with a typed name. The left panel is one list of 21 entries, which mixes drawing shapes with system components.
+
+### Components
+- R107: The left panel offers CDN, Proxy and Reverse Proxy. Each is dragged or clicked onto the canvas, and is named, resized, connected, copied, undone, saved and exported like Service.
+- R108: Each has its own symbol, readable at 18 px in both themes. CDN is a globe with four edge locations around it. Proxy is several clients going through a box and out. Reverse Proxy is one request coming into a box and spreading to several servers.
+
+### Icons
+- R109: The icon picker offers CDN, a symbol in the colour of the other symbols, and Claude, a logo in its own colours. Searching "cdn" finds CDN, Cloudflare and Amazon CloudFront. Searching "claude", "anthropic" or "ai" finds Claude.
+
+Cloudflare is already in the icon picker and does not change.
+
+### Panel
+- R110: The left panel has three sections, each with a heading that screen readers announce:
+
+| Section | Entries, in order |
+|---|---|
+| Shapes | Requirements, Shape, Boundary, Line, Text, Icon, Image |
+| Components | Client, CDN, Proxy, Reverse Proxy, Load Balancer, Cache, Distributed Cache, Service, Database, Distributed Database, Queue, Object Storage, External System |
+| Code and data | Table, Format, Code, Mermaid |
+
+- R111: Every entry can be reached by mouse and keyboard in a short window. The version line stays visible.
+
+### Existing diagrams
+- R112: Existing diagrams and backup files open unchanged. An earlier version of the app asks for a reload instead of opening a diagram saved by this one (R45).
+
+### Out of scope
+- Sections that can be folded, reordered or searched
+- A separate Cloudflare component; the logo can be placed on or beside a CDN
+- Logos of other proxies. NGINX is already there
+
+### Assumptions
+- "Proxy" is a forward proxy, on the side of the clients.
+
+## High-Level Design
+
+| Decision | Choice | Rejected |
+|---|---|---|
+| D34: How are the new components stored? | As three node types, like the other components | One type with a variant: less obvious in the panel, and unlike everything else |
+| D35: Where do the symbols come from? | Drawn by us, like the queue and distributed ones, because Lucide has none for these | The nearest Lucide symbols: Proxy, Reverse Proxy and Load Balancer would be hard to tell apart |
+| D36: Where does the Claude logo come from? | The CC0 collection of the other logos, through `scripts/importLogos.mjs` | Copying it by hand |
+
+No new dependency. Logos remain trademarks of their owners, as for the existing ones.
+
+## Low-Level Design
+
+- `domain/model/nodeTypes.ts`: `cdn`, `proxy` and `reverseProxy`, with the size of the other components.
+- `domain/model/tools.ts`: `TOOLS` becomes `TOOL_SECTIONS`, a list of `{ label, tools }`.
+- `domain/model/iconNames.ts`: symbol `cdn`, logo `claude`.
+- `ui/shapes/TrafficIcons.tsx`: `CdnIcon`, `ProxyIcon`, `ReverseProxyIcon`, used in `toolIcons.ts`; `CdnIcon` also in `iconSet.ts`.
+- `ui/shapes/palette.ts`: colours for the three types. The proxies share the purple of Load Balancer; CDN is cyan.
+- `ui/shapes/logoSet.ts`, `logoArt.ts`, `scripts/importLogos.mjs`: the Claude logo. The other logos must come out of the import unchanged.
+- `ui/editor/ShapePalette.tsx`: one labelled group for each section.
+- `data/schema.ts`: `SCHEMA_VERSION` becomes 9, because earlier versions do not know the new types and icons. Nothing is converted. Going back needs a backup made before.
+
+### Tasks
+
+- T1: Node types, symbols, colours, version 9 → verify: unit tests for drawing and the backup round trip, a version 8 file opens unchanged
+- T2: CDN and Claude in the icon picker → verify: unit tests for searching; the import changes only the Claude line
+- T3: Sections in the panel → verify: every tool is in exactly one section (unit); order, headings, short window and accessibility (browser)
+- T4: README, changelog, all checks, a look in both themes and at an export → verify: every suite passes
+
+### Tests
+
+| Requirement | Unit | Browser |
+|---|---|---|
+| R107 | Backup round trip | Add, rename and connect each; export |
+| R108 | Each draws its symbol | Look at both themes |
+| R109 | Search words | Place both icons |
+| R110, R111 | Each tool in one section | Order, headings, short window, accessibility check |
+| R112 | Version 8 file | |
+
+## Traceability
+
+| Requirement | Code | Test |
+|---|---|---|
