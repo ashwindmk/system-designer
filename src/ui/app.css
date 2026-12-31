@@ -682,7 +682,7 @@ select:focus-visible,
 .palette {
   flex: 1;
   min-height: 0;
-  padding: 2px 8px;
+  padding: 6px 8px;
   overflow-y: auto;
 }
 
@@ -694,16 +694,15 @@ select:focus-visible,
   color: var(--muted);
 }
 
-.palette h2 {
-  margin: 6px 8px 2px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
 .tools {
   display: flex;
   flex-direction: column;
+}
+
+.tools + .tools {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
 }
 
 .palette .button {

@@ -4,16 +4,15 @@ import { NODE_TYPE_SPECS, type NodeType } from './nodeTypes';
 export type Tool = NodeType | 'line';
 
 interface ToolSection {
+  /** Not shown, but read out by screen readers. */
   readonly label: string;
   readonly tools: readonly Tool[];
 }
 
 /** What the palette offers, in its order. A box can be changed to a round or a cloud later. */
 const TOOL_SECTIONS: readonly ToolSection[] = [
-  {
-    label: 'Shapes',
-    tools: ['requirements', 'box', 'boundary', 'line', 'text', 'icon', 'image'],
-  },
+  { label: 'Notes', tools: ['requirements', 'text'] },
+  { label: 'Shapes', tools: ['box', 'boundary', 'line', 'icon', 'image'] },
   {
     label: 'Components',
     tools: [

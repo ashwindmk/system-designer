@@ -39,7 +39,7 @@ The list on the left has 24 tools, and in a window 789 px high the last six need
 
 - R118: Beside the field, two buttons show the tools as a list, which is the default, or as icons. The choice is remembered in the browser.
 - R119: As icons, each section shows its tools in two columns, each with its name in small letters below it, on two lines if needed. Everything else works as in the list. All 24 tools fit in a window 789 px high without scrolling.
-- R120: The list is tighter: tools are 28 px high instead of 34, headings are smaller, and the gaps between tools and between sections shrink.
+- R120: The list is tighter: tools are 28 px high instead of 34, without gaps, and a thin line takes the place of each heading.
 
 ### Out of scope
 - Searching the icons from this field; the Icon tool has its own search

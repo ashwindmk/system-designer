@@ -25,7 +25,8 @@ test.describe('shapes', () => {
   test('palette offers every tool in order, in sections', async ({ page }) => {
     const list = page.getByRole('navigation', { name: 'Tools' });
     const sections = {
-      Shapes: ['Requirements', 'Shape', 'Boundary', 'Line', 'Text', 'Icon', 'Image'],
+      Notes: ['Requirements', 'Text'],
+      Shapes: ['Shape', 'Boundary', 'Line', 'Icon', 'Image'],
       Components: [
         'Client',
         'CDN',
@@ -43,7 +44,8 @@ test.describe('shapes', () => {
       ],
       'Code and data': ['Table', 'Format', 'Code', 'Mermaid'],
     };
-    await expect(list.getByRole('heading')).toHaveText(Object.keys(sections));
+    await expect(list.getByRole('region')).toHaveCount(4);
+    await expect(list.getByRole('heading')).toHaveCount(0);
     await expect(list.getByRole('button')).toHaveText(Object.values(sections).flat());
     for (const [name, tools] of Object.entries(sections)) {
       await expect(list.getByRole('region', { name }).getByRole('button')).toHaveText(tools);

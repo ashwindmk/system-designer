@@ -15,11 +15,12 @@ A design often has a CDN, a proxy or a reverse proxy, and today each has to be a
 Cloudflare is already in the icon picker and does not change.
 
 ### Panel
-- R110: The left panel has three sections, each with a heading that screen readers announce:
+- R110: The left panel has four sections with a line between them. Their names are not shown, but screen readers announce them:
 
 | Section | Entries, in order |
 |---|---|
-| Shapes | Requirements, Shape, Boundary, Line, Text, Icon, Image |
+| Notes | Requirements, Text |
+| Shapes | Shape, Boundary, Line, Icon, Image |
 | Components | Client, CDN, Proxy, Reverse Proxy, Load Balancer, Cache, Distributed Cache, Service, Database, Distributed Database, Queue, Object Storage, External System |
 | Code and data | Table, Format, Code, Mermaid |
 
@@ -61,7 +62,7 @@ No new dependency. Logos remain trademarks of their owners, as for the existing 
 
 - T1: Node types, symbols, colours, version 9 → verify: unit tests for drawing and the backup round trip, a version 8 file opens unchanged
 - T2: CDN and Claude in the icon picker → verify: unit tests for searching; the import changes only the Claude line
-- T3: Sections in the panel → verify: every tool is in exactly one section (unit); order, headings, short window and accessibility (browser)
+- T3: Sections in the panel → verify: every tool is in exactly one section (unit); order, sections, short window and accessibility (browser)
 - T4: README, changelog, all checks, a look in both themes and at an export → verify: every suite passes
 
 ### Tests
@@ -71,7 +72,7 @@ No new dependency. Logos remain trademarks of their owners, as for the existing 
 | R107 | Backup round trip | Add each, rename one; look at an export |
 | R108 | Each draws its symbol | Look at both themes |
 | R109 | Search words | Look at both icons |
-| R110, R111 | Each tool in one section | Order, headings, short window, accessibility check |
+| R110, R111 | Each tool in one section | Order, sections, short window, accessibility check |
 | R112 | Version 8 file | |
 
 ## Traceability

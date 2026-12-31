@@ -62,26 +62,23 @@ export function ShapePalette({ toolList, palette, onAdd }: ShapePaletteProps): R
       </search>
       <nav className="palette" data-view={view} aria-label="Tools">
         {sections.map(({ label, tools }) => (
-          <section key={label} aria-label={label}>
-            <h2>{label}</h2>
-            <div className="tools">
-              {tools.map((tool) => {
-                const Icon = TOOL_ICONS[tool];
-                return (
-                  <button
-                    key={tool}
-                    type="button"
-                    className="button"
-                    draggable
-                    onDragStart={(event) => writeDraggedTool(event.dataTransfer, tool)}
-                    onClick={() => onAdd(tool)}
-                  >
-                    <Icon size={18} color={palette.icons[tool]} aria-hidden="true" />
-                    {toolLabel(tool)}
-                  </button>
-                );
-              })}
-            </div>
+          <section key={label} className="tools" aria-label={label}>
+            {tools.map((tool) => {
+              const Icon = TOOL_ICONS[tool];
+              return (
+                <button
+                  key={tool}
+                  type="button"
+                  className="button"
+                  draggable
+                  onDragStart={(event) => writeDraggedTool(event.dataTransfer, tool)}
+                  onClick={() => onAdd(tool)}
+                >
+                  <Icon size={18} color={palette.icons[tool]} aria-hidden="true" />
+                  {toolLabel(tool)}
+                </button>
+              );
+            })}
           </section>
         ))}
         <p className="no-tools" role="status">

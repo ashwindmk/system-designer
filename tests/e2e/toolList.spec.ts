@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 test('typing shows only the tools that match, and Escape shows all again', async ({ page }) => {
   await search(page).fill('db');
   await expect(list(page).getByRole('button')).toHaveText(['Database', 'Distributed Database']);
-  await expect(list(page).getByRole('heading')).toHaveText(['Components']);
+  await expect(list(page).getByRole('region')).toHaveCount(1);
   await shapeButton(page, 'Database').click();
   await expect(node(page, 'Database: Database')).toHaveCount(1);
   await expect(search(page)).toHaveValue('db');
