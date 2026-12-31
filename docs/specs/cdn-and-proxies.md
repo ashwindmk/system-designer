@@ -1,4 +1,4 @@
-# CDN, Proxies and Panel Sections
+# CDN, Proxies, More Components and Panel Sections
 Status: 7 Documenting | done
 
 ## Requirements
@@ -8,6 +8,8 @@ A design often has a CDN, a proxy or a reverse proxy, and today each has to be a
 ### Components
 - R107: The left panel offers CDN, Proxy and Reverse Proxy. Each is dragged or clicked onto the canvas, and is named, resized, connected, copied, undone, saved and exported like Service.
 - R108: Each has its own symbol, readable at 18 px in both themes. CDN is a globe with four edge locations around it. Proxy is several clients going through a box and out. Reverse Proxy is one request coming into a box and spreading to several servers.
+
+- R121: The left panel also offers API Gateway, Worker and Search Index, which work in the same way. Their symbols are an open door, a cog, and lines of text with a magnifier. They came after the first release of the others.
 
 ### Icons
 - R109: The icon picker offers CDN, a symbol in the colour of the other symbols, and Claude, a logo in its own colours. Searching "cdn" finds CDN, Cloudflare and Amazon CloudFront. Searching "claude", "anthropic" or "ai" finds Claude.
@@ -21,7 +23,7 @@ Cloudflare is already in the icon picker and does not change.
 |---|---|
 | Notes | Requirements, Text |
 | Shapes | Shape, Boundary, Line, Icon, Image |
-| Components | Client, CDN, Proxy, Reverse Proxy, Load Balancer, Cache, Distributed Cache, Service, Database, Distributed Database, Queue, Object Storage, External System |
+| Components | Client, CDN, Proxy, Reverse Proxy, Load Balancer, API Gateway, Cache, Distributed Cache, Service, Worker, Database, Distributed Database, Search Index, Queue, Object Storage, External System |
 | Code and data | Table, Format, Code, Mermaid |
 
 - R111: Every entry can be reached by mouse and keyboard in a short window. The version line stays visible.
@@ -56,7 +58,7 @@ No new dependency. Logos remain trademarks of their owners, as for the existing 
 - `ui/shapes/palette.ts`: colours for the three types. The proxies share the purple of Load Balancer; CDN is cyan.
 - `ui/shapes/logoSet.ts`, `logoArt.ts`, `scripts/importLogos.mjs`: the Claude logo. The other logos must come out of the import unchanged.
 - `ui/editor/ShapePalette.tsx`: one labelled group for each section.
-- `data/schema.ts`: `SCHEMA_VERSION` becomes 9, because earlier versions do not know the new types and icons. Nothing is converted. Going back needs a backup made before.
+- `data/schema.ts`: `SCHEMA_VERSION` becomes 9, and 10 with R121, because earlier versions do not know the new types and icons. Nothing is converted. Going back needs a backup made before.
 
 ### Tasks
 
@@ -82,6 +84,7 @@ UI tests are in `tests/e2e/`. Other tests sit beside the code.
 | Requirement | Code | Test |
 |---|---|---|
 | R107 | `domain/model/nodeTypes.ts` | `edit.test.ts`, `BackupCodecJson.test.ts`, `editor.spec.ts` |
+| R121 | `domain/model/nodeTypes.ts`, `ui/shapes/toolIcons.ts` | `tools.test.ts`, `BackupCodecJson.test.ts`, `editor.spec.ts` |
 | R108 | `ui/shapes/TrafficIcons.tsx`, `ui/shapes/palette.ts` | `shapes.test.tsx`, `editor.spec.ts` |
 | R109 | `ui/shapes/iconSet.ts`, `ui/shapes/logoSet.ts` | `shapes.test.tsx` |
 | R110, R111 | `domain/model/tools.ts`, `ui/editor/ShapePalette.tsx` | `tools.test.ts`, `editor.spec.ts`, `quality.spec.ts` |

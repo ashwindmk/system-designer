@@ -116,8 +116,8 @@ describe('BackupCodecJson', () => {
     expect(node).not.toHaveProperty('style');
   });
 
-  test('opens a version 8 file unchanged', () => {
-    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 8 }));
+  test.each([8, 9])('opens a version %i file unchanged', (version) => {
+    const result = decodeWith((file) => Object.assign(file, { schemaVersion: version }));
     expect(result).toEqual(decodeWith(() => undefined));
     expect(result.ok).toBe(true);
   });
@@ -164,8 +164,8 @@ describe('BackupCodecJson', () => {
   });
 
   test('rejects a file from a newer version', () => {
-    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 10 }));
-    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 10 } });
+    const result = decodeWith((file) => Object.assign(file, { schemaVersion: 11 }));
+    expect(result).toEqual({ ok: false, error: { kind: 'newerVersion', version: 11 } });
   });
 
   test.each(['null', '[]', '"text"', '3'])('rejects %s as a file', (source) => {

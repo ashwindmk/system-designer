@@ -33,11 +33,14 @@ test.describe('shapes', () => {
         'Proxy',
         'Reverse Proxy',
         'Load Balancer',
+        'API Gateway',
         'Cache',
         'Distributed Cache',
         'Service',
+        'Worker',
         'Database',
         'Distributed Database',
+        'Search Index',
         'Queue',
         'Object Storage',
         'External System',
@@ -84,9 +87,10 @@ test.describe('shapes', () => {
     expect(Math.abs(dropped.y - canvas.y + 50)).toBeLessThanOrEqual(6);
   });
 
-  test('requests go through a CDN, a proxy and a reverse proxy', async ({ page }) => {
-    for (const [index, name] of ['CDN', 'Proxy', 'Reverse Proxy'].entries()) {
-      await dropShape(page, name, { x: index * 220 - 220, y: 0 });
+  test('every component of the way to a service has its own symbol', async ({ page }) => {
+    const names = ['CDN', 'Proxy', 'Reverse Proxy', 'API Gateway', 'Worker', 'Search Index'];
+    for (const [index, name] of names.entries()) {
+      await dropShape(page, name, { x: (index % 3) * 220 - 220, y: index < 3 ? -100 : 100 });
       await expect(node(page, `${name}: ${name}`).locator('svg svg')).toHaveCount(1);
     }
     await rename(page, node(page, 'CDN: CDN'), 'Pictures');

@@ -3,7 +3,7 @@ Status: 7 Documenting | done
 
 ## Requirements
 
-The list on the left has 24 tools, and in a window 789 px high the last six need scrolling.
+The list on the left had 24 tools when this was written, and in a window 789 px high the last six needed scrolling.
 
 - R113: A search field stays above the list, however far the list is scrolled.
 - R114: Given words in the field, only tools whose name or related words contain all of them are shown, in any case. Sections without a match are hidden.
@@ -19,12 +19,15 @@ The list on the left has 24 tools, and in a window 789 px high the last six need
 | Image | picture photo png svg |
 | Client | browser user mobile web app |
 | CDN | content delivery edge |
-| Proxy | forward gateway |
-| Reverse Proxy | gateway nginx |
+| Proxy | forward |
+| Reverse Proxy | nginx |
 | Load Balancer | lb elb traffic |
+| API Gateway | auth rate limit routing entry |
 | Cache, Distributed Cache | redis memcached memory |
 | Service | server api backend microservice |
+| Worker | job task consumer background async cron |
 | Database, Distributed Database | db sql nosql |
+| Search Index | elasticsearch full text autocomplete |
 | Queue | kafka message broker stream event |
 | Object Storage | s3 blob bucket file |
 | External System | third party internet |
@@ -37,7 +40,7 @@ The list on the left has 24 tools, and in a window 789 px high the last six need
 - R116: Escape empties the field. Clicking or dragging a tool keeps the words.
 - R117: With no match, "No tools found" is shown and announced by screen readers. Keys such as Delete and Ctrl/Cmd+Z act on the words, not on the diagram, while the field has focus.
 - R118: The tools are always shown as icons. There is no list view, and nothing to choose.
-- R119: Each section shows its tools in two columns, each with its name in small letters below it, on two lines if needed. On a Mac all 24 tools fit in a window 789 px high; systems with wider letters put more names on two lines, and may scroll a little.
+- R119: Each section shows its tools in two columns, each with its name in small letters below it, on two lines if needed. On a Mac all 27 tools fit in a window 835 px high, and shorter ones scroll. Systems with wider letters put more names on two lines, and need a little more.
 - R120: Sections are divided by a thin line.
 
 ### Out of scope

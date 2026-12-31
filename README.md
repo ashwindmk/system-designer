@@ -12,7 +12,7 @@ Everything stays in your browser. There is no account, server or tracking.
 
 - A list of tools you can search
 - Numbered requirements with checkboxes, next to the design they lead to
-- Shapes for clients, services, single and distributed databases and caches, queues, CDNs, proxies, reverse proxies, load balancers, object storage and external systems
+- Shapes for clients, services, workers, single and distributed databases and caches, queues, CDNs, proxies, reverse proxies, load balancers, API gateways, search indexes, object storage and external systems
 - Plain boxes, ovals and clouds
 - Text written as markdown, with headings, bold, italic, code and lists, aligned left, centre or right
 - Almost 200 icons to place on their own, with or without text: users, devices and clouds, and logos such as AWS, Azure, Cloudflare, Redis, Kafka and Claude

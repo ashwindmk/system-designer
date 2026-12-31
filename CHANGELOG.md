@@ -8,7 +8,7 @@ In `package.json` the month and day have no leading zero, because npm does not a
 - Texts are written as markdown: headings, bold, italic, strikethrough, code and lists, over several lines
 - Markdown headings replace the list of text styles; the texts of existing diagrams look as before
 - Enter starts a new line while a text is edited; Ctrl/Cmd + Enter or a click elsewhere saves
-- CDN, Proxy and Reverse Proxy components
+- CDN, Proxy, Reverse Proxy, API Gateway, Worker and Search Index components
 - CDN and Claude in the icon picker
 - The list on the left has four groups: requirements and text, shapes, components, and code and data
 - A search field above it finds tools by name or related word, such as "db" or "redis"; Enter adds the first one

@@ -23,7 +23,7 @@ test('typing shows only the tools that match, and Escape shows all again', async
   await expect(search(page)).toHaveValue('db');
   await search(page).press('Escape');
   await expect(search(page)).toHaveValue('');
-  await expect(list(page).getByRole('button')).toHaveCount(24);
+  await expect(list(page).getByRole('button')).toHaveCount(27);
 });
 
 test('Enter adds the first match, and nothing without one', async ({ page }) => {
