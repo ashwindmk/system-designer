@@ -54,7 +54,7 @@ import {
   ListChecks,
   Lock,
   LockOpen,
-  type LucideIcon,
+  type LucideProps,
   Mail,
   Map as MapIcon,
   MapPin,
@@ -109,6 +109,7 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
+import type { ComponentType } from 'react';
 import {
   ICON_NAMES,
   type IconName,
@@ -116,9 +117,12 @@ import {
   type SymbolName,
 } from '../../domain/model/iconNames';
 import { LOGO_SET } from './logoSet';
+import { CdnIcon } from './TrafficIcons';
 
 interface SymbolEntry {
-  readonly icon: LucideIcon;
+  readonly icon: ComponentType<LucideProps>;
+  /** Missing where the name itself reads well. */
+  readonly label?: string;
   /** Other words to find it by. */
   readonly words: string;
 }
@@ -155,6 +159,7 @@ export const SYMBOL_SET: Readonly<Record<SymbolName, SymbolEntry>> = {
   cpu: { icon: Cpu, words: 'processor compute' },
   memoryStick: { icon: MemoryStick, words: 'ram cache' },
   network: { icon: Network, words: 'topology lan' },
+  cdn: { icon: CdnIcon, label: 'CDN', words: 'content delivery network edge cache' },
   router: { icon: Router, words: 'gateway switch' },
   wifi: { icon: Wifi, words: 'wireless' },
   radio: { icon: Radio, words: 'broadcast antenna' },
@@ -239,6 +244,8 @@ export const isLogo = (name: IconName): name is LogoName => name in LOGO_SET;
 /** 'creditCard' becomes 'Credit card'. */
 export function iconLabel(name: IconName): string {
   if (isLogo(name)) return LOGO_SET[name].label;
+  const { label } = SYMBOL_SET[name];
+  if (label) return label;
   const words = name.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

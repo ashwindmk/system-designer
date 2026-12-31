@@ -93,6 +93,7 @@ const LOGOS = {
   okta: 'okta-icon',
   twilio: 'twilio-icon',
   openai: 'openai-icon',
+  claude: 'claude-icon',
 };
 
 /** The name beside the SQLite symbol would leave both too small to see. */

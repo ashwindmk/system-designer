@@ -94,4 +94,5 @@ export const LOGO_SET: Readonly<Record<LogoName, LogoEntry>> = {
   okta: { label: 'Okta', words: 'login identity', isDark: true },
   twilio: { label: 'Twilio', words: 'sms phone message' },
   openai: { label: 'OpenAI', words: 'ai llm gpt chatgpt', isDark: true },
+  claude: { label: 'Claude', words: 'anthropic ai llm' },
 };

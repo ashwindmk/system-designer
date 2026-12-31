@@ -11,7 +11,7 @@ export const tool = (page: Page, name: string): Locator =>
   page.getByRole('button', { name, exact: true });
 
 export const shapeButton = (page: Page, name: string): Locator =>
-  page.getByRole('navigation', { name: 'Shapes' }).getByRole('button', { name, exact: true });
+  page.getByRole('navigation', { name: 'Tools' }).getByRole('button', { name, exact: true });
 
 export interface Point {
   readonly x: number;

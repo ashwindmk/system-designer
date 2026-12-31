@@ -25,6 +25,7 @@ import type { ComponentType } from 'react';
 import type { Tool } from '../../domain/model/tools';
 import { DistributedCacheIcon, DistributedDatabaseIcon } from './DistributedIcons';
 import { QueueIcon } from './QueueIcon';
+import { CdnIcon, ProxyIcon, ReverseProxyIcon } from './TrafficIcons';
 
 export const TOOL_ICONS: Readonly<Record<Tool, ComponentType<LucideProps>>> = {
   client: Monitor,
@@ -35,6 +36,9 @@ export const TOOL_ICONS: Readonly<Record<Tool, ComponentType<LucideProps>>> = {
   distributedCache: DistributedCacheIcon,
   queue: QueueIcon,
   loadBalancer: Network,
+  cdn: CdnIcon,
+  proxy: ProxyIcon,
+  reverseProxy: ReverseProxyIcon,
   objectStorage: Archive,
   externalSystem: Globe,
   icon: Shapes,

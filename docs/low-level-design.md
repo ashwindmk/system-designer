@@ -38,7 +38,7 @@ type DiagramId = string;
 
 type NodeType =
   | 'client' | 'service' | 'database' | 'distributedDatabase' | 'cache' | 'distributedCache'
-  | 'queue' | 'loadBalancer'
+  | 'queue' | 'loadBalancer' | 'cdn' | 'proxy' | 'reverseProxy'
   | 'objectStorage' | 'externalSystem' | 'table' | 'format' | 'code' | 'mermaid' | 'requirements'
   | 'box' | 'round' | 'cloud' | 'text' | 'boundary' | 'icon' | 'image';
 

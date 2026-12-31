@@ -11,10 +11,10 @@ Everything stays in your browser. There is no account, server or tracking.
 ## Features
 
 - Numbered requirements with checkboxes, next to the design they lead to
-- Shapes for clients, services, single and distributed databases and caches, queues, load balancers, object storage and external systems
+- Shapes for clients, services, single and distributed databases and caches, queues, CDNs, proxies, reverse proxies, load balancers, object storage and external systems
 - Plain boxes, ovals and clouds
 - Text written as markdown, with headings, bold, italic, code and lists, aligned left, centre or right
-- Almost 200 icons to place on their own, with or without text: users, devices and clouds, and logos such as AWS, Azure, Redis and Kafka
+- Almost 200 icons to place on their own, with or without text: users, devices and clouds, and logos such as AWS, Azure, Cloudflare, Redis, Kafka and Claude
 - Arrows that stay attached: solid for synchronous, dashed for asynchronous, one-way or two-way
 - Free lines, solid or dashed, with or without arrowheads, whose ends stick to a shape when dropped on one
 - Boundaries, such as a subnet in a VPC in a region, that move alone or carry their contents, drawn as a box, oval or cloud

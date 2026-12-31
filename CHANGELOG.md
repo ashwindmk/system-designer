@@ -3,6 +3,12 @@
 A version is the date of its release, as yyyy.mm.dd, and holds everything finished since the one before.
 In `package.json` the month and day have no leading zero, because npm does not allow one.
 
+## Unreleased
+
+- CDN, Proxy and Reverse Proxy components
+- CDN and Claude in the icon picker
+- The list on the left has three sections: Shapes, Components, and Code and data
+
 ## 2026.12.31
 
 - Texts are written as markdown: headings, bold, italic, strikethrough, code and lists, over several lines

@@ -94,7 +94,15 @@ describe('icon search', () => {
     expect(searchIcons(query)).not.toEqual([]);
   });
 
+  test('finds content delivery networks and Claude', () => {
+    expect(searchIcons('cdn')).toEqual(['cdn', 'awsCloudfront', 'cloudflare']);
+    expect(searchIcons('claude')).toEqual(['claude']);
+    expect(searchIcons('anthropic')).toEqual(['claude']);
+    expect(searchIcons('ai')).toContain('claude');
+  });
+
   test('names icons in plain words', () => {
+    expect(iconLabel('cdn')).toBe('CDN');
     expect(iconLabel('awsS3')).toBe('Amazon S3');
     expect(iconLabel('creditCard')).toBe('Credit card');
     expect(iconLabel('user')).toBe('User');

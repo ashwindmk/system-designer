@@ -1,5 +1,5 @@
 # CDN, Proxies and Panel Sections
-Status: 4 Code | in progress
+Status: 7 Documenting | done
 
 ## Requirements
 
@@ -49,7 +49,7 @@ No new dependency. Logos remain trademarks of their owners, as for the existing 
 ## Low-Level Design
 
 - `domain/model/nodeTypes.ts`: `cdn`, `proxy` and `reverseProxy`, with the size of the other components.
-- `domain/model/tools.ts`: `TOOLS` becomes `TOOL_SECTIONS`, a list of `{ label, tools }`.
+- `domain/model/tools.ts`: `TOOL_SECTIONS`, a list of `{ label, tools }`; `TOOLS` is every tool in them.
 - `domain/model/iconNames.ts`: symbol `cdn`, logo `claude`.
 - `ui/shapes/TrafficIcons.tsx`: `CdnIcon`, `ProxyIcon`, `ReverseProxyIcon`, used in `toolIcons.ts`; `CdnIcon` also in `iconSet.ts`.
 - `ui/shapes/palette.ts`: colours for the three types. The proxies share the purple of Load Balancer; CDN is cyan.
@@ -68,13 +68,20 @@ No new dependency. Logos remain trademarks of their owners, as for the existing 
 
 | Requirement | Unit | Browser |
 |---|---|---|
-| R107 | Backup round trip | Add, rename and connect each; export |
+| R107 | Backup round trip | Add each, rename one; look at an export |
 | R108 | Each draws its symbol | Look at both themes |
-| R109 | Search words | Place both icons |
+| R109 | Search words | Look at both icons |
 | R110, R111 | Each tool in one section | Order, headings, short window, accessibility check |
 | R112 | Version 8 file | |
 
 ## Traceability
 
+UI tests are in `tests/e2e/`. Other tests sit beside the code.
+
 | Requirement | Code | Test |
 |---|---|---|
+| R107 | `domain/model/nodeTypes.ts` | `edit.test.ts`, `BackupCodecJson.test.ts`, `editor.spec.ts` |
+| R108 | `ui/shapes/TrafficIcons.tsx`, `ui/shapes/palette.ts` | `shapes.test.tsx`, `editor.spec.ts` |
+| R109 | `ui/shapes/iconSet.ts`, `ui/shapes/logoSet.ts` | `shapes.test.tsx` |
+| R110, R111 | `domain/model/tools.ts`, `ui/editor/ShapePalette.tsx` | `tools.test.ts`, `editor.spec.ts`, `quality.spec.ts` |
+| R112 | `data/schema.ts` | `BackupCodecJson.test.ts`, `DiagramRepositoryIndexedDb.test.ts` |

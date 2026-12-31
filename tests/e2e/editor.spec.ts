@@ -22,53 +22,56 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('shapes', () => {
-  test('palette offers every tool in order', async ({ page }) => {
-    await expect(page.getByRole('navigation', { name: 'Shapes' }).getByRole('button')).toHaveText([
-      'Requirements',
-      'Shape',
-      'Boundary',
-      'Line',
-      'Text',
-      'Icon',
-      'Client',
-      'Load Balancer',
-      'Cache',
-      'Distributed Cache',
-      'Service',
-      'Database',
-      'Distributed Database',
-      'Queue',
-      'Object Storage',
-      'External System',
-      'Format',
-      'Code',
-      'Mermaid',
-      'Table',
-      'Image',
-    ]);
+  test('palette offers every tool in order, in sections', async ({ page }) => {
+    const list = page.getByRole('navigation', { name: 'Tools' });
+    const sections = {
+      Shapes: ['Requirements', 'Shape', 'Boundary', 'Line', 'Text', 'Icon', 'Image'],
+      Components: [
+        'Client',
+        'CDN',
+        'Proxy',
+        'Reverse Proxy',
+        'Load Balancer',
+        'Cache',
+        'Distributed Cache',
+        'Service',
+        'Database',
+        'Distributed Database',
+        'Queue',
+        'Object Storage',
+        'External System',
+      ],
+      'Code and data': ['Table', 'Format', 'Code', 'Mermaid'],
+    };
+    await expect(list.getByRole('heading')).toHaveText(Object.keys(sections));
+    await expect(list.getByRole('button')).toHaveText(Object.values(sections).flat());
+    for (const [name, tools] of Object.entries(sections)) {
+      await expect(list.getByRole('region', { name }).getByRole('button')).toHaveText(tools);
+    }
     const cutOff = await page
-      .getByRole('navigation', { name: 'Shapes' })
+      .getByRole('navigation', { name: 'Tools' })
       .evaluate((list) => list.scrollWidth - list.clientWidth);
     expect(cutOff).toBe(0);
   });
 
   test('every tool can be reached in a short window, by mouse and keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 600 });
-    const last = shapeButton(page, 'Table');
+    const last = shapeButton(page, 'Mermaid');
     await expect(last).not.toBeInViewport();
     await shapeButton(page, 'Requirements').hover();
     await page.mouse.wheel(0, 2000);
     await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('contentinfo')).toBeInViewport({ ratio: 1 });
     await last.click();
-    await expect(node(page, 'Table: table_name')).toHaveCount(1);
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
 
     await page.mouse.move(200, 100);
     await shapeButton(page, 'Requirements').focus();
     await expect(shapeButton(page, 'Requirements')).toBeInViewport({ ratio: 1 });
-    await shapeButton(page, 'Image').focus();
-    await expect(shapeButton(page, 'Image')).toBeInViewport({ ratio: 1 });
+    await shapeButton(page, 'Table').focus();
+    await expect(shapeButton(page, 'Table')).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('dialog', { name: 'Add an image' })).toBeVisible();
+    await expect(node(page, 'Table: table_name')).toHaveCount(1);
   });
 
   test('dragging from the palette adds the shape where it is dropped', async ({ page }) => {
@@ -77,6 +80,15 @@ test.describe('shapes', () => {
     const dropped = await centre(node(page, 'Database: Database'));
     expect(Math.abs(dropped.x - canvas.x - 100)).toBeLessThanOrEqual(6);
     expect(Math.abs(dropped.y - canvas.y + 50)).toBeLessThanOrEqual(6);
+  });
+
+  test('requests go through a CDN, a proxy and a reverse proxy', async ({ page }) => {
+    for (const [index, name] of ['CDN', 'Proxy', 'Reverse Proxy'].entries()) {
+      await dropShape(page, name, { x: index * 220 - 220, y: 0 });
+      await expect(node(page, `${name}: ${name}`).locator('svg svg')).toHaveCount(1);
+    }
+    await rename(page, node(page, 'CDN: CDN'), 'Pictures');
+    await expect(node(page, 'CDN: Pictures')).toBeVisible();
   });
 
   test('can be added with the keyboard', async ({ page }) => {

@@ -660,7 +660,7 @@ select:focus-visible,
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 12px;
   min-height: 0;
   padding: 8px;
   overflow-y: auto;
@@ -672,6 +672,12 @@ select:focus-visible,
   font-size: 11px;
   text-align: center;
   color: var(--muted);
+}
+
+.palette section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .palette h2 {

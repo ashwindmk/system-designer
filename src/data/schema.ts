@@ -3,7 +3,7 @@ import type { DiagramContent, DiagramNode } from '../domain/model/diagram';
 import { textAsMarkdown } from './textAsMarkdown';
 
 /** Version of the stored diagram format, in the browser and in backup files. */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 /** The styles a text had in version 7, besides regular. */
 const HEADING_STYLES: readonly unknown[] = ['h1', 'h2', 'h3', 'h4', 'h5'];

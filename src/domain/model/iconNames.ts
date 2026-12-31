@@ -31,6 +31,7 @@ const SYMBOL_NAMES = [
   'cpu',
   'memoryStick',
   'network',
+  'cdn',
   'router',
   'wifi',
   'radio',
@@ -197,6 +198,7 @@ export const LOGO_NAMES = [
   'okta',
   'twilio',
   'openai',
+  'claude',
 ] as const;
 
 export type SymbolName = (typeof SYMBOL_NAMES)[number];
