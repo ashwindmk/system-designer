@@ -47,16 +47,9 @@ export function ShapePalette({ toolList, palette, onAdd }: ShapePaletteProps): R
             onKeyDown={(event) => event.key === 'Escape' && setQuery('')}
           />
           <ToolButton
-            icon={List}
-            label="Show as list"
-            pressed={view === 'list'}
-            onClick={() => toolList.show('list')}
-          />
-          <ToolButton
-            icon={LayoutGrid}
-            label="Show as icons"
-            pressed={view === 'icons'}
-            onClick={() => toolList.show('icons')}
+            icon={view === 'list' ? LayoutGrid : List}
+            label={view === 'list' ? 'Show as icons' : 'Show as list'}
+            onClick={() => toolList.toggle()}
           />
         </form>
       </search>

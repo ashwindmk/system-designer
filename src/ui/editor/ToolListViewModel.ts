@@ -11,7 +11,8 @@ export class ToolListViewModel extends Observable<ToolListState> {
     super({ view: settings.toolView() });
   }
 
-  show(view: ToolView): void {
+  toggle(): void {
+    const view = this.getSnapshot().view === 'list' ? 'icons' : 'list';
     this.settings.setToolView(view);
     this.setState({ view });
   }

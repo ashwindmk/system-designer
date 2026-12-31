@@ -724,7 +724,7 @@ select:focus-visible,
 [data-view="icons"] .tools {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  row-gap: 6px;
+  row-gap: 9px;
 }
 
 /* A name sits close to its icon and far from the one below. */

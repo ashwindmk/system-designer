@@ -37,7 +37,7 @@ The list on the left has 24 tools, and in a window 789 px high the last six need
 - R116: Escape empties the field. Clicking or dragging a tool keeps the words.
 - R117: With no match, "No tools found" is shown and announced by screen readers. Keys such as Delete and Ctrl/Cmd+Z act on the words, not on the diagram, while the field has focus.
 
-- R118: Beside the field, two buttons show the tools as a list, which is the default, or as icons. The choice is remembered in the browser.
+- R118: Beside the field, one button switches between a list, which is the default, and icons. Like the theme button, it shows what it switches to. The choice is remembered in the browser.
 - R119: As icons, each section shows its tools in two columns, each with its name in small letters below it, on two lines if needed. Everything else works as in the list. All 24 tools fit in a window 789 px high without scrolling.
 - R120: The list is tighter: tools are 28 px high instead of 34, without gaps, and a thin line takes the place of each heading.
 
